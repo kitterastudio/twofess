@@ -5,9 +5,9 @@
 -- Өдөр бүр нэг асуулт (Улаанбаатарын цагаар). Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.
 -- Дараагийн асуулт хоёулаа хариулсны ДАРААГИЙН өдөр нээгдэнэ (тэр өдөр хариултаа харна; өдөр алгасвал асуулт хүлээж байна).
 --
--- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 14 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
+-- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 17 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
 --      tf_push_save, tf_push_off, tf_info, tf_email_start, tf_email_verify, tf_email_login, tf_email_login_verify, tf_nudge,
---      tf_end, tf_restart.
+--      tf_end, tf_restart, tf_rename, tf_logout, tf_delete_account.
 
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
 --      Имэйлээр нэвтэрсэн утас бүр ӨӨРИЙН токентой (tf_tokens). Токеноос хүнийг ЗӨВХӨН tf_auth() олно.
@@ -410,6 +410,8 @@ begin
     'push', exists (select 1 from tf_push where member_id = m.id),
     'mail', tf_mail_on(),
     'email', m.email_hint,
+    'since', to_char((c.created_at at time zone 'Asia/Ulaanbaatar')::date, 'YYYY-MM-DD'),
+    'answered', (select count(*) from (select pos from tf_answers where couple_id = c.id group by pos having count(*) = 2) x),
     'streak', (select streak from tf_streak(c.id)),
     'best', (select best from tf_streak(c.id)),
     'streak_today', (select today from tf_streak(c.id)),
@@ -616,6 +618,79 @@ exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
 
+-- ── «Миний бүртгэл» (2026-12-08, CEO «Тийм, хий») ─────────────────────────────────────────
+-- POST /rpc/tf_rename  {token, name}  →  {ok, name} | why: auth · name
+create or replace function public.tf_rename(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; v_name text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  v_name := tf_clean_name(p->>'name');
+  if v_name = '' then return jsonb_build_object('ok', false, 'why', 'name'); end if;
+  update tf_members set name = v_name where id = m.id;
+  return jsonb_build_object('ok', true, 'name', v_name);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- POST /rpc/tf_logout  {token, endpoint?}  →  {ok}
+-- Энэ утаснаас гарна: имэйлээр нэвтэрсэн утасны токен (tf_tokens) устана, энэ утасны мэдэгдлийн бүртгэл устана.
+-- Анхны токен (tf_members.token_hash) хүний таних тэмдэг тул устахгүй, зөвхөн утсанд мартагдана.
+create or replace function public.tf_logout(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_mid bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_mid := tf_auth(p->>'token');
+  if v_mid is null then return jsonb_build_object('ok', true); end if;
+  delete from tf_tokens where token_hash = tf_hash(coalesce(p->>'token', ''));
+  delete from tf_push where member_id = v_mid and endpoint = coalesce(p->>'endpoint', '');
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- POST /rpc/tf_delete_account  {token}  →  {ok} | why: auth
+-- Бүртгэл БҮРМӨСӨН устгана (App Store-ын шаардлага): хүний БҮХ мөр (tf_auth-ийн эцсийн мөр + moved_to-оор тэр рүү заасан хуучин
+-- мөрүүд), тэдгээрийн хариулт, токен, утас, мэдэгдэл, код. Буцаах боломжгүй. Хайрт нь үлдсэн хос хэвээр (дуусаагүй бол хайрт нь
+-- ганцаараа үлдэж шинэ хүн урина); хэн ч үлдээгүй хос бүрмөсөн устана.
+create or replace function public.tf_delete_account(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_mid bigint; v_ids bigint[]; v_cids bigint[]; v_c bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_mid := tf_auth(p->>'token');
+  if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  with recursive chain(id) as (
+    select v_mid
+    union
+    select m.id from tf_members m join chain ch on m.moved_to = ch.id
+  ) select array_agg(id) into v_ids from chain;
+  select array_agg(distinct couple_id) into v_cids from tf_members where id = any(v_ids);
+  perform 1 from tf_couples where id = any(v_cids) order by id for update;
+  update tf_members set moved_to = null where id = any(v_ids);
+  delete from tf_push_queue where member_id = any(v_ids);
+  delete from tf_push where member_id = any(v_ids);
+  delete from tf_tokens where member_id = any(v_ids);
+  delete from tf_email_codes where member_id = any(v_ids);
+  delete from tf_answers where member_id = any(v_ids);
+  delete from tf_members where id = any(v_ids);
+  foreach v_c in array v_cids loop
+    if exists (select 1 from tf_members where couple_id = v_c) then
+      -- Хоёулаа хариулсан өдөр алга болсон: үлдсэн хүний асуулт хүлээж байна.
+      update tf_couples set done_day = null where id = v_c and ended_at is null;
+    else
+      delete from tf_answers where couple_id = v_c;
+      delete from tf_couples where id = v_c;
+    end if;
+  end loop;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
 -- ── POST /rpc/tf_info  {}  →  {ok, mail}: нүүр хуудас имэйлээр нэвтрэх хэсгийг харуулах эсэх ──────
 create or replace function public.tf_info(payload json)
 returns jsonb language sql security definer set search_path = public, pg_temp as $$
@@ -812,11 +887,12 @@ revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_emai
 revoke all on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
-  public.tf_end(json), public.tf_restart(json) from public;
+  public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
-  public.tf_end(json), public.tf_restart(json) to anon;
+  public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json) to anon;
+
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
