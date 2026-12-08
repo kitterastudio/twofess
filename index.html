@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Twofess · Хосуудын өдөр бүрийн асуулт</title>
+<meta name="description" content="Хосуудын өдөр бүрийн асуулт. Хоёулаа нууцаар хариулж, хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна. Үнэгүй, бүртгэлгүй.">
+<meta name="theme-color" content="#f7f2ee">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="mn_MN">
+<meta property="og:title" content="Twofess · Хосуудын өдөр бүрийн асуулт">
+<meta property="og:description" content="Хоёулаа нууцаар хариулж, хоёулаа хариулсны дараа л хариултаа харна.">
+<meta property="og:url" content="https://twofess.kittera.com/">
+<meta property="og:image" content="https://twofess.kittera.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Twofess">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#d9443a;--acc2:#b8352c;--soft:#fbeae6;--r:12px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+main{max-width:480px;margin:0 auto;padding:20px 18px calc(32px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.mark{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark img{display:block;width:28px;height:28px;flex:none}
+.pair{font-size:14px;color:var(--mut);text-align:right;overflow-wrap:anywhere}
+h1{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:28px 0 10px}
+h2{font-size:20px;line-height:1.3;font-weight:700;margin:0 0 6px}
+p{margin:0 0 12px}
+.lead{font-size:17px;color:var(--mut)}
+.steps{list-style:none;padding:0;margin:20px 0 24px;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center}
+.steps b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--acc2);display:grid;place-items:center;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:16px 0}
+label.f{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+input,textarea{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.wide{width:100%;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 140px}
+.small{font-size:14px;color:var(--mut)}
+.err{color:var(--acc2);font-size:14px;margin:8px 0 0;min-height:0}
+.qnum{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc2);margin:0 0 8px}
+.q{font-size:22px;line-height:1.3;font-weight:700;margin:0 0 16px}
+.ans{border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0}
+.ans:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.who{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 2px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.wait{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:7px}
+.link{display:block;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;overflow-wrap:anywhere;margin:10px 0 0;color:var(--mut)}
+details.past{border-top:1px solid var(--line);padding:12px 0}
+details.past:first-of-type{border-top:0}
+details.past summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px}
+details.past summary::-webkit-details-marker{display:none}
+details.past summary span{color:var(--mut);font-weight:400;flex:none}
+details.past .body{margin:10px 0 0}
+details.more summary{cursor:pointer;color:var(--mut);font-size:14px}
+details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
+.foot{margin:28px 0 0;font-size:13px;color:var(--mut);text-align:center}
+.foot a{color:inherit}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="mark" href="./" aria-label="Twofess"><img src="icon.svg" alt="">Twofess</a>
+    <div class="pair" id="pair"></div>
+  </div>
+
+  <section id="v-loading"><p class="small" style="margin-top:40px">Ачаалж байна…</p></section>
+
+  <section id="v-welcome" hidden>
+    <h1>Хосуудын өдөр бүрийн асуулт</h1>
+    <p class="lead">Хоёулаа нууцаар хариулна. Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.</p>
+    <ol class="steps">
+      <li><b>1</b>Нэрээ бичээд эхэл</li>
+      <li><b>2</b>Хайртдаа холбоос илгээ</li>
+      <li><b>3</b>Өдөр бүр нэг асуултад хариул</li>
+    </ol>
+    <form id="f-create" class="card">
+      <label class="f" for="in-name">Чиний нэр</label>
+      <input id="in-name" maxlength="24" autocomplete="given-name" placeholder="Жишээ нь: Сараа" required>
+      <button class="btn wide" type="submit">Эхлэх</button>
+      <p class="err" id="err-create" hidden></p>
+    </form>
+    <p class="small">Үнэгүй, бүртгэлгүй. Хариултыг зөвхөн та хоёр харна.</p>
+  </section>
+
+  <section id="v-join" hidden>
+    <h1 id="join-title">Чамайг урьж байна</h1>
+    <p class="lead">Нэрээ бичээд нэгд. Та хоёр өдөр бүр нэг асуултад нууцаар хариулж, хоёулаа хариулсны дараа хариултаа харна.</p>
+    <form id="f-join" class="card">
+      <label class="f" for="in-jname">Чиний нэр</label>
+      <input id="in-jname" maxlength="24" autocomplete="given-name" placeholder="Жишээ нь: Бат" required>
+      <button class="btn wide" type="submit">Нэгдэх</button>
+      <p class="err" id="err-join" hidden></p>
+    </form>
+  </section>
+
+  <section id="v-joinbad" hidden>
+    <h1 id="jb-title">Урилга олдсонгүй</h1>
+    <p class="lead" id="jb-text">Холбоосоо шалгаад дахин нээгээрэй, эсвэл өөрөө шинээр эхэл.</p>
+    <a class="btn wide" href="./">Шинээр эхлэх</a>
+  </section>
+
+  <section id="v-neterr" hidden>
+    <h1>Нээж чадсангүй</h1>
+    <p class="lead">Интернэтээ шалгаад дахин оролдоорой.</p>
+    <button class="btn wide" type="button" id="b-retry">Дахин оролдох</button>
+  </section>
+
+  <section id="v-main" hidden>
+    <div class="card" id="invite" hidden>
+      <h2>Хайртаа урь</h2>
+      <p class="small">Энэ холбоосыг хайртдаа илгээ. Тэр нээгээд нэрээ бичихэд та хоёр холбогдоно.</p>
+      <div class="row">
+        <button class="btn" type="button" id="b-share">Илгээх</button>
+        <button class="btn ghost" type="button" id="b-copy-inv">Хуулах</button>
+      </div>
+      <span class="link" id="inv-link"></span>
+    </div>
+
+    <div class="card" id="today">
+      <p class="qnum" id="qnum"></p>
+      <p class="q" id="qtext"></p>
+      <form id="f-answer">
+        <label class="f" for="in-ans" hidden>Хариулт</label>
+        <textarea id="in-ans" maxlength="500" placeholder="Хариултаа бич"></textarea>
+        <button class="btn wide" type="submit" id="b-ans" disabled>Хариулах</button>
+        <p class="small" style="margin:10px 0 0">Илгээсний дараа засах боломжгүй.</p>
+        <p class="err" id="err-ans" hidden></p>
+      </form>
+      <div id="answers" hidden></div>
+      <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
+    </div>
+
+    <div class="card" id="past" hidden>
+      <h2>Өмнөх асуултууд</h2>
+      <div id="past-list"></div>
+    </div>
+
+    <details class="more card">
+      <summary>Утсаа солих бол</summary>
+      <p>Энэ холбоосыг хадгалаад шинэ утсандаа нээ. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
+      <p>iPhone-ийн Safari долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
+    </details>
+  </section>
+
+  <p class="foot">Twofess · <a href="https://kittera.com/">Kittera</a></p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const API = 'https://api.kittera.com/rpc/';
+  const TK = 'tf_token';
+  const $ = id => document.getElementById(id);
+  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'main'];
+  const show = v => views.forEach(n => { $('v-' + n).hidden = n !== v; });
+  let token = '';
+  let st = null;
+  let poll = 0;
+
+  try { token = localStorage.getItem(TK) || ''; } catch (e) {}
+
+  // Утас солих холбоос: …/#t=<токен>. Hash нь серверт очдоггүй тул токен логт үлдэхгүй.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (/^[a-f0-9]{64}$/.test(hash.get('t') || '')) {
+    token = hash.get('t');
+    save(token);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  function save(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
+
+  // Хэмжүүр: утасны санамсаргүй дугаар ба хаанаас ирсэн ангилал (Meowfess-тэй ИЖИЛ). Нэр, хаяг, IP хадгалахгүй.
+  const DEV = (() => { let d = ''; try { d = localStorage.getItem('tf_dev') || ''; } catch (e) {}
+    if (!/^[a-z0-9]{6,24}$/.test(d)) { d = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 14) || 'x000000';
+      try { localStorage.setItem('tf_dev', d); } catch (e) {} }
+    return d; })();
+  const SRC = (() => {
+    const ua = navigator.userAgent || '';
+    let q = '', h = '';
+    try { const u = new URLSearchParams(location.search); q = (u.get('utm_source') || u.get('s') || '').toLowerCase(); } catch (e) {}
+    try { h = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
+    const has = re => re.test(q) || re.test(h);
+    if (/MessengerFor|Orca-Android|MESSENGER/i.test(ua) || has(/messenger/)) return 'messenger';
+    if (/Instagram/i.test(ua) || has(/instagram|^ig$/)) return 'instagram';
+    if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) || has(/facebook|^fb$|(^|\.)fb\.(com|me)$/)) return 'facebook';
+    if (/TikTok|musical_ly|Bytedance/i.test(ua) || has(/tiktok/)) return 'tiktok';
+    if (has(/(^|\.)google\.|^google$/)) return 'google';
+    if (/^(www\.)?kittera\.com$/.test(h)) return 'kittera';
+    if (!h || /\.kittera\.com$/.test(h) || /\.github\.io$/.test(h)) return q ? 'other' : 'direct';
+    return 'other';
+  })();
+  async function rpc(fn, body) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(API + fn, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
+        body: JSON.stringify(body || {})
+      });
+      if (!r.ok) return { ok: false, why: 'net' };
+      return await r.json();
+    } catch (e) {
+      return { ok: false, why: 'net' };
+    } finally { clearTimeout(timer); }
+  }
+
+  const WHY = {
+    net: 'Холболт тасарлаа. Дахин оролдоорой.',
+    limit: 'Хэт олон оролдлого боллоо. Түр хүлээгээд дахин оролдоорой.',
+    name: 'Нэрээ бичээрэй.',
+    len: 'Хариулт 500 тэмдэгтээс урт байж болохгүй.',
+    late: 'Асуулт шинэчлэгдсэн байна. Дахин ачаалж байна.',
+    done: 'Энэ асуултад аль хэдийн хариулсан байна.',
+    err: 'Алдаа гарлаа. Дахин оролдоорой.'
+  };
+  function err(id, why) { const el = $(id); el.textContent = WHY[why] || WHY.err; el.hidden = false; }
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200);
+  }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); toast(msg); }
+    catch (e) { prompt('Хуулж аваарай', text); }
+  }
+
+  const inviteUrl = code => location.origin + location.pathname + '?j=' + code;
+
+  // ── эхлэл ──
+  async function boot() {
+    const j = (new URLSearchParams(location.search).get('j') || '').toLowerCase();
+    if (token) {
+      if (j) history.replaceState(null, '', location.pathname);
+      return load();
+    }
+    if (/^[a-z0-9]{8}$/.test(j)) {
+      show('loading');
+      const r = await rpc('tf_join', { invite: j });
+      if (r.ok) {
+        $('join-title').textContent = (r.from || 'Хайрт чинь') + ' чамайг урьж байна';
+        show('join');
+        $('in-jname').focus();
+      } else if (r.why === 'full') {
+        $('jb-title').textContent = 'Энэ урилга ашиглагдсан';
+        $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон байна. Өөрөө шинээр эхэлж болно.';
+        show('joinbad');
+      } else if (r.why === 'net' || r.why === 'limit') {
+        $('jb-title').textContent = 'Нээж чадсангүй';
+        $('jb-text').textContent = WHY[r.why];
+        show('joinbad');
+      } else {
+        show('joinbad');
+      }
+      return;
+    }
+    show('welcome');
+  }
+
+  $('f-create').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('in-name').value.trim();
+    if (!name) return err('err-create', 'name');
+    const b = e.submitter || $('f-create').querySelector('button'); b.disabled = true;
+    const r = await rpc('tf_create', { name, device: DEV, src: SRC });
+    b.disabled = false;
+    if (!r.ok) return err('err-create', r.why);
+    token = r.token; save(token);
+    load();
+  });
+
+  $('f-join').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('in-jname').value.trim();
+    if (!name) return err('err-join', 'name');
+    const j = (new URLSearchParams(location.search).get('j') || '').toLowerCase();
+    const b = $('f-join').querySelector('button'); b.disabled = true;
+    const r = await rpc('tf_join', { invite: j, name, device: DEV, src: SRC });
+    b.disabled = false;
+    if (!r.ok) {
+      if (r.why === 'full' || r.why === 'gone') { history.replaceState(null, '', location.pathname); return boot(); }
+      return err('err-join', r.why);
+    }
+    token = r.token; save(token);
+    history.replaceState(null, '', location.pathname);
+    load();
+  });
+
+  // ── үндсэн дэлгэц ──
+  async function load(quiet) {
+    if (!quiet && !st) show('loading');
+    const r = await rpc('tf_state', { token });
+    if (!r.ok) {
+      if (r.why === 'auth') { token = ''; save(''); st = null; return boot(); }
+      if (!st) show('neterr');
+      return;
+    }
+    const keepDraft = st && st.pos === r.pos ? $('in-ans').value : '';
+    st = r;
+    render(keepDraft);
+  }
+
+  function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function ansBlock(who, text) {
+    const d = el('div', 'ans');
+    d.appendChild(el('p', 'who', who));
+    d.appendChild(el('p', 'txt', text));
+    return d;
+  }
+
+  function render(draft) {
+    show('main');
+    const s = st;
+    $('pair').textContent = s.partner ? s.me + ' · ' + s.partner : s.me;
+
+    $('invite').hidden = !s.invite;
+    if (s.invite) $('inv-link').textContent = inviteUrl(s.invite);
+
+    $('qnum').textContent = 'Асуулт ' + s.day;
+    $('qtext').textContent = s.q || 'Асуулт олдсонгүй.';
+
+    const partner = s.partner || 'Хайрт чинь';
+    const answered = s.mine != null;
+    $('f-answer').hidden = answered || !s.q;
+    if (!answered) {
+      $('in-ans').value = draft || '';
+      $('b-ans').disabled = !$('in-ans').value.trim();
+    }
+
+    const box = $('answers');
+    box.textContent = '';
+    box.hidden = !answered;
+    if (answered) {
+      box.appendChild(ansBlock('Чи', s.mine));
+      if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs));
+    }
+
+    let msg = '';
+    if (!s.partner) msg = answered ? 'Хайрт чинь нэгдээд хариулсны дараа хоёулаа хариултаа харна.' : 'Хайрт чинь нэгдээгүй байна. Чи түрүүлж хариулж болно.';
+    else if (!answered && s.theirs_done) msg = s.partner + ' хариулчихсан. Чи хариулбал хоёулаа хариултаа харна.';
+    else if (!answered) msg = s.partner + ' хараахан хариулаагүй байна.';
+    else if (s.theirs == null) msg = s.partner + ' хариулмагц хоёулаа бие биеийнхээ хариултыг харна.';
+    else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт маргааш нээгдэнэ.';
+    $('status-text').textContent = msg;
+    $('status').hidden = !msg;
+
+    const list = $('past-list');
+    list.textContent = '';
+    (s.history || []).forEach(h => {
+      const d = el('details', 'past');
+      const sum = el('summary');
+      sum.appendChild(el('span', '', String(h.pos + 1)));
+      sum.appendChild(document.createTextNode(h.q));
+      d.appendChild(sum);
+      const body = el('div', 'body');
+      body.appendChild(ansBlock('Чи', h.mine));
+      body.appendChild(ansBlock(partner, h.theirs));
+      d.appendChild(body);
+      list.appendChild(d);
+    });
+    $('past').hidden = !(s.history || []).length;
+
+    // Хайрт нь хариулахыг хүлээж байх үед дэлгэц нээлттэй бол хагас минут тутам шалгана.
+    clearInterval(poll);
+    const waiting = !s.partner || (answered && s.theirs == null) || (!answered && !s.theirs_done);
+    if (waiting) poll = setInterval(() => { if (!document.hidden) load(true); }, 30000);
+  }
+
+  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); });
+
+  $('f-answer').addEventListener('submit', async e => {
+    e.preventDefault();
+    const a = $('in-ans').value.trim();
+    if (!a || !st) return;
+    $('b-ans').disabled = true;
+    $('err-ans').hidden = true;
+    const r = await rpc('tf_answer', { token, pos: st.pos, a });
+    if (!r.ok) {
+      $('b-ans').disabled = false;
+      err('err-ans', r.why);
+      if (r.why === 'late' || r.why === 'done') setTimeout(() => load(true), 1200);
+      return;
+    }
+    $('in-ans').value = '';
+    load(true);
+  });
+
+  $('b-share').addEventListener('click', async () => {
+    if (!st || !st.invite) return;
+    const url = inviteUrl(st.invite);
+    const text = 'Хоёулаа өдөр бүр нэг асуултад хариулъя. Хариултууд хоёулаа хариулсны дараа нээгдэнэ.';
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Twofess', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copy(url, 'Холбоосыг хууллаа');
+  });
+  $('b-copy-inv').addEventListener('click', () => { if (st && st.invite) copy(inviteUrl(st.invite), 'Холбоосыг хууллаа'); });
+  $('b-copy-me').addEventListener('click', () => { if (token) copy(location.origin + location.pathname + '#t=' + token, 'Өөрийн холбоосыг хууллаа'); });
+
+  $('b-retry').addEventListener('click', () => load());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && token && st) load(true); });
+
+  boot();
+})();
+</script>
+</body>
+</html>
