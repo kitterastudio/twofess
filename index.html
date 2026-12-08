@@ -175,6 +175,21 @@ details.more p.err{color:var(--acc2)}
   </section>
 
   <section id="v-main" hidden>
+    <div class="card" id="offer" hidden>
+      <h2 id="offer-h"></h2>
+      <p class="small" id="offer-text"></p>
+      <div class="row"><button class="btn" type="button" id="b-offer-join">Нэгдэх</button><button class="btn ghost" type="button" id="b-offer-no">Үгүй</button></div>
+      <p class="err" id="err-offer" hidden></p>
+    </div>
+
+    <div class="card" id="ended" hidden>
+      <h2>Хос дууссан</h2>
+      <p class="small" id="ended-text"></p>
+      <button class="btn wide" type="button" id="b-restart">Шинэ хос эхлүүлэх</button>
+      <p class="small mt" id="ended-hint">Хайрт чинь урилга илгээсэн бол тэр холбоосыг нээгээрэй.</p>
+      <p class="err" id="err-ended" hidden></p>
+    </div>
+
     <div class="card" id="invite" hidden>
       <h2>Хайртаа урь</h2>
       <p class="small">Энэ холбоосыг хайртдаа илгээ. Тэр нээгээд бүртгүүлэхэд та хоёр холбогдоно.</p>
@@ -242,6 +257,14 @@ details.more p.err{color:var(--acc2)}
       <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
       <p>iPhone дээрх Safari хөтөч долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
     </details>
+
+    <details class="more card" id="end-box" hidden>
+      <summary>Хосоо дуусгах</summary>
+      <p>Дуусгавал та хоёр бие биеийнхээ хариултыг харахаа болиод, асуулт ирэхээ болино. Хариултууд устахгүй. Буцаах боломжгүй: дахин хос болох бол шинээр урина.</p>
+      <div class="row mt" id="end-ask"><button class="btn ghost" type="button" id="b-end">Хосоо дуусгах</button></div>
+      <div class="row mt" id="end-confirm" hidden><button class="btn" type="button" id="b-end-yes">Дуусгах</button><button class="btn ghost" type="button" id="b-end-no">Болих</button></div>
+      <p class="err" id="err-end" hidden></p>
+    </details>
   </section>
 
   <p class="foot">Twofess · <a href="https://kittera.com/">Kittera</a></p>
@@ -259,6 +282,8 @@ details.more p.err{color:var(--acc2)}
   let token = '';
   let st = null;
   let poll = 0;
+  // Нэвтэрсэн хүн өөр хүний урилгыг нээсэн (хос нь дууссан эсвэл ганцаараа бол нэгдэхийг санал болгоно).
+  let pendInv = '', offer = null;
 
   try { token = localStorage.getItem(TK) || ''; } catch (e) {}
 
@@ -322,6 +347,11 @@ details.more p.err{color:var(--acc2)}
     tries: 'Хэт олон буруу оролдлого. Шинэ код ав.',
     busy: 'Өнөөдөр хэт олон код илгээгдлээ. Маргааш дахин оролдоорой.',
     same: 'Энэ имэйл аль хэдийн холбогдсон байна.',
+    ended: 'Хос дууссан байна.',
+    active: 'Чи хостой байна. Өөр хүнтэй хос болох бол эхлээд хосоо дуусга.',
+    own: 'Энэ чиний өөрийн урилга.',
+    full: 'Энэ урилгаар хоёр хүн аль хэдийн холбогдсон.',
+    gone: 'Урилга олдсонгүй эсвэл хаагдсан.',
     err: 'Алдаа гарлаа. Дахин оролдоорой.'
   };
   function err(id, why) { const el = $(id); el.textContent = WHY[why] || WHY.err; el.hidden = false; }
@@ -342,7 +372,7 @@ details.more p.err{color:var(--acc2)}
   async function boot() {
     const j = joinCode();
     if (token) {
-      if (j) history.replaceState(null, '', location.pathname);
+      if (j) { if (/^[a-z0-9]{8}$/.test(j)) pendInv = j; history.replaceState(null, '', location.pathname); }
       return load();
     }
     show('loading');
@@ -411,7 +441,20 @@ details.more p.err{color:var(--acc2)}
     }
     const keepDraft = st && st.pos === r.pos ? $('in-ans').value : '';
     st = r;
+    await checkOffer();
     render(keepDraft);
+  }
+
+  // Урилгаар нэгдэх санал: хос нь дууссан эсвэл ганцаараа үед л. Идэвхтэй хостой бол эхлээд дуусгахыг хэлнэ.
+  async function checkOffer() {
+    if (!pendInv) { offer = null; return; }
+    if (pendInv === st.invite) { pendInv = ''; offer = null; return; }
+    if (st.partner && !st.ended) { toast(WHY.active); pendInv = ''; offer = null; return; }
+    if (offer && offer.inv === pendInv) return;
+    const r = await rpc('tf_join', { invite: pendInv });
+    if (r.ok) { offer = { inv: pendInv, from: r.from || '' }; return; }
+    if (r.why !== 'net') { toast(WHY[r.why] || WHY.gone); pendInv = ''; }
+    offer = null;
   }
 
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -425,7 +468,28 @@ details.more p.err{color:var(--acc2)}
   function render(draft) {
     show('main');
     const s = st;
-    $('pair').textContent = s.partner ? s.me + ' · ' + s.partner : s.me;
+    $('pair').textContent = s.partner && !s.ended ? s.me + ' · ' + s.partner : s.me;
+
+    $('offer').hidden = !offer;
+    if (offer) {
+      $('offer-h').textContent = (offer.from || 'Хайрт чинь') + ' чамайг урьж байна';
+      $('offer-text').textContent = s.ended ? 'Нэгдвэл шинэ хос эхэлнэ.' : 'Нэгдвэл чиний хүлээж буй урилга хаагдана.';
+      $('err-offer').hidden = true;
+    }
+    // Хос дууссан: асуулт, хариулт, түүх харагдахгүй (Paired шиг). Шинэ хос эхлүүлэх эсвэл урилгаар нэгдэх.
+    const ended = !!s.ended;
+    ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'email'].forEach(id => { if (ended) $(id).hidden = true; });
+    $('ended').hidden = !ended;
+    if (ended) {
+      clearInterval(poll);
+      $('ended-text').textContent = (s.ended_me ? 'Чи хосоо дуусгасан.' : (s.partner || 'Хайрт чинь') + ' хосоо дуусгасан.') +
+        ' Хуучин хариултууд харагдахгүй, устаагүй.';
+      $('ended-hint').hidden = !!offer;
+      $('err-ended').hidden = true;
+      return;
+    }
+    $('today').hidden = false;
+    $('end-box').hidden = !s.partner;
 
     $('invite').hidden = !s.invite;
     if (s.invite) $('inv-link').textContent = inviteUrl(s.invite);
@@ -740,12 +804,14 @@ details.more p.err{color:var(--acc2)}
   }
   async function authDone(r) {
     const joined = authWhere === 'join';
+    const inv = joined ? joinCode() : '';
+    if (joined && r.existing && /^[a-z0-9]{8}$/.test(inv)) pendInv = inv;
     pend('tf_apend', null);
     token = r.token; save(token);
     history.replaceState(null, '', location.pathname);
     st = null;
     await load();
-    if (!st) return;
+    if (!st || offer) return;
     toast(r.created ? (joined ? 'Нэгдлээ' : 'Бүртгэл үүслээ. Одоо хайртаа урь')
       : (joined ? 'Чи бүртгэлтэй байна: өөрийн хосоо нээлээ' : 'Тавтай морил, ' + st.me));
   }
@@ -894,7 +960,7 @@ details.more p.err{color:var(--acc2)}
     if (!r.ok) {
       $('b-ans').disabled = false;
       err('err-ans', r.why);
-      if (r.why === 'late' || r.why === 'done') setTimeout(() => load(true), 1200);
+      if (r.why === 'late' || r.why === 'done' || r.why === 'ended') setTimeout(() => load(true), 1200);
       return;
     }
     $('in-ans').value = '';
@@ -943,6 +1009,44 @@ details.more p.err{color:var(--acc2)}
     }
     load(true);
   });
+
+  // ── хосоо дуусгах, шинэ хос (2026-12-08, CEO «Paired шиг») ──
+  // Дуусгахад хоёулаа бие биеийнхээ хариултыг харахаа болино (сервер tf_state дууссан хост түүх өгөхгүй). Юу ч устахгүй.
+  $('b-end').addEventListener('click', () => { $('end-ask').hidden = true; $('end-confirm').hidden = false; $('err-end').hidden = true; });
+  $('b-end-no').addEventListener('click', () => { $('end-ask').hidden = false; $('end-confirm').hidden = true; });
+  $('b-end-yes').addEventListener('click', async () => {
+    const b = $('b-end-yes'); b.disabled = true;
+    const r = await rpc('tf_end', { token });
+    b.disabled = false;
+    if (!r.ok) return err('err-end', r.why);
+    $('end-ask').hidden = false; $('end-confirm').hidden = true; $('end-box').open = false;
+    await load(true);
+    window.scrollTo(0, 0);
+    toast('Хос дууслаа');
+  });
+  async function restart(inv, errId) {
+    const r = await rpc('tf_restart', inv ? { token, invite: inv } : { token });
+    if (!r.ok) {
+      if (inv && (r.why === 'full' || r.why === 'gone' || r.why === 'own' || r.why === 'active')) { pendInv = ''; offer = null; toast(WHY[r.why]); return load(true); }
+      return err(errId, r.why);
+    }
+    pendInv = ''; offer = null; st = null;
+    await load();
+    window.scrollTo(0, 0);
+    toast(r.joined ? 'Нэгдлээ' : 'Шинэ хос эхэллээ. Одоо хайртаа урь');
+  }
+  $('b-restart').addEventListener('click', async () => {
+    const b = $('b-restart'); b.disabled = true; $('err-ended').hidden = true;
+    await restart('', 'err-ended');
+    b.disabled = false;
+  });
+  $('b-offer-join').addEventListener('click', async () => {
+    if (!pendInv) return;
+    const b = $('b-offer-join'); b.disabled = true; $('err-offer').hidden = true;
+    await restart(pendInv, 'err-offer');
+    b.disabled = false;
+  });
+  $('b-offer-no').addEventListener('click', () => { pendInv = ''; offer = null; if (st) render($('in-ans').value); });
 
   $('b-retry').addEventListener('click', () => load());
 
