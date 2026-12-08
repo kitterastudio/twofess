@@ -5,8 +5,9 @@
 -- Өдөр бүр нэг асуулт (Улаанбаатарын цагаар). Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.
 -- Дараагийн асуулт хоёулаа хариулсны ДАРААГИЙН өдөр нээгдэнэ (тэр өдөр хариултаа харна; өдөр алгасвал асуулт хүлээж байна).
 --
--- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 12 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
---      tf_push_save, tf_push_off, tf_info, tf_email_start, tf_email_verify, tf_email_login, tf_email_login_verify, tf_nudge.
+-- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 14 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
+--      tf_push_save, tf_push_off, tf_info, tf_email_start, tf_email_verify, tf_email_login, tf_email_login_verify, tf_nudge,
+--      tf_end, tf_restart.
 
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
 --      Имэйлээр нэвтэрсэн утас бүр ӨӨРИЙН токентой (tf_tokens). Токеноос хүнийг ЗӨВХӨН tf_auth() олно.
@@ -84,6 +85,12 @@ alter table tf_members add column if not exists notify_hour smallint not null de
 alter table tf_members add column if not exists daily_sent date;
 -- Хайртаа сануулсан сүүлийн цаг (4 цагт нэг удаа).
 alter table tf_members add column if not exists nudged_at timestamptz;
+-- Хосоо дуусгах (2026-12-08, CEO «Paired шиг»): хос дууссан цаг, хэн дуусгасан. Хос дууссаны дараа хоёулаа бие биеийнхээ
+-- хариултыг харахаа болино (юу ч устахгүй). Шинэ хос эхлэхэд хүн ШИНЭ мөр авна (хариулт (member_id, pos)-оор түлхүүрлэгдсэн),
+-- хуучин мөр moved_to-оор шинэ мөр рүү заана: tf_auth хуучин токен бүрийг (утас, имэйлээр нэвтэрсэн утас) шинэ мөр рүү дагуулна.
+alter table tf_couples add column if not exists ended_at timestamptz;
+alter table tf_couples add column if not exists ended_by bigint;
+alter table tf_members add column if not exists moved_to bigint references tf_members(id);
 -- Утас бүрийн push бүртгэл. endpoint = push үйлчилгээний хаяг (зөвхөн Google, Apple, Mozilla, Microsoft).
 create table if not exists tf_push (
   id          bigserial primary key,
@@ -228,12 +235,21 @@ exception when others then
 end $$;
 
 -- Токеноос хүн: анхны токен (tf_members) эсвэл имэйлээр нэвтэрсэн утасных (tf_tokens). Олдохгүй бол null.
+-- Хүн шинэ хос эхлүүлсэн бол (moved_to) хамгийн сүүлийн мөр рүү дагуулна: нэг токен = нэг хүн, хос солигдсон ч.
 create or replace function public.tf_auth(t text)
-returns bigint language sql stable set search_path = public, pg_temp as $$
-  select coalesce(
+returns bigint language plpgsql stable set search_path = public, pg_temp as $$
+declare v bigint; nxt bigint; i int := 0;
+begin
+  v := coalesce(
     (select id from tf_members where token_hash = tf_hash(coalesce(t, ''))),
-    (select member_id from tf_tokens where token_hash = tf_hash(coalesce(t, ''))))
-$$;
+    (select member_id from tf_tokens where token_hash = tf_hash(coalesce(t, ''))));
+  while v is not null and i < 50 loop
+    select moved_to into nxt from tf_members where id = v;
+    exit when nxt is null;
+    v := nxt; i := i + 1;
+  end loop;
+  return v;
+end $$;
 
 create or replace function public.tf_mail_on()
 returns boolean language sql stable set search_path = public, pg_temp as $$
@@ -326,7 +342,7 @@ begin
   end if;
   insert into tf_hits (ip_hash, kind) values (v_hash, 'join');
   select * into c from tf_couples where invite = v_inv for update;
-  if not found then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  if not found or c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
   select count(*) into n from tf_members where couple_id = c.id;
   if n >= 2 then return jsonb_build_object('ok', false, 'why', 'full'); end if;
   if v_name = '' then
@@ -355,6 +371,12 @@ begin
   perform tf_advance(m.couple_id);
   select * into c from tf_couples where id = m.couple_id;
   select * into partner from tf_members where couple_id = c.id and id <> m.id order by id limit 1;
+  -- Хос дууссан: асуулт, хариулт, түүх ӨГӨХГҮЙ (Paired шиг хуучин хамтрагчийн хариулт харагдахгүй). Шинэ хос = tf_restart.
+  if c.ended_at is not null then
+    return jsonb_build_object('ok', true, 'ended', true, 'ended_me', c.ended_by = m.id, 'me', m.name, 'partner', partner.name,
+      'hour', m.notify_hour, 'push', exists (select 1 from tf_push where member_id = m.id),
+      'mail', tf_mail_on(), 'email', m.email_hint);
+  end if;
   select q into v_q from tf_questions where pos = c.cur;
   select count(*) into n_q from tf_questions;
   select a into mine from tf_answers where member_id = m.id and pos = c.cur;
@@ -408,6 +430,7 @@ begin
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   -- Хосын мөрийг түгжинэ: хоёулаа зэрэг хариулсан ч done_day заавал тавигдана.
   select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
   v_pos := case when (p->>'pos') ~ '^[0-9]{1,5}$' then (p->>'pos')::int else -1 end;
   if v_pos <> c.cur then return jsonb_build_object('ok', false, 'why', 'late'); end if;
   v_a := btrim(coalesce(p->>'a', ''));
@@ -493,6 +516,8 @@ begin
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   select id into v_partner from tf_members where couple_id = m.couple_id and id <> m.id order by id limit 1;
   if v_partner is null then return jsonb_build_object('ok', false, 'why', 'alone'); end if;
+  select * into c from tf_couples where id = m.couple_id;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
   perform tf_advance(m.couple_id);
   select * into c from tf_couples where id = m.couple_id;
   if exists (select 1 from tf_answers where member_id = v_partner and pos = c.cur) then
@@ -508,6 +533,85 @@ begin
   update tf_members set nudged_at = now() where id = m.id;
   perform tf_push_enqueue(v_partner, m.name || ' чамайг хүлээж байна. Өнөөдрийн асуултад хариулаарай.');
   return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_end  {token}  →  {ok} | why: auth · alone ───────────────────────────────────────────
+-- Хосоо дуусгах (2026-12-08): аль нэг нь дарна. Хоёулаа бие биеийнхээ хариултыг харахаа болино, асуулт, мэдэгдэл зогсоно.
+-- Юу ч устахгүй (хариулт DB-д үлдэнэ, kittera.com/admin-д харагдана). Буцаах зам БАЙХГҮЙ: дахин хос болох бол шинээр урина.
+-- Ганцаараа (хайрт нь нэгдээгүй) бол 'alone': дуусгах зүйл алга, шинэ урилгаар нэгдэхэд tf_restart өөрөө хаана.
+create or replace function public.tf_end(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_partner bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', true); end if;
+  select id into v_partner from tf_members where couple_id = c.id and id <> m.id order by id limit 1;
+  if v_partner is null then return jsonb_build_object('ok', false, 'why', 'alone'); end if;
+  update tf_couples set ended_at = now(), ended_by = m.id where id = c.id;
+  perform tf_push_enqueue(v_partner, m.name || ' хосоо дуусгалаа. Хүсвэл шинэ хос эхлүүлж болно.');
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_restart  {token, invite?}  →  {ok, invite?} | why: auth · active · gone · full · own · limit ──
+-- Шинэ хос: урилгагүй бол шинэ хос үүсгэнэ, урилгатай бол тэр хост нэгдэнэ. Зөвхөн хос нь дууссан, эсвэл ганцаараа (хайрт нь
+-- нэгдээгүй) хүн: ганцаараа бол хуучин хүлээж буй урилга хаагдана. Хүн ШИНЭ мөр авна (нэр, утас, имэйл, мэдэгдэл шилжинэ),
+-- хуучин мөр moved_to-оор шинэ мөр рүү заана. Токен солигдохгүй (tf_auth дагуулна).
+create or replace function public.tf_restart(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; t record; n int; v_inv text; v_hash text; v_cid bigint; v_new bigint; i int;
+  v_join boolean := false;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  select count(*) into n from tf_members where couple_id = c.id;
+  if c.ended_at is null and n >= 2 then return jsonb_build_object('ok', false, 'why', 'active'); end if;
+  v_inv := lower(btrim(coalesce(p->>'invite', '')));
+  v_hash := tf_ip_hash();
+  if v_inv <> '' then
+    if v_inv !~ '^[a-z0-9]{8}$' then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+    if v_hash <> '' and (select count(*) from tf_hits where ip_hash = v_hash and kind = 'join' and at > now() - interval '1 hour') >= 60 then
+      return jsonb_build_object('ok', false, 'why', 'limit');
+    end if;
+    insert into tf_hits (ip_hash, kind) values (v_hash, 'join');
+    select * into t from tf_couples where invite = v_inv for update;
+    if not found or t.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+    if t.id = c.id then return jsonb_build_object('ok', false, 'why', 'own'); end if;
+    if (select count(*) from tf_members where couple_id = t.id) >= 2 then return jsonb_build_object('ok', false, 'why', 'full'); end if;
+    v_cid := t.id; v_join := true;
+  else
+    if v_hash <> '' and (select count(*) from tf_hits where ip_hash = v_hash and kind = 'create' and at > now() - interval '1 hour') >= 20 then
+      return jsonb_build_object('ok', false, 'why', 'limit');
+    end if;
+    insert into tf_hits (ip_hash, kind) values (v_hash, 'create');
+    for i in 1..10 loop
+      v_inv := translate(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8), '01', 'xy');
+      exit when not exists (select 1 from tf_couples where invite = v_inv);
+    end loop;
+    insert into tf_couples (invite, cur_day, ip_hash, is_test) values (v_inv, tf_today(), v_hash, c.is_test) returning id into v_cid;
+  end if;
+  -- Ганцаараа хүлээж байсан хос: урилгыг хаана (хэн ч нэгдэж чадахгүй болно).
+  if c.ended_at is null then update tf_couples set ended_at = now(), ended_by = m.id where id = c.id; end if;
+  insert into tf_members (couple_id, name, token_hash, device, src, notify_hour, email_hash, email_hint, email)
+    values (v_cid, m.name, tf_hash(tf_new_token()), m.device, m.src, m.notify_hour, m.email_hash, m.email_hint, m.email)
+    returning id into v_new;
+  update tf_members set moved_to = v_new, email_hash = null, email_hint = null, email = null where id = m.id;
+  update tf_push set member_id = v_new where member_id = m.id;
+  if v_join then
+    perform tf_push_enqueue((select id from tf_members where couple_id = v_cid and id <> v_new order by id limit 1),
+                            m.name || ' чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.');
+    return jsonb_build_object('ok', true, 'joined', true);
+  end if;
+  return jsonb_build_object('ok', true, 'invite', v_inv);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
@@ -681,6 +785,8 @@ begin
        and m.daily_sent is distinct from v_day
        and exists (select 1 from tf_push x where x.member_id = m.id)
        and (select count(*) from tf_members y where y.couple_id = m.couple_id) = 2
+       and m.moved_to is null
+       and not exists (select 1 from tf_couples e where e.id = m.couple_id and e.ended_at is not null)
      order by m.id
   loop
     perform tf_advance_on(r.couple_id, v_day);
@@ -705,10 +811,12 @@ revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_emai
   public.tf_code_issue(text, bigint, text, text), public.tf_streak(bigint) from public, anon, authenticated;
 revoke all on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
-  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json) from public;
+  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
+  public.tf_end(json), public.tf_restart(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
-  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json) to anon;
+  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
+  public.tf_end(json), public.tf_restart(json) to anon;
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
