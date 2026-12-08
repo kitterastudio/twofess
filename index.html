@@ -111,6 +111,84 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .btn.ghost.danger{background:transparent;color:var(--acc2);border-color:#efc7c2}
 .warn{color:var(--acc2)}
 .hint p{margin:0 0 12px}
+/* ── табууд, тоглох, хамтдаа (2026-12-08) ── */
+.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);padding:8px 0;margin:8px 0 0}
+.tab{position:relative;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 6px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
+.sk-body{flex:1;min-width:0}
+.shield{flex:none;font-size:14px;font-weight:800;background:var(--soft);color:var(--acc2);border-radius:10px;padding:4px 9px;white-space:nowrap}
+.thread{border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 0}
+.reacts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rbtn{min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:20px;background:#fff;font-size:19px;line-height:1;cursor:pointer;padding:0 8px;-webkit-tap-highlight-color:transparent}
+.rbtn.on{border-color:var(--acc);background:var(--soft)}
+.rthem{font-size:14px;color:var(--mut);margin-left:4px}
+.cmts{display:grid;gap:6px;margin:10px 0 0}
+.cm{max-width:85%;padding:8px 12px;border-radius:14px;background:var(--bg);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm.me{justify-self:end;background:var(--soft)}
+.cm small{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.cform{display:flex;gap:8px;margin:10px 0 0}
+.cform input{flex:1;min-width:0;padding:10px 12px}
+.cform .btn{min-height:44px;padding:0 14px;flex:none}
+.h-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.score div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.score b{display:block;font-size:22px;line-height:1.2}
+.score span{font-size:13px;color:var(--mut)}
+.opts{display:grid;gap:8px;margin:8px 0 0}
+.opt{min-height:48px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;padding:10px 14px;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.opt.on{border-color:var(--acc);background:var(--soft);font-weight:700}
+.step{font-size:13px;font-weight:700;color:var(--acc2);margin:14px 0 0}
+.res{border-top:1px solid var(--line);padding:10px 0 0;margin:10px 0 0;font-size:15px}
+.res p{margin:0 0 2px}
+.rq{font-weight:700}
+.ok{color:#1f8a4c;font-weight:700}
+.no{color:var(--acc2);font-weight:700}
+.plist{display:grid;gap:8px;margin:10px 0 0}
+.pitem{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;text-align:left;padding:10px 12px;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.pitem .pe{font-size:26px;flex:none}
+.pitem .pt{flex:1;min-width:0}
+.pitem .pt b{display:block}
+.pitem .pt span{font-size:13px;color:var(--mut)}
+.pitem .pt .chip{display:inline-block;margin-top:8px;color:var(--acc2)}
+.pbar{display:block;height:5px;border-radius:3px;background:var(--line);margin:6px 0 0;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--acc)}
+details.pq{border-top:1px solid var(--line);padding:12px 0}
+details.pq:first-of-type{border-top:0}
+details.pq summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;font-weight:600}
+details.pq summary::-webkit-details-marker{display:none}
+.chip{flex:none;font-size:12px;font-weight:700;border-radius:10px;padding:3px 8px;background:var(--bg);color:var(--mut);white-space:nowrap}
+.chip.hot{background:var(--soft);color:var(--acc2)}
+.chip.done{background:#e3f4ea;color:#1f8a4c}
+details.pq .body{margin:10px 0 0}
+details.pq textarea{min-height:90px}
+.big{font-size:34px;font-weight:800;line-height:1.1;margin:4px 0}
+.drow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.drow input{flex:1 1 160px;width:auto}
+.drow .btn{flex:0 0 auto}
+.lbars{display:grid;gap:8px;margin:10px 0 0}
+.lbar{font-size:14px}
+.lbar .lt{display:flex;justify-content:space-between;gap:8px}
+.lbar .pbar{height:8px}
+.lbar.p2 .pbar i{background:#7c4dff}
+.ltq{font-size:17px;font-weight:700;margin:6px 0 0}
+.dcard{border:1px solid var(--line);border-radius:14px;padding:22px 16px;text-align:center;margin:10px 0 0;background:var(--bg)}
+.dcard .de{font-size:40px;line-height:1}
+.dcard p{font-size:18px;font-weight:700;margin:10px 0 4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.ftag{min-height:36px;border:1px solid var(--line);border-radius:18px;background:#fff;font:inherit;font-size:14px;padding:0 12px;cursor:pointer;color:var(--ink)}
+.ftag.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.mlist{display:grid;gap:8px;margin:8px 0 0}
+.mitem{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px}
+.mitem span{min-width:0;overflow-wrap:anywhere}
+.mitem.done span{text-decoration:line-through;color:var(--mut)}
+.mitem .btn{min-height:38px;padding:0 12px;font-size:14px;flex:none}
+.bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+.bdg{border-radius:12px;background:var(--soft);padding:10px 6px;text-align:center;font-size:12px;font-weight:700;line-height:1.3}
+.bdg i{display:block;font-style:normal;font-size:26px;margin-bottom:4px}
+.bdg.off{background:var(--bg);color:var(--mut)}
+.bdg.off i{filter:grayscale(1);opacity:.4}
+.bdg small{display:block;font-weight:400;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -220,9 +298,17 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
       <span class="link" id="inv-link"></span>
     </div>
 
+    <nav class="tabs" id="tabs" hidden>
+      <button type="button" class="tab" data-tab="today">Өнөөдөр</button>
+      <button type="button" class="tab" data-tab="play">Тоглох<span class="tbadge" id="tb-play" hidden></span></button>
+      <button type="button" class="tab" data-tab="us">Хамтдаа<span class="tbadge" id="tb-us" hidden></span></button>
+    </nav>
+
+    <div id="t-today">
     <div class="card streak" id="streak" hidden>
       <span class="flame" aria-hidden="true">🔥</span>
-      <div><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
+      <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
+      <span class="shield" id="sk-shield" hidden></span>
     </div>
 
     <div class="card" id="today">
@@ -236,6 +322,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
         <p class="err" id="err-ans" hidden></p>
       </form>
       <div id="answers" hidden></div>
+      <div id="today-thread"></div>
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
       <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
     </div>
@@ -248,6 +335,22 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     <div class="card" id="past" hidden>
       <h2>Өмнөх асуултууд</h2>
       <div id="past-list"></div>
+    </div>
+    </div>
+
+    <div id="t-play" hidden>
+      <div id="play-main">
+        <div class="card" id="quiz"></div>
+        <div class="card" id="packs"></div>
+      </div>
+      <div id="pack-view" hidden></div>
+    </div>
+
+    <div id="t-us" hidden>
+      <div class="card" id="anniv"></div>
+      <div class="card" id="ltest"></div>
+      <div class="card" id="dates"></div>
+      <div class="card" id="badges"></div>
     </div>
 
   </section>
@@ -506,6 +609,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     st = r;
     await checkOffer();
     render(keepDraft);
+    if (tab !== 'today' && !st.ended) { loadMore(); if (packOpen) reloadPack(); }
   }
 
   // Урилгаар нэгдэх санал: хос нь дууссан эсвэл ганцаараа үед л. Идэвхтэй хостой бол эхлээд дуусгахыг хэлнэ.
@@ -544,7 +648,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     // Хос дууссан: асуулт, хариулт, түүх харагдахгүй (Paired шиг). Шинэ хос эхлүүлэх эсвэл урилгаар нэгдэх.
     const ended = !!s.ended;
     // Имэйл холбох нь хос дууссан ч хэрэгтэй (бүртгэлээ хадгалах): «Миний бүртгэл» дээр үлдэнэ.
-    ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'acc-hint'].forEach(id => { if (ended) $(id).hidden = true; });
+    ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'acc-hint', 'tabs', 't-today', 't-play', 't-us'].forEach(id => { if (ended) $(id).hidden = true; });
     $('ended').hidden = !ended;
     if (ended) {
       clearInterval(poll);
@@ -557,6 +661,8 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     }
     $('today').hidden = false;
     $('end-box').hidden = !s.partner;
+    const focusK = keepFocus();
+    renderTabs();
 
     $('invite').hidden = !s.invite;
     if (s.invite) $('inv-link').textContent = inviteUrl(s.invite);
@@ -579,6 +685,10 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
       box.appendChild(ansBlock('Чи', s.mine));
       if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs));
     }
+    // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
+    const tt = $('today-thread');
+    tt.textContent = '';
+    if (s.x) tt.appendChild(threadBox(s.k, s.x, partner, () => load(true)));
 
     let msg = '';
     if (!s.partner) msg = answered ? 'Хайрт чинь нэгдээд хариулсны дараа хоёулаа хариултаа харна.' : 'Хайрт чинь нэгдээгүй байна. Чи түрүүлж хариулж болно.';
@@ -590,13 +700,20 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     $('status').hidden = !msg;
 
     // Дараалсан өдөр (2026-12-08): хоёулаа хариулсан өдрүүд дараалан. Тоог сервер бодно (tf_streak).
-    const n = s.streak || 0, best = s.best || 0;
+    const n = s.streak || 0, best = s.best || 0, fz = s.freezes || 0;
     $('streak').hidden = !s.partner;
     $('streak').classList.toggle('off', !n);
+    // Хамгаалалт (2026-12-08): 7 өдөр тутамд нэг, нэг өдөр алгасахад дараалал тасрахгүй. Тоог сервер бодно.
+    $('sk-shield').hidden = !n || !fz;
+    $('sk-shield').textContent = '🛡️ ' + fz;
+    $('sk-shield').title = 'Хамгаалалт: нэг өдөр алгасахад дараалал тасрахгүй';
     if (n) {
       $('sk-n').textContent = n + ' өдөр дараалан';
-      $('sk-t').textContent = (s.streak_today ? 'Өнөөдөр хоёулаа хариулсан. Маргааш үргэлжлүүл.'
-        : 'Өнөөдөр хоёулаа хариулбал ' + (n + 1) + ' болно.') + (best > n ? ' Хамгийн урт: ' + best + '.' : '');
+      const nextFz = fz < 2 && !s.freeze_pending ? 7 - n % 7 : 0;
+      $('sk-t').textContent = (s.freeze_pending ? 'Өчигдөр алгассан ч хамгаалалт байна. Өнөөдөр хоёулаа хариулбал дараалал тасрахгүй.'
+        : s.streak_today ? (s.freeze_saved ? 'Алгассан өдрийг хамгаалалт нөхлөө. ' : '') + 'Өнөөдөр хоёулаа хариулсан. Маргааш үргэлжлүүл.'
+        : 'Өнөөдөр хоёулаа хариулбал ' + (n + 1) + ' болно.') +
+        (nextFz ? ' ' + nextFz + ' өдрийн дараа хамгаалалт авна.' : '') + (best > n ? ' Хамгийн урт: ' + best + '.' : '');
     } else if (best) {
       $('sk-n').textContent = 'Дараалал тасарсан';
       $('sk-t').textContent = 'Хамгийн урт: ' + best + ' өдөр. Өнөөдрөөс дахин эхлүүл.';
@@ -626,7 +743,10 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
       const body = el('div', 'body');
       body.appendChild(ansBlock('Чи', h.mine));
       body.appendChild(ansBlock(partner, h.theirs));
+      if (h.x) body.appendChild(threadBox('d' + h.pos, h.x, partner, () => load(true)));
       d.appendChild(body);
+      if (openPast.has(h.pos)) d.open = true;
+      d.addEventListener('toggle', () => { if (d.open) openPast.add(h.pos); else openPast.delete(h.pos); });
       list.appendChild(d);
     });
     $('past').hidden = !(s.history || []).length;
@@ -639,6 +759,8 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     renderEmail();
     renderNotify();
     syncPush();
+    if (tab !== 'today') renderMore();
+    restoreFocus(focusK);
   }
 
   // ── мэдэгдэл (2026-12-08) ──
@@ -1261,6 +1383,540 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
     try { localStorage.setItem('tf_hint', JSON.stringify({ k: hintKind(), at: Date.now() })); } catch (e) {}
     renderHint();
   });
+
+  // ═════════ Тоглох, хамтдаа (2026-12-08, CEO «бүгдийг нь нэм») ═════════
+  // Өнөөдөр · Тоглох («Хайртаа таа», асуултын багц) · Хамтдаа (ой, хайрын хэлний тест, болзооны санаа, шагнал).
+  // Сервер: tf_more (бүгдийн төлөв), tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
+  // tf_react, tf_comment. Хайртынх (тест, болзооны сонголт, хариулт) серверээс зөвхөн нээгдэх ёстой үед л ирнэ.
+  Object.assign(WHY, {
+    closed: 'Хоёулаа хариулсны дараа л бичнэ.',
+    day: 'Өнөөдрийн 5 асуулт дууслаа. Маргааш дахин тогло.',
+    bad: 'Буруу утга байна.'
+  });
+  let tab = 'today', more = null, moreBusy = false, packOpen = '', packData = null;
+  try { const t = sessionStorage.getItem('tf_tab'); if (t === 'play' || t === 'us') tab = t; } catch (e) {}
+  const openPast = new Set(), openPq = new Set();
+  const cdraft = {};
+  const EMO = ['❤️', '😂', '🥹', '😮', '🔥'];
+
+  function renderTabs() {
+    $('tabs').hidden = false;
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('t-today').hidden = tab !== 'today';
+    $('t-play').hidden = tab !== 'play';
+    $('t-us').hidden = tab !== 'us';
+    const td = st.todo || {};
+    const badge = (id, n) => { $(id).hidden = !n; $(id).textContent = n > 9 ? '9+' : String(n || ''); };
+    badge('tb-play', (td.quiz || 0) + (td.pack || 0));
+    badge('tb-us', td.test || 0);
+  }
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    if (!st || st.ended) return;
+    tab = b.dataset.tab;
+    try { sessionStorage.setItem('tf_tab', tab); } catch (e) {}
+    if (tab === 'play') { packOpen = ''; packData = null; }
+    renderTabs();
+    window.scrollTo(0, 0);
+    if (tab !== 'today') { renderMore(); loadMore(); }
+  }));
+
+  async function loadMore() {
+    if (!token || moreBusy) return;
+    moreBusy = true;
+    const r = await rpc('tf_more', { token });
+    moreBusy = false;
+    if (r.ok) { more = r; renderMore(); }
+    else if (r.why === 'ended' || r.why === 'auth') load(true);
+  }
+  function renderMore() {
+    if (!st || st.ended) return;
+    const f = keepFocus();
+    if (tab === 'play') { if (packOpen) renderPack(); else { renderQuiz(); renderPacks(); } }
+    if (tab === 'us') { renderAnniv(); renderTest(); renderDates(); renderBadges(); }
+    restoreFocus(f);
+  }
+  const loadingP = box => { box.textContent = ''; box.appendChild(el('p', 'small', 'Ачаалж байна…')); };
+
+  // ── Сэтгэгдэл бичиж байхад дэлгэц шинэчлэгдвэл бичвэр, курсор алдагдахгүй ──
+  function keepFocus() {
+    const a = document.activeElement;
+    return a && a.dataset && a.dataset.ck ? { k: a.dataset.ck, s: a.selectionStart } : null;
+  }
+  function restoreFocus(f) {
+    if (!f) return;
+    const n = document.querySelector('input[data-ck="' + f.k + '"]');
+    if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(f.s, f.s); } catch (e) {} }
+  }
+
+  // ── Хариулт дээр сэтгэл хөдлөл, сэтгэгдэл: k = 'd<pos>' эсвэл 'p<багц>.<n>' ──
+  function threadBox(k, x, partner, reload) {
+    const w = el('div', 'thread');
+    const rr = el('div', 'reacts');
+    EMO.forEach(e => {
+      const b = btn('rbtn' + (x.r_me === e ? ' on' : ''), e, async () => {
+        const nx = x.r_me === e ? '' : e;
+        x.r_me = nx;
+        rr.querySelectorAll('.rbtn').forEach(o => o.classList.toggle('on', o.textContent === nx));
+        const r = await rpc('tf_react', { token, k, e: nx });
+        if (!r.ok) { toast(WHY[r.why] || WHY.err); reload(); }
+      });
+      b.setAttribute('aria-label', e);
+      rr.appendChild(b);
+    });
+    if (x.r_them) rr.appendChild(el('span', 'rthem', (partner || 'Хайрт чинь') + ': ' + x.r_them));
+    w.appendChild(rr);
+    const list = el('div', 'cmts');
+    (x.c || []).forEach(c => {
+      const m = el('div', 'cm' + (c.me ? ' me' : ''), c.b);
+      m.appendChild(el('small', null, (c.me ? 'Чи' : partner || 'Хайрт чинь') + ' · ' + c.at));
+      list.appendChild(m);
+    });
+    w.appendChild(list);
+    const fm = el('form', 'cform');
+    const inp = el('input');
+    inp.maxLength = 300; inp.placeholder = 'Сэтгэгдэл бич'; inp.dataset.ck = k;
+    inp.setAttribute('aria-label', 'Сэтгэгдэл');
+    inp.value = cdraft[k] || '';
+    inp.addEventListener('input', () => { cdraft[k] = inp.value; });
+    const sb = el('button', 'btn', 'Илгээх'); sb.type = 'submit';
+    fm.appendChild(inp); fm.appendChild(sb);
+    fm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const b = inp.value.trim();
+      if (!b) return;
+      sb.disabled = true;
+      const r = await rpc('tf_comment', { token, k, b });
+      sb.disabled = false;
+      if (!r.ok) return toast(WHY[r.why] || WHY.err);
+      cdraft[k] = ''; inp.value = '';
+      reload();
+    });
+    w.appendChild(fm);
+    return w;
+  }
+
+  // ── «Хайртаа таа» ──
+  let qPick = null; // {n, self}
+  function renderQuiz() {
+    const box = $('quiz');
+    if (!more) return loadingP(box);
+    const q = more.quiz, pn = more.partner || 'Хайрт чинь';
+    box.textContent = '';
+    const hr = el('div', 'h-row'); hr.appendChild(el('h2', null, 'Хайртаа таа')); box.appendChild(hr);
+    box.appendChild(el('p', 'small', 'Өөрийнхөө хариултыг сонгоод хайрт чинь юу гэж хариулахыг таа. Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.'));
+    if (q.n) {
+      const sc = el('div', 'score');
+      const cell = (v, t) => { const d = el('div'); d.appendChild(el('b', null, v + '/' + q.n)); d.appendChild(el('span', null, t)); return d; };
+      sc.appendChild(cell(q.me, 'Чи зөв таасан'));
+      sc.appendChild(cell(q.them, pn + ' зөв таасан'));
+      box.appendChild(sc);
+    }
+    if (!st.partner) box.appendChild(el('p', 'small', 'Хайрт чинь нэгдсэний дараа хоёулаа тоглоно. Чи одоо ч хариулж болно.'));
+    if (q.wait) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + q.wait + ' асуултад хариулчихаад чамайг хүлээж байна.'));
+    if (!q.next) {
+      box.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
+    } else if (!q.left) {
+      box.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + q.day + ' асуулт дууслаа. Маргааш дахин тогло.'));
+    } else {
+      const nx = q.next;
+      if (!qPick || qPick.n !== nx.n) qPick = { n: nx.n, self: null };
+      box.appendChild(el('p', 'qnum mt', 'Өнөөдөр ' + q.left + ' асуулт үлдсэн'));
+      box.appendChild(el('p', 'q', nx.q));
+      box.appendChild(el('p', 'step', '1. Чиний хариулт'));
+      const o1 = el('div', 'opts');
+      nx.o.forEach((t, i) => o1.appendChild(btn('opt' + (qPick.self === i ? ' on' : ''), t, () => { qPick.self = i; renderQuiz(); })));
+      box.appendChild(o1);
+      if (qPick.self != null) {
+        box.appendChild(el('p', 'step', '2. ' + pn + ' юу гэж хариулах бол?'));
+        const o2 = el('div', 'opts');
+        nx.o.forEach((t, i) => o2.appendChild(btn('opt', t, async e => {
+          o2.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
+          e.currentTarget.classList.add('on');
+          const r = await rpc('tf_quiz_answer', { token, n: nx.n, self: qPick.self, guess: i });
+          if (!r.ok && r.why !== 'done') toast(WHY[r.why] || WHY.err);
+          qPick = null;
+          await loadMore();
+          load(true);
+        })));
+        box.appendChild(o2);
+      }
+    }
+    if (q.res && q.res.length) {
+      box.appendChild(el('h2', 'mt', 'Үр дүн'));
+      q.res.forEach(r => {
+        const d = el('div', 'res');
+        d.appendChild(el('p', 'rq', r.q));
+        const line = (who, self, guesser, guess) => {
+          const p = el('p');
+          p.append(who + ': ' + r.o[self] + ' · ');
+          p.appendChild(el('span', guess === self ? 'ok' : 'no', guesser + (guess === self ? ' зөв таалаа' : ' «' + r.o[guess] + '» гэж таасан')));
+          return p;
+        };
+        d.appendChild(line('Чи', r.ms, pn, r.tg));
+        d.appendChild(line(pn, r.ts, 'чи', r.mg));
+        box.appendChild(d);
+      });
+    }
+  }
+
+  // ── Асуултын багц ──
+  function renderPacks() {
+    const box = $('packs');
+    if (!more) return loadingP(box);
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Асуултын багц'));
+    box.appendChild(el('p', 'small', 'Сэдвээ сонгоод хүссэн асуултдаа хариул. Хоёулаа хариулсны дараа нээгдэнэ.'));
+    const list = el('div', 'plist');
+    (more.packs || []).forEach(k => {
+      const b = el('button', 'pitem'); b.type = 'button';
+      b.appendChild(el('span', 'pe', k.e));
+      const t = el('span', 'pt');
+      t.appendChild(el('b', null, k.t));
+      t.appendChild(el('span', null, k.d + ' · хоёулаа ' + k.both + '/' + k.n));
+      const bar = el('span', 'pbar'); const i = el('i'); i.style.width = (k.n ? Math.round(k.both / k.n * 100) : 0) + '%'; bar.appendChild(i);
+      t.appendChild(bar);
+      if (k.wait) t.appendChild(el('span', 'chip hot', (more.partner || 'Хайрт чинь') + ' ' + k.wait + ' асуултад хариулсан'));
+      b.appendChild(t);
+      b.addEventListener('click', () => openPack(k.id));
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+  }
+  async function openPack(id) {
+    packOpen = id; packData = null; openPq.clear();
+    $('play-main').hidden = true; $('pack-view').hidden = false;
+    renderPack();
+    window.scrollTo(0, 0);
+    await reloadPack();
+  }
+  function closePack() {
+    packOpen = ''; packData = null;
+    $('play-main').hidden = false; $('pack-view').hidden = true;
+    renderMore(); loadMore();
+    window.scrollTo(0, 0);
+  }
+  async function reloadPack() {
+    const id = packOpen;
+    const r = await rpc('tf_pack', { token, pack: id });
+    if (packOpen !== id) return;
+    if (!r.ok) { toast(WHY[r.why] || WHY.err); return closePack(); }
+    packData = r; renderPack();
+  }
+  function renderPack() {
+    $('play-main').hidden = !!packOpen; $('pack-view').hidden = !packOpen;
+    const v = $('pack-view');
+    const f = keepFocus();
+    v.textContent = '';
+    const top = el('div', 'acc-top'); top.appendChild(btn('linkbtn back', '‹ Багцууд', closePack)); v.appendChild(top);
+    if (!packData) { v.appendChild(el('p', 'small', 'Ачаалж байна…')); return; }
+    const k = packData.pack, pn = packData.partner || 'Хайрт чинь';
+    v.appendChild(el('h1', 'acc-h', k.e + ' ' + k.t));
+    v.appendChild(el('p', 'small', k.d));
+    const card = el('div', 'card');
+    packData.qs.forEach(q => {
+      const d = el('details', 'pq');
+      const sum = el('summary');
+      sum.appendChild(el('span', null, q.q));
+      const both = q.mine != null && q.theirs != null;
+      sum.appendChild(el('span', 'chip' + (both ? ' done' : q.theirs_done && q.mine == null ? ' hot' : ''),
+        both ? 'Нээгдсэн' : q.mine != null ? pn + ' хүлээгдэж буй' : q.theirs_done ? pn + ' хариулсан' : 'Шинэ'));
+      d.appendChild(sum);
+      const body = el('div', 'body');
+      const key = 'p' + k.id + '.' + q.n;
+      if (q.mine == null) {
+        const fm = el('form');
+        const ta = el('textarea'); ta.maxLength = 500; ta.placeholder = 'Хариултаа бич'; ta.setAttribute('aria-label', 'Хариулт');
+        ta.value = cdraft['a' + key] || '';
+        const sb = el('button', 'btn wide', 'Хариулах'); sb.type = 'submit'; sb.disabled = !ta.value.trim();
+        ta.addEventListener('input', () => { cdraft['a' + key] = ta.value; sb.disabled = !ta.value.trim(); });
+        fm.appendChild(ta); fm.appendChild(sb);
+        fm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const a = ta.value.trim(); if (!a) return;
+          sb.disabled = true;
+          const r = await rpc('tf_pack_answer', { token, pack: k.id, n: q.n, a });
+          if (!r.ok && r.why !== 'done') { sb.disabled = false; return toast(WHY[r.why] || WHY.err); }
+          cdraft['a' + key] = '';
+          await reloadPack();
+          load(true);
+        });
+        body.appendChild(fm);
+        body.appendChild(el('p', 'small mt', 'Илгээсний дараа засах боломжгүй.'));
+      } else {
+        body.appendChild(ansBlock('Чи', q.mine));
+        if (q.theirs != null) body.appendChild(ansBlock(pn, q.theirs));
+        else body.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' хариулмагц хоёулаа харна.'));
+        if (q.x) body.appendChild(threadBox(key, q.x, pn, reloadPack));
+      }
+      d.appendChild(body);
+      if (openPq.has(q.n)) d.open = true;
+      d.addEventListener('toggle', () => { if (d.open) openPq.add(q.n); else openPq.delete(q.n); });
+      card.appendChild(d);
+    });
+    v.appendChild(card);
+    restoreFocus(f);
+  }
+
+  // ── Ой: хамт байж эхэлсэн өдөр ──
+  const ubToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
+  const dnum = iso => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5);
+  const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  let annivEdit = false;
+  function renderAnniv() {
+    const box = $('anniv');
+    box.textContent = '';
+    const a = st.anniv;
+    box.appendChild(el('h2', null, 'Хамтдаа'));
+    if (a && !annivEdit) {
+      const t = ubToday(), days = dnum(t) - dnum(a);
+      box.appendChild(el('p', 'big', days + ' өдөр'));
+      box.appendChild(el('p', 'small', 'Хамт байж эхэлсэн өдөр: ' + fmtDay(a)));
+      // Дараагийн ой: энэ жил эсвэл ирэх жилийн ижил сар өдөр
+      const y = +t.slice(0, 4), md = a.slice(4);
+      let next = y + md; if (next < t) next = (y + 1) + md;
+      const years = +next.slice(0, 4) - +a.slice(0, 4), left = dnum(next) - dnum(t);
+      if (years > 0) box.appendChild(el('p', null, left === 0 ? '🎉 Өнөөдөр та хоёрын ' + years + ' жилийн ой!' : years + ' жилийн ой ' + left + ' өдрийн дараа (' + fmtDay(next) + ')'));
+      const m = (Math.floor(days / 100) + 1) * 100;
+      box.appendChild(el('p', 'small', m + ' дахь өдөр: ' + fmtDay(isoOf(dnum(a) + m)) + ' (' + (m - days) + ' өдрийн дараа)'));
+      box.appendChild(btn('linkbtn', 'Огноо солих', () => { annivEdit = true; renderAnniv(); }));
+      return;
+    }
+    box.appendChild(el('p', 'small', 'Хэзээнээс хамт байгаа вэ? Хоёулаа хамт байгаа өдрөө, ойгоо харна.'));
+    const row = el('form', 'drow');
+    const inp = el('input'); inp.type = 'date'; inp.max = ubToday(); inp.min = '1950-01-01'; inp.value = a || '';
+    inp.setAttribute('aria-label', 'Хамт байж эхэлсэн өдөр');
+    const sb = el('button', 'btn', 'Хадгалах'); sb.type = 'submit';
+    row.appendChild(inp); row.appendChild(sb);
+    row.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!inp.value) return;
+      sb.disabled = true;
+      const r = await rpc('tf_anniv', { token, day: inp.value });
+      sb.disabled = false;
+      if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрөөс хойшхи биш, зөв огноо сонго.' : WHY[r.why] || WHY.err);
+      st.anniv = r.anniv; annivEdit = false; renderAnniv();
+    });
+    box.appendChild(row);
+    if (annivEdit) box.appendChild(btn('linkbtn', 'Болих', () => { annivEdit = false; renderAnniv(); }));
+  }
+
+  // ── Хайрын хэлний тест: 15 сонголт, 5 төрөл бүр 6 удаа. Дүнг энд бодно (сервер түүхий хариулт л хадгална) ──
+  const LL = [
+    { e: '💬', t: 'Хайрын үг', d: 'Магтаал, урам өгсөн үг, «хайртай» гэж хэлэхийг хамгийн их үнэлдэг.' },
+    { e: '⏳', t: 'Хамт өнгөрөөх цаг', d: 'Утсаа тавиад зөвхөн хоёулаа байх цагийг хамгийн их үнэлдэг.' },
+    { e: '🎁', t: 'Бэлэг', d: 'Бодож сонгосон жижиг ч гэсэн бэлгийг хамгийн их үнэлдэг.' },
+    { e: '🤝', t: 'Туслах үйлдэл', d: 'Хайртынхаа өмнөөс ажил хийж, ачааг нь хөнгөлөхийг хамгийн их үнэлдэг.' },
+    { e: '🤗', t: 'Хүрэлцэх', d: 'Тэврэх, гар барих, ойр байхыг хамгийн их үнэлдэг.' }
+  ];
+  const LS = [
+    ['«Чамаар бахархаж байна» гэж хэлэх', 'Гоё харагдаж байна гэж магтах', 'Өдрийн дундуур «санаж байна» гэж бичих',
+      'Хүмүүсийн өмнө чамайг сайнаар ярих', 'Хийсэн зүйлд чинь баярлалаа гэж хэлэх', 'Хайртай гэдгээ үгээр хэлэх'],
+    ['Утсаа тавиад зөвхөн чамтай ярилцах', 'Хоёулаа алхаж зугаалах', 'Чамтай бүтэн өдрийг өнгөрөөх',
+      'Чамтай хамт хоол хийх', 'Хоёулаа шинэ газар очих', 'Орой бүр чамтай ярилцах цаг гаргах'],
+    ['Санаандгүй жижиг бэлэг авчрах', 'Аяллаас чамд зориулж дурсгал авчрах', 'Төрсөн өдөрт чинь удаан бодож сонгосон бэлэг өгөх',
+      'Дуртай чихрийг чинь авч ирэх', 'Цэцэг бэлэглэх', 'Чамд хэрэгтэй байсан зүйлийг санаж аваад өгөх'],
+    ['Ядарсан үед чинь хоол хийж өгөх', 'Гэрийн ажлыг чамаас түрүүлж хийх', 'Завгүй үед чинь ажлыг чинь хөнгөлөх',
+      'Машиныг чинь угаах, засуулах', 'Өглөө цайг чинь бэлдэх', 'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах'],
+    ['Ирэнгүүт чамайг тэврэх', 'Гар барьж алхах', 'Кино үзэхдээ чамд наалдаж суух',
+      'Нуруу, мөрийг чинь иллэг хийх', 'Хажуугаар чинь өнгөрөхдөө үнсэх', 'Санаа зовсон үед чинь тэвэрч тайвшруулах']
+  ];
+  // 15 хос: төрөл бүр яг 6 удаа. ⛔ Дарааллыг СОЛИХГҮЙ: хадгалсан хариулт энэ дарааллаар уншигдана.
+  const LP = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4], [0, 1], [2, 3], [4, 0], [1, 2], [3, 4]];
+  const LQ = (() => { const used = [0, 0, 0, 0, 0]; return LP.map(([a, b]) => [[a, LS[a][used[a]++]], [b, LS[b][used[b]++]]]); })();
+  function llScore(ans) { const c = [0, 0, 0, 0, 0]; (ans || []).forEach((v, i) => { if (LQ[i]) c[LQ[i][v ? 1 : 0][0]]++; }); return c; }
+  let lt = null; // бөглөж байгаа: [сонголтууд]
+  function llBars(c, cls) {
+    const w = el('div', 'lbars');
+    c.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).forEach(([v, i]) => {
+      const b = el('div', 'lbar' + (cls ? ' ' + cls : ''));
+      const t = el('div', 'lt'); t.appendChild(el('span', null, LL[i].e + ' ' + LL[i].t)); t.appendChild(el('span', null, v + '/6'));
+      b.appendChild(t);
+      const bar = el('div', 'pbar'); const f = el('i'); f.style.width = Math.round(v / 6 * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
+      w.appendChild(b);
+    });
+    return w;
+  }
+  const llTop = c => c.indexOf(Math.max.apply(null, c));
+  function renderTest() {
+    const box = $('ltest');
+    if (!more) return loadingP(box);
+    const t = more.test, pn = more.partner || 'Хайрт чинь';
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Хайрын хэлний тест'));
+    if (lt) {
+      const i = lt.length;
+      box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ.length));
+      box.appendChild(el('p', 'ltq', 'Хайрт чинь аль нь хийвэл чи илүү их баярлах вэ?'));
+      const o = el('div', 'opts');
+      LQ[i].forEach((it, j) => o.appendChild(btn('opt', it[1], async () => {
+        lt.push(j);
+        if (lt.length < LQ.length) return renderTest();
+        o.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
+        const r = await rpc('tf_test_save', { token, test: 'love', ans: lt });
+        if (!r.ok) { toast(WHY[r.why] || WHY.err); lt.pop(); return renderTest(); }
+        lt = null;
+        await loadMore();
+        load(true);
+      })));
+      box.appendChild(o);
+      box.appendChild(btn('linkbtn mt', 'Болих', () => { lt = null; renderTest(); }));
+      return;
+    }
+    if (!t.mine) {
+      box.appendChild(el('p', 'small', '15 асуулт, 2 минут. Хайр юунаас хамгийн их мэдэрдгээ ол. Хоёулаа бөглөвөл бие биеийнхээ дүнг харна.'));
+      if (t.theirs_done) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' бөглөчихсөн. Чи бөглөвөл хоёулангийн дүн гарна.'));
+      box.appendChild(btn('btn wide', 'Эхлэх', () => { lt = []; renderTest(); }));
+      return;
+    }
+    const cm = llScore(t.mine), top = llTop(cm);
+    box.appendChild(el('p', null, 'Чиний хайрын хэл: ' + LL[top].e + ' ' + LL[top].t));
+    box.appendChild(el('p', 'small', LL[top].d));
+    box.appendChild(llBars(cm));
+    if (t.theirs) {
+      const ct = llScore(t.theirs), tt = llTop(ct);
+      box.appendChild(el('p', 'mt', pn + ': ' + LL[tt].e + ' ' + LL[tt].t));
+      box.appendChild(el('p', 'small', LL[tt].d + ' Хайртдаа үүгээр хайраа илэрхийлбэл хамгийн их хүрнэ.'));
+      box.appendChild(llBars(ct, 'p2'));
+    } else {
+      box.appendChild(el('p', 'small mt', pn + ' хараахан бөглөөгүй. Бөглөмөгц дүн нь энд гарна.'));
+    }
+    box.appendChild(btn('linkbtn mt', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
+  }
+
+  // ── Болзооны санаа: нэг нэгээр үзэж «Хиймээр байна» дарна. Хайрт чинь ч сонговол тохирно (тохиртол хайртынх нууц) ──
+  // ⛔ id-г СОЛИХГҮЙ (сервер дугаараар хадгална). Шинийг төгсгөлд нэм. Шошго: h гэртээ, o гадаа, t аялал, f үнэгүй.
+  const DI = [
+    [1, '🍳', 'Гэртээ хамтдаа шинэ хоол хийх', 'h'], [2, '🥟', 'Хоёулаа бууз чимхэх', 'h'],
+    [3, '🍿', 'Кино үдэш: хөнжилдөө ороож, попкорн хийх', 'hf'], [4, '🧩', 'Хоёулаа пазл угсрах', 'h'],
+    [5, '♟️', 'Шатар, хөзөр, ширээний тоглоом тоглох', 'hf'], [6, '📷', 'Хамтдаа хуучин зургуудаа үзэх', 'hf'],
+    [7, '💌', 'Бие биедээ захиа бичиж солилцох', 'hf'], [8, '🕯️', 'Гэртээ лаатай оройн хоол', 'h'],
+    [9, '🌱', 'Хамтдаа цэцэг, ургамал тарих', 'h'], [10, '📖', 'Нэг номыг хоёулаа уншаад ярилцах', 'hf'],
+    [11, '🌆', 'Зайсан руу алхаж хотыг харах', 'of'], [12, '☕', 'Шинэ кафе нээж үзэх', 'o'],
+    [13, '🎬', 'Кино театрт очих', 'o'], [14, '⛸️', 'Тэшүүр гулгах', 'o'],
+    [15, '🎳', 'Боулинг тоглох', 'o'], [16, '🎤', 'Караоке дуулах', 'o'],
+    [17, '🖼️', 'Музей, үзэсгэлэн үзэх', 'o'], [18, '🎭', 'Концерт, театрт очих', 'o'],
+    [19, '🌃', 'Шөнө хотын төвөөр алхах', 'of'], [20, '🏊', 'Хоёулаа бассейн явах', 'o'],
+    [21, '🧗', 'Шинэ спорт оролдох: хананд авирах, бадминтон', 'o'], [22, '👩‍🍳', 'Хоолны мастер ангид хамт суух', 'o'],
+    [23, '🏺', 'Зураг зурах, ваар хийх анги', 'o'], [24, '🏞️', 'Тэрэлж рүү өдрийн аялал', 't'],
+    [25, '⛺', 'Майхантай хөдөө хоноглох', 't'], [26, '🐎', 'Морь унах', 't'],
+    [27, '♨️', 'Халуун рашаанд очих', 't'], [28, '🌅', 'Нар мандахыг хамт харах', 'of'],
+    [29, '✨', 'Хотоос гарч од харах', 'tf'], [30, '🚂', 'Галт тэргээр аялах', 't'],
+    [31, '✈️', 'Гадаад руу хамтдаа аялах', 't'], [32, '🧺', 'Пикник хийх', 'o'],
+    [33, '🤲', 'Хамтдаа сайн дурын ажил хийх', 'of'], [34, '📍', 'Анх уулзсан газраа очих', 'of'],
+    [35, '🎁', 'Бие биедээ гэнэтийн өдөр бэлдэх', 'o'], [36, '👕', 'Ижил өнгийн хувцас өмсөөд зураг авахуулах', 'o'],
+    [37, '📸', 'Зургийн студид хамт зураг авахуулах', 'o'], [38, '🗣️', 'Хоёулаа шинэ хэл сурах', 'h'],
+    [39, '📵', 'Утсаа унтраагаад бүтэн өдөр хамт байх', 'hf'], [40, '🍰', 'Шинэ жороор амттан хийх', 'h'],
+    [41, '🚲', 'Хамтдаа дугуй унах', 'o'], [42, '🧖', 'Саун, спа явах', 'o'],
+    [43, '⛰️', 'Богд уулын оргилд гарах', 't'], [44, '📝', 'Ирээдүйн мөрөөдлийнхөө жагсаалтыг хамт бичих', 'hf'],
+    [45, '⛄', 'Цасан хүн хийж, цасаар тоглох', 'of'], [46, '🎓', 'Хамтдаа сургалтад суух', 'o'],
+    [47, '💞', 'Дуртай киногоо дахин хамт үзэх', 'hf'], [48, '🛍️', 'Зах, дэлгүүр хэсэх', 'o']
+  ];
+  const DTAG = [['', 'Бүгд'], ['h', 'Гэртээ'], ['o', 'Гадаа'], ['t', 'Аялал'], ['f', 'Үнэгүй']];
+  let dTag = '', dSkip = [];
+  try { dSkip = JSON.parse(localStorage.getItem('tf_dskip') || '[]'); if (!Array.isArray(dSkip)) dSkip = []; } catch (e) { dSkip = []; }
+  const saveSkip = () => { try { localStorage.setItem('tf_dskip', JSON.stringify(dSkip)); } catch (e) {} };
+  const diOf = id => DI.find(d => d[0] === id);
+  function renderDates() {
+    const box = $('dates');
+    if (!more) return loadingP(box);
+    const D = more.dates, pn = more.partner || 'Хайрт чинь';
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Болзооны санаа'));
+    box.appendChild(el('p', 'small', 'Хиймээр байгаа санаагаа сонго. ' + pn + ' ч мөн сонговол энд «Тохирсон» гарна. Хайртынхаа сонголтыг тохирох хүртэл харахгүй.'));
+    const matches = (D.match || []).map(diOf).filter(Boolean);
+    if (matches.length) {
+      box.appendChild(el('p', 'step', '💞 Тохирсон'));
+      const ml = el('div', 'mlist');
+      matches.forEach(d => {
+        const done = (D.done || []).includes(d[0]);
+        const r = el('div', 'mitem' + (done ? ' done' : ''));
+        r.appendChild(el('span', null, d[1] + ' ' + d[2]));
+        r.appendChild(btn('btn ghost', done ? 'Хийсэн ✓' : 'Хийлээ', async e => {
+          e.currentTarget.disabled = true;
+          const x = await rpc('tf_date_done', { token, idea: d[0], done: !done });
+          if (!x.ok) toast(WHY[x.why] || WHY.err);
+          loadMore();
+        }));
+        ml.appendChild(r);
+      });
+      box.appendChild(ml);
+    }
+    const tags = el('div', 'tags');
+    DTAG.forEach(([k, t]) => tags.appendChild(btn('ftag' + (dTag === k ? ' on' : ''), t, () => { dTag = k; renderDates(); })));
+    box.appendChild(tags);
+    const mine = D.mine || [];
+    const deck = DI.filter(d => !mine.includes(d[0]) && !dSkip.includes(d[0]) && (!dTag || d[3].includes(dTag)));
+    if (deck.length) {
+      const d = deck[0];
+      const c = el('div', 'dcard');
+      c.appendChild(el('div', 'de', d[1]));
+      c.appendChild(el('p', null, d[2]));
+      c.appendChild(el('span', 'small', deck.length + ' санаа үлдсэн'));
+      const row = el('div', 'row mt');
+      row.appendChild(btn('btn ghost', 'Алгасах', () => { dSkip.push(d[0]); saveSkip(); renderDates(); }));
+      row.appendChild(btn('btn', 'Хиймээр байна ❤️', async e => {
+        e.currentTarget.disabled = true;
+        D.mine = mine.concat(d[0]);
+        const x = await rpc('tf_date', { token, idea: d[0], want: true });
+        if (!x.ok) toast(WHY[x.why] || WHY.err);
+        else if (x.match) toast('💞 Тохирлоо! Хоёулаа хиймээр байна');
+        loadMore();
+      }));
+      c.appendChild(row);
+      box.appendChild(c);
+    } else {
+      box.appendChild(el('p', 'small mt', 'Энэ хэсгийн бүх санааг үзлээ.'));
+      if (dSkip.length) box.appendChild(btn('linkbtn', 'Алгассанаа дахин үзэх', () => { dSkip = []; saveSkip(); renderDates(); }));
+    }
+    const pending = mine.filter(id => !(D.match || []).includes(id)).map(diOf).filter(Boolean);
+    if (pending.length) {
+      const det = el('details', 'more mt');
+      det.appendChild(el('summary', null, 'Миний сонгосон, хайрт чинь хараахан сонгоогүй (' + pending.length + ')'));
+      const ml = el('div', 'mlist');
+      pending.forEach(d => {
+        const r = el('div', 'mitem');
+        r.appendChild(el('span', null, d[1] + ' ' + d[2]));
+        r.appendChild(btn('btn ghost', 'Болих', async e => {
+          e.currentTarget.disabled = true;
+          await rpc('tf_date', { token, idea: d[0], want: false });
+          loadMore();
+        }));
+        ml.appendChild(r);
+      });
+      det.appendChild(ml);
+      box.appendChild(det);
+    }
+  }
+
+  // ── Шагнал: серверийн тоонуудаас (дараалал, хариулт, тоглоом) ──
+  function renderBadges() {
+    const box = $('badges');
+    if (!more) return loadingP(box);
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Шагнал'));
+    const best = st.best || 0, ans = st.answered || 0, q = more.quiz || {};
+    const packDone = (more.packs || []).some(k => k.n && k.both >= k.n);
+    const tBoth = !!(more.test && more.test.mine && more.test.theirs);
+    const dd = ((more.dates || {}).done || []).length;
+    const B = [
+      ['🔥', '3 өдөр дараалан', best, 3], ['🔥', '7 өдөр дараалан', best, 7], ['🔥', '30 өдөр дараалан', best, 30],
+      ['🏆', '100 өдөр дараалан', best, 100], ['👑', 'Нэг жил дараалан', best, 365],
+      ['💬', '10 асуулт', ans, 10], ['💬', '50 асуулт', ans, 50], ['💯', '100 асуулт', ans, 100],
+      ['🎯', '10 удаа зөв таасан', q.me || 0, 10], ['📦', 'Багц дуусгасан', packDone ? 1 : 0, 1],
+      ['💗', 'Хайрын хэлээ мэдсэн', tBoth ? 1 : 0, 1], ['🌹', 'Анхны болзоо', dd, 1], ['🗺️', '5 болзоо', dd, 5]
+    ];
+    const g = el('div', 'bgrid');
+    B.forEach(([e, t, v, need]) => {
+      const on = v >= need;
+      const b = el('div', 'bdg' + (on ? '' : ' off'));
+      b.appendChild(el('i', null, e));
+      b.appendChild(document.createTextNode(t));
+      if (!on && need > 1) b.appendChild(el('small', null, Math.min(v, need) + '/' + need));
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+    box.appendChild(el('p', 'small mt', 'Нэг өдөр алгасахад дараалал тасрахгүй хамгаалалтыг 7 өдөр дараалан хариулах бүрд авна (хамгийн ихдээ 2).'));
+  }
 
   $('b-retry').addEventListener('click', () => load());
 
