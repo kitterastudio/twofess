@@ -18,6 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Twofess">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
@@ -73,6 +74,12 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
 .foot a{color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
+select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px}
+.nrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.nrow .btn{flex:1 1 150px}
+.mt{margin-top:10px}
+.steps.how{margin:14px 0 4px}
+.steps.how li{align-items:flex-start;font-size:15px}
 </style>
 </head>
 <body>
@@ -99,6 +106,13 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
       <p class="err" id="err-create" hidden></p>
     </form>
     <p class="small">Үнэгүй, бүртгэлгүй. Хариултыг зөвхөн та хоёр харна.</p>
+    <div class="card" id="restore">
+      <h2>Аль хэдийн хостой юу?</h2>
+      <p class="small" id="restore-text">Өөр хөтөч, утсан дээр эхэлсэн бол тэндээс «Өөрийн холбоосыг хуулах» дараад энд буулга.</p>
+      <button class="btn ghost wide" type="button" id="b-paste">Хуулсан холбоосоо буулгах</button>
+      <input class="mt" id="in-restore" placeholder="Эсвэл холбоосоо энд буулга" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Өөрийн холбоос">
+      <p class="err" id="err-restore" hidden></p>
+    </div>
   </section>
 
   <section id="v-join" hidden>
@@ -116,6 +130,7 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
     <h1 id="jb-title">Урилга олдсонгүй</h1>
     <p class="lead" id="jb-text">Холбоосоо шалгаад дахин нээгээрэй, эсвэл өөрөө шинээр эхэл.</p>
     <a class="btn wide" href="./">Шинээр эхлэх</a>
+    <button class="btn ghost wide" type="button" id="b-jb-restore">Би энэ хосын нэг нь</button>
   </section>
 
   <section id="v-neterr" hidden>
@@ -149,6 +164,11 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
     </div>
 
+    <div class="card" id="notify" hidden>
+      <h2>Мэдэгдэл</h2>
+      <div id="n-body"></div>
+    </div>
+
     <div class="card" id="past" hidden>
       <h2>Өмнөх асуултууд</h2>
       <div id="past-list"></div>
@@ -156,7 +176,7 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
 
     <details class="more card">
       <summary>Утсаа солих бол</summary>
-      <p>Энэ холбоосыг хадгалаад шинэ утсандаа нээ. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
+      <p>Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн Twofess-д буулга. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
       <p>iPhone-ийн Safari долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
     </details>
@@ -247,6 +267,7 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
   }
 
   const inviteUrl = code => location.origin + location.pathname + '?j=' + code;
+  const meUrl = () => location.origin + location.pathname + '#t=' + token;
 
   // ── эхлэл ──
   async function boot() {
@@ -264,7 +285,7 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
         $('in-jname').focus();
       } else if (r.why === 'full') {
         $('jb-title').textContent = 'Энэ урилга ашиглагдсан';
-        $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон байна. Өөрөө шинээр эхэлж болно.';
+        $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон. Чи тэдний нэг бол анх эхэлсэн хөтчөөсөө Twofess-ийг нээ, эсвэл өөрийн холбоосоо буулга.';
         show('joinbad');
       } else if (r.why === 'net' || r.why === 'limit') {
         $('jb-title').textContent = 'Нээж чадсангүй';
@@ -385,6 +406,181 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
     clearInterval(poll);
     const waiting = !s.partner || (answered && s.theirs == null) || (!answered && !s.theirs_done);
     if (waiting) poll = setInterval(() => { if (!document.hidden) load(true); }, 30000);
+
+    renderNotify();
+    syncPush();
+  }
+
+  // ── мэдэгдэл (2026-12-08) ──
+  // Сервер (api.kittera.com) push үйлчилгээгээр илгээнэ: өдөр бүрийн асуулт (сонгосон цагт), хайрт нь хариулсан, нэгдсэн.
+  // iPhone: зөвхөн нүүр дэлгэцэд нэмсэн Twofess мэдэгдэл авна (iOS 16.4+). Нүүр дэлгэцийн апп Safari-тай мэдээлэл
+  // хуваалцдаггүй тул хүн өөрийн холбоосоо (#t=) хуулж тэнд буулгана. Токеныг хаягт ЗОРИУД тавихгүй: Хуваалцах цэсээр
+  // найздаа илгээвэл хос нь задарна. Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл огт дэмждэггүй.
+  const VAPID = 'BDpSMyAEeQHYHl6sTzXpTySrQKfZFe8J0AKd4PBSmgSSJ2pJPyyUmPVhtuI8mOGbmPd16oCP8IxYLrG252GraDE';
+  const UA = navigator.userAgent || '';
+  const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1 && !/Android/i.test(UA));
+  const INAPP = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|MessengerFor|Orca-Android|MESSENGER|Line\/|TikTok|musical_ly|Bytedance|KAKAOTALK|Snapchat/i.test(UA);
+  const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const IOS_VER = (() => { const m = UA.match(/OS (\d+)_(\d+)/) || UA.match(/Version\/(\d+)\.(\d+)/); return m ? +m[1] + +m[2] / 100 : 0; })();
+  let swReg = null, mySub = null, synced = false, nBusy = false, iosHelp = false;
+
+  const hh = h => String(h).padStart(2, '0') + ':00';
+  function b64u(s) {
+    const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(b, c => c.charCodeAt(0));
+  }
+  function subJson(sub) { const j = sub.toJSON(); return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }; }
+
+  function notifyMode() {
+    if (INAPP) return 'inapp';
+    if (IOS && !STANDALONE) return IOS_VER && IOS_VER < 16.04 ? 'old' : 'ios-add';
+    if (!PUSH_OK) return IOS ? 'old' : 'none';
+    if (Notification.permission === 'denied') return 'denied';
+    return mySub && Notification.permission === 'granted' ? 'on' : 'off';
+  }
+  function hourSel(cur) {
+    const s = el('select');
+    s.setAttribute('aria-label', 'Өдөр бүрийн асуулт ирэх цаг');
+    for (let h = 7; h <= 22; h++) { const o = el('option', null, hh(h)); o.value = String(h); if (h === cur) o.selected = true; s.appendChild(o); }
+    return s;
+  }
+  function stepsList(items) {
+    const ol = el('ol', 'steps how');
+    items.forEach((t, i) => { const li = el('li'); li.appendChild(el('b', null, String(i + 1))); li.appendChild(el('span', null, t)); ol.appendChild(li); });
+    return ol;
+  }
+  function btn(cls, text, fn) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+
+  function renderNotify() {
+    const card = $('notify'), body = $('n-body');
+    if (!card || !st) return;
+    const mode = notifyMode();
+    card.hidden = mode === 'none';
+    body.textContent = '';
+    const p = t => body.appendChild(el('p', 'small', t));
+    const hour = st.hour || 19;
+    if (mode === 'on') {
+      p('Өдөр бүр ' + hh(hour) + '-д асуулт ирэхэд, хайрт чинь хариулахад энэ утсанд мэдэгдэнэ. Шөнө 23:00-08:00 хооронд чимээгүй.');
+      const row = el('div', 'nrow');
+      const sel = hourSel(hour);
+      sel.addEventListener('change', async () => {
+        const r = await rpc('tf_push_save', { token, hour: +sel.value });
+        if (r.ok) { st.hour = r.hour; toast('Асуулт ' + hh(r.hour) + '-д ирнэ'); renderNotify(); } else toast(WHY[r.why] || WHY.err);
+      });
+      row.appendChild(sel);
+      row.appendChild(btn('btn ghost', 'Унтраах', pushOff));
+      body.appendChild(row);
+    } else if (mode === 'off') {
+      p('Асуулт ирэхэд, хайрт чинь хариулахад утсанд чинь мэдэгдье. Асуулт ирэх цагаа сонго.');
+      const row = el('div', 'nrow');
+      const sel = hourSel(hour);
+      row.appendChild(sel);
+      row.appendChild(btn('btn', 'Мэдэгдэл асаах', e => pushOn(+sel.value, e.currentTarget)));
+      body.appendChild(row);
+    } else if (mode === 'denied') {
+      p('Энэ хөтчид мэдэгдэл хаалттай байна. Утасны Тохиргоо → Мэдэгдэл хэсгээс зөвшөөрөл өгөөд Twofess-ийг дахин нээ.');
+    } else if (mode === 'ios-add') {
+      p('iPhone дээр мэдэгдэл авахын тулд Twofess-ийг нүүр дэлгэцэд нэм. Тэгвэл апп шиг нэг товчоор нээгдэнэ.');
+      body.appendChild(btn('btn wide', iosHelp ? 'Холбоосоо дахин хуулах' : 'Нүүр дэлгэцэд нэмэх', () => {
+        copy(meUrl(), 'Өөрийн холбоосыг хууллаа'); iosHelp = true; renderNotify();
+      }));
+      if (iosHelp) body.appendChild(stepsList([
+        'Өөрийн холбоос чинь хуулагдлаа. Дараа нь хэрэг болно.',
+        'Safari-гийн доод талын Хуваалцах товчийг дар (дөрвөлжин дээрээ сумтай).',
+        '«Нүүр дэлгэцэд нэмэх» (Add to Home Screen), дараа нь «Нэмэх».',
+        'Нүүр дэлгэцийн Twofess-ийг нээгээд «Хуулсан холбоосоо буулгах» дар. Тэгээд мэдэгдлээ асаа.'
+      ]));
+    } else if (mode === 'inapp') {
+      p('Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Twofess-ийг ' + (IOS ? 'Safari' : 'Chrome') + '-д нээ.');
+      body.appendChild(stepsList([
+        'Доорх товчоор өөрийн холбоосоо хуул.',
+        'Баруун дээд буланд ••• товчийг дараад ' + (IOS ? '«Safari-д нээх»' : '«Chrome-оор нээх»') + ' (Open in browser) сонго.',
+        'Тэнд «Хуулсан холбоосоо буулгах» дар.'
+      ]));
+      body.appendChild(btn('btn ghost wide', 'Өөрийн холбоосыг хуулах', () => copy(meUrl(), 'Өөрийн холбоосыг хууллаа')));
+    } else if (mode === 'old') {
+      p('Энэ утасны хувилбар мэдэгдэл дэмждэггүй (iPhone бол iOS 16.4-өөс хойш). Twofess-ийг өдөр бүр өөрөө нээгээрэй.');
+    }
+  }
+
+  async function pushOn(hour, b) {
+    if (nBusy) return;
+    nBusy = true; if (b) b.disabled = true;
+    try {
+      // Зөвшөөрлийг товч дармагц ЭХЭНД асууна: iPhone дарсан мөчөөс хойш хүлээлгэвэл цонх гаргахгүй.
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return;
+      if (!swReg) swReg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      mySub = (await swReg.pushManager.getSubscription()) ||
+        await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+      const r = await rpc('tf_push_save', Object.assign({ token, hour }, subJson(mySub)));
+      if (!r.ok) { toast(WHY[r.why] || WHY.err); return; }
+      st.hour = r.hour; st.push = true; synced = true;
+      toast('Мэдэгдэл асаалаа');
+    } catch (e) {
+      toast('Мэдэгдэл асааж чадсангүй. Дахин оролдоорой.');
+    } finally { nBusy = false; renderNotify(); }
+  }
+  async function pushOff() {
+    if (mySub) {
+      await rpc('tf_push_off', Object.assign({ token }, { endpoint: subJson(mySub).endpoint }));
+      try { await mySub.unsubscribe(); } catch (e) {}
+    }
+    mySub = null; synced = false;
+    toast('Мэдэгдэл унтарлаа');
+    renderNotify();
+  }
+  // Утас мэдэгдлийн хаягаа сольж болдог: нээх бүрд нэг удаа серверт шинэчилнэ.
+  async function syncPush() {
+    if (synced || !mySub || !token || !st || !PUSH_OK || Notification.permission !== 'granted') return;
+    synced = true;
+    const r = await rpc('tf_push_save', Object.assign({ token }, subJson(mySub)));
+    if (!r.ok) synced = false;
+  }
+  async function swInit() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.addEventListener('message', ev => { if (ev.data === 'tf-refresh' && token) load(true); });
+    try {
+      swReg = await navigator.serviceWorker.register('sw.js');
+      if (PUSH_OK) mySub = await swReg.pushManager.getSubscription();
+    } catch (e) {}
+    if (st) { renderNotify(); syncPush(); }
+  }
+
+  // ── өөр хөтөч, нүүр дэлгэцээс өөрийн холбоосоор буцаж орох ──
+  function showErr(id, text) { const e = $(id); e.textContent = text; e.hidden = false; }
+  async function tryRestore(text) {
+    $('err-restore').hidden = true;
+    const t = String(text || '');
+    const m = t.match(/[#&?]t=([a-f0-9]{64})/) || t.match(/\b([a-f0-9]{64})\b/);
+    if (!m) return showErr('err-restore', 'Холбоос танигдсангүй. «Өөрийн холбоосыг хуулах» товчоор хуулсан холбоосоо буулга.');
+    const r = await rpc('tf_state', { token: m[1] });
+    if (!r.ok) return showErr('err-restore', r.why === 'auth' ? 'Энэ холбоос хүчингүй байна.' : (WHY[r.why] || WHY.err));
+    token = m[1]; save(token);
+    $('in-restore').value = '';
+    history.replaceState(null, '', location.pathname);
+    st = r; render('');
+    toast('Тавтай морил, ' + r.me);
+  }
+  $('b-paste').addEventListener('click', async () => {
+    let t = '';
+    try { t = await navigator.clipboard.readText(); } catch (e) {}
+    if (t) return tryRestore(t);
+    $('in-restore').focus();
+    showErr('err-restore', 'Хуулсан зүйл олдсонгүй. Холбоосоо доорх нүдэнд буулга.');
+  });
+  $('in-restore').addEventListener('input', () => { if (/[a-f0-9]{64}/.test($('in-restore').value)) tryRestore($('in-restore').value); });
+  $('b-jb-restore').addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname);
+    show('welcome'); $('restore').scrollIntoView({ block: 'start' }); $('in-restore').focus();
+  });
+  if (STANDALONE) {
+    // Нүүр дэлгэцийн апп анх нээгдэхэд хүн ихэвчлэн Safari дээр эхэлсэн байдаг: буулгах хэсэг эхэнд.
+    const w = $('v-welcome');
+    w.insertBefore($('restore'), w.firstChild);
+    $('restore-text').textContent = 'Safari дээрээс хуулсан өөрийн холбоосоо буулгаад үргэлжлүүл. Шинээр эхлэх бол доор нэрээ бич.';
   }
 
   $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); });
@@ -416,11 +612,12 @@ details.more p{font-size:14px;color:var(--mut);margin:10px 0 0}
     copy(url, 'Холбоосыг хууллаа');
   });
   $('b-copy-inv').addEventListener('click', () => { if (st && st.invite) copy(inviteUrl(st.invite), 'Холбоосыг хууллаа'); });
-  $('b-copy-me').addEventListener('click', () => { if (token) copy(location.origin + location.pathname + '#t=' + token, 'Өөрийн холбоосыг хууллаа'); });
+  $('b-copy-me').addEventListener('click', () => { if (token) copy(meUrl(), 'Өөрийн холбоосыг хууллаа'); });
 
   $('b-retry').addEventListener('click', () => load());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && st) load(true); });
 
+  swInit();
   boot();
 })();
 </script>
