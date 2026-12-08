@@ -86,6 +86,11 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent}
 .links{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
 details.more p.err{color:var(--acc2)}
+.streak{display:flex;gap:14px;align-items:center;padding:14px 18px}
+.streak .flame{font-size:30px;line-height:1;flex:none}
+.streak.off .flame{filter:grayscale(1);opacity:.45}
+.sk-n{font-weight:800;font-size:18px;margin:0}
+.streak .small{margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -180,6 +185,11 @@ details.more p.err{color:var(--acc2)}
       <span class="link" id="inv-link"></span>
     </div>
 
+    <div class="card streak" id="streak" hidden>
+      <span class="flame" aria-hidden="true">🔥</span>
+      <div><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
+    </div>
+
     <div class="card" id="today">
       <p class="qnum" id="qnum"></p>
       <p class="q" id="qtext"></p>
@@ -192,6 +202,7 @@ details.more p.err{color:var(--acc2)}
       </form>
       <div id="answers" hidden></div>
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
+      <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
     </div>
 
     <div class="card" id="email" hidden>
@@ -446,6 +457,32 @@ details.more p.err{color:var(--acc2)}
     else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт маргааш нээгдэнэ.';
     $('status-text').textContent = msg;
     $('status').hidden = !msg;
+
+    // Дараалсан өдөр (2026-12-08): хоёулаа хариулсан өдрүүд дараалан. Тоог сервер бодно (tf_streak).
+    const n = s.streak || 0, best = s.best || 0;
+    $('streak').hidden = !s.partner;
+    $('streak').classList.toggle('off', !n);
+    if (n) {
+      $('sk-n').textContent = n + ' өдөр дараалан';
+      $('sk-t').textContent = (s.streak_today ? 'Өнөөдөр хоёулаа хариулсан. Маргааш үргэлжлүүл.'
+        : 'Өнөөдөр хоёулаа хариулбал ' + (n + 1) + ' болно.') + (best > n ? ' Хамгийн урт: ' + best + '.' : '');
+    } else if (best) {
+      $('sk-n').textContent = 'Дараалал тасарсан';
+      $('sk-t').textContent = 'Хамгийн урт: ' + best + ' өдөр. Өнөөдрөөс дахин эхлүүл.';
+    } else {
+      $('sk-n').textContent = 'Дараалал эхлүүл';
+      $('sk-t').textContent = 'Өдөр бүр хоёулаа хариулбал дараалсан өдөр тоологдоно.';
+    }
+
+    // Хайртаа сануулах: хайрт нь өнөөдрийн асуултад хариулаагүй үед л.
+    const canNudge = !!s.partner && !s.theirs_done;
+    $('nudge').hidden = !canNudge;
+    if (canNudge) {
+      const b = $('b-nudge'), wait = s.partner_push ? (s.nudge_in || 0) : 0;
+      b.disabled = wait > 0;
+      b.textContent = wait > 0 ? 'Сануулсан. ' + (wait >= 60 ? Math.ceil(wait / 60) + ' цагийн' : wait + ' минутын') + ' дараа дахин'
+        : s.partner_push ? 'Хайртаа сануулах' : 'Хайртдаа мессежээр сануулах';
+    }
 
     const list = $('past-list');
     list.textContent = '';
@@ -876,7 +913,39 @@ details.more p.err{color:var(--acc2)}
   $('b-copy-inv').addEventListener('click', () => { if (st && st.invite) copy(inviteUrl(st.invite), 'Холбоосыг хууллаа'); });
   $('b-copy-me').addEventListener('click', () => { if (token) copy(meUrl(), 'Өөрийн холбоосыг хууллаа'); });
 
+  // ── хайртаа сануулах (2026-12-08) ──
+  // Хайрт нь мэдэгдэл асаасан бол сервер push явуулна (4 цагт нэг удаа, шөнө бол өглөө 8-д). Үгүй бол мессежээр хуваалцана.
+  const ubHour = () => +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Ulaanbaatar' }).format(new Date());
+  async function nudgeShare() {
+    const url = location.origin + location.pathname;
+    const text = 'Twofess дээр өнөөдрийн асуулт чамайг хүлээж байна.';
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Twofess', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copy(text + ' ' + url, 'Сануулгыг хууллаа. Хайртдаа илгээ');
+  }
+  $('b-nudge').addEventListener('click', async () => {
+    if (!st) return;
+    if (!st.partner_push) return nudgeShare();
+    const b = $('b-nudge');
+    b.disabled = true;
+    const r = await rpc('tf_nudge', { token });
+    if (r.ok) {
+      const h = ubHour();
+      toast(h >= 23 || h < 8 ? 'Сануулга өглөө 8 цагт очно' : 'Сануулга явлаа');
+    } else if (r.why === 'nopush') {
+      st.partner_push = false;
+      nudgeShare();
+    } else if (r.why === 'done') {
+      toast('Хайрт чинь аль хэдийн хариулсан');
+    } else if (r.why !== 'wait') {
+      toast(WHY[r.why] || WHY.err);
+    }
+    load(true);
+  });
+
   $('b-retry').addEventListener('click', () => load());
+
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && st) load(true); });
 
   swInit();

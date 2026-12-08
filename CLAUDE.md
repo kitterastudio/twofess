@@ -24,8 +24,8 @@
 
 ## Сервер = Kittera-гийн сервер (`/opt/games`, https://api.kittera.com/rpc/)
 - `db/twofess.sql`: хүснэгт `tf_couples`, `tf_members`, `tf_questions`, `tf_answers`, `tf_hits`, `tf_push`, `tf_push_queue`, `tf_config`,
-  `tf_tokens`, `tf_email_codes`; anon-д зөвхөн 11 функц: `tf_create`, `tf_join`, `tf_state`, `tf_answer`, `tf_push_save`, `tf_push_off`,
-  `tf_info`, `tf_email_start`, `tf_email_verify`, `tf_email_login`, `tf_email_login_verify` (security definer). Хүснэгт гаднаас ХААЛТТАЙ.
+  `tf_tokens`, `tf_email_codes`; anon-д зөвхөн 12 функц: `tf_create`, `tf_join`, `tf_state`, `tf_answer`, `tf_push_save`, `tf_push_off`,
+  `tf_info`, `tf_email_start`, `tf_email_verify`, `tf_email_login`, `tf_email_login_verify`, `tf_nudge` (security definer). Хүснэгт гаднаас ХААЛТТАЙ.
 - ⛔ Токеноос хүнийг ЗӨВХӨН `tf_auth()` олно (анхны токен `tf_members.token_hash` эсвэл имэйлээр нэвтэрсэн утасных `tf_tokens`).
   Шинэ функцэд `token_hash = tf_hash(...)` гэж шууд бүү хай: имэйлээр нэвтэрсэн утас «auth» алдаа авна.
 - ⛔ Хосын хариултыг сервер ЗӨВХӨН өөрөө хариулсан хүнд өгнө (`tf_state`). Апп дээр нуух нь хамгаалалт БИШ.
@@ -68,6 +68,13 @@
   `~/.kittera/resend-setup.sh` (домэйн баталгаажуулалт, DNS, илгээх эрхтэй түлхүүр, туршилтын захидал, асаалт).
 - ⛔ `tf_config.mail = 'on'` болтол бүх имэйлийн функц `off` буцааж, апп имэйлийн хэсгийг НУУНА. Унтраах: `update tf_config set value = 'off' where key = 'mail'`.
 - Шалгах: `db/twofess_email_test.sql` (толгойг уншаад), илгээгч `docker compose run --rm push python selftest.py`.
+
+## Дараалсан өдөр, хайртаа сануулах (2026-12-08, CEO «Тийм, хий»)
+- Дараалсан өдөр = хоёулаа хариулж дуусгасан (хоёр дахь хариултын УБ огноо) өдрүүд дараалан. Өчигдөр эсвэл өнөөдрөөр төгссөн бол
+  хүчинтэй (өнөөдөр хараахан хариулаагүй ч тасраагүй). Тооцоо ГАНЦ газар: `tf_streak(cid)` → `tf_state`-ийн `streak`, `best`,
+  `streak_today`. ⛔ Аппад дахин бодохгүй. Тест `db/twofess_streak_test.sql`.
+- Хайртаа сануулах (`tf_nudge`): хайрт нь өнөөдрийн асуултад хариулаагүй үед л, 4 цагт нэг удаа (`tf_members.nudged_at`), хайрт нь
+  мэдэгдэл асаасан бол push (шөнө бол өглөө 8-д), эс бөгөөс `nopush` → апп мессежээр хуваалцуулна. Мэдэгдэлд хариулт ОРОХГҮЙ, зөвхөн нэр.
 
 ## Дүрэм
 - Хэрэглэгчийн бичсэн нэр, хариултыг ҮРГЭЛЖ `textContent`-оор (innerHTML бишээр) харуулна.

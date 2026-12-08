@@ -35,7 +35,8 @@ begin
   assert (select attempts from tf_email_codes order by id desc limit 1) = 1, 'attempt counted';
   r := tf_email_verify(json_build_object('token', ta, 'code', substr(v_code, 1, 3) || ' ' || substr(v_code, 4)));
   assert (r->>'ok')::boolean and r->>'email' = 's***@example.com', 'verify ' || r::text;
-  assert (select email is null and code is null from tf_email_codes order by id desc limit 1), 'plain wiped after use';
+  assert (select email is null and code is null and email_keep is null from tf_email_codes order by id desc limit 1), 'plain wiped after use';
+  assert (select email from tf_members where id = tf_auth(ta)) = 'sara.b@example.com', 'full email stored on link';
   s := tf_state(json_build_object('token', ta));
   assert s->>'email' = 's***@example.com' and (s->>'mail')::boolean, 'state email ' || s::text;
   assert tf_email_verify(json_build_object('token', ta, 'code', v_code))->>'why' = 'expired', 'used code';
@@ -85,7 +86,8 @@ begin
   update tf_email_codes set created_at = created_at - interval '2 hours';     -- хязгаарыг тойрох
   assert (tf_email_start(json_build_object('token', tb, 'email', 'sara.b@example.com'))->>'ok')::boolean, 'B start';
   assert (tf_email_verify(json_build_object('token', tb, 'code', (select code from tf_email_codes where kind = 'link' order by id desc limit 1)))->>'ok')::boolean, 'B verify';
-  assert (select email_hash is null from tf_members where id = tf_auth(ta)), 'moved off A';
+  assert (select email_hash is null and email is null from tf_members where id = tf_auth(ta)), 'moved off A';
+  assert (select email from tf_members where id = tf_auth(tb)) = 'sara.b@example.com', 'B full email';
   assert tf_state(json_build_object('token', tb))->>'email' = 's***@example.com', 'B has email';
   -- Кодыг имэйлийн эзэн л авдаг тул хүлээгдэж буй код ОДООГИЙН эзэн (Бат) рүү нэвтэрнэ.
   r := tf_email_login_verify(json_build_object('email', 'sara.b@example.com', 'code', v_code));
@@ -115,6 +117,7 @@ begin
   s := tf_state(json_build_object('token', r->>'token'));
   assert s->>'me' = 'Номин' and s->>'email' = 'n***@example.com' and s->>'invite' ~ '^[a-z0-9]{8}$', 'signup state ' || s::text;
   assert (select device = 'abc123xyz' and src = 'direct' from tf_members where id = tf_auth(r->>'token')), 'metrics kept';
+  assert (select email from tf_members where id = tf_auth(r->>'token')) = 'new.person@example.com', 'signup full email';
   assert tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code, 'name', 'x'))->>'why' = 'expired', 'signup code used';
   -- Хайрт нь урилгаар бүртгүүлнэ
   perform tf_email_login('{"email":"partner@example.com"}');
@@ -129,11 +132,13 @@ begin
   assert r->>'why' = 'full', 'full invite ' || r::text;
   r := tf_email_login_verify(json_build_object('email', 'third@example.com', 'code', v_code, 'name', 'Гурав'));
   assert (r->>'ok')::boolean and (r->>'created')::boolean, 'own couple after full invite ' || r::text;
-  -- Бүртгэлтэй имэйл: нэр, урилгыг үл тоож өөрийн хосоо нээнэ
+  -- Бүртгэлтэй имэйл: нэр, урилгыг үл тоож өөрийн хосоо нээнэ. Өмнө хэшээр л холбосон хүний бүтэн хаяг нэвтрэхэд нөхөгдөнө.
+  update tf_members set email = null where email_hash = tf_email_hash('new.person@example.com');
   perform tf_email_login('{"email":"new.person@example.com"}');
   select code into v_code from tf_email_codes where kind = 'login' order by id desc limit 1;
   r := tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code, 'name', 'Өөр', 'invite', 'zzzzzzzz'));
   assert (r->>'ok')::boolean and (r->>'existing')::boolean and tf_state(json_build_object('token', r->>'token'))->>'me' = 'Номин', 'existing login ' || r::text;
+  assert (select email from tf_members where id = tf_auth(r->>'token')) = 'new.person@example.com', 'login backfills full email';
 
   -- Нэг хүн цагт 5 холбох код
 
@@ -157,6 +162,7 @@ set role anon;
 do $$ begin
   begin perform 1 from tf_config; raise exception 'anon read config'; exception when insufficient_privilege then null; end;
   begin perform 1 from tf_tokens; raise exception 'anon read tokens'; exception when insufficient_privilege then null; end;
+  begin perform email from tf_members; raise exception 'anon read member email'; exception when insufficient_privilege then null; end;
   begin perform 1 from tf_email_codes; raise exception 'anon read codes'; exception when insufficient_privilege then null; end;
   begin perform tf_auth('x'); raise exception 'anon tf_auth'; exception when insufficient_privilege then null; end;
   begin perform tf_email_hash('x'); raise exception 'anon email_hash'; exception when insufficient_privilege then null; end;
