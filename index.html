@@ -91,13 +91,33 @@ details.more p.err{color:var(--acc2)}
 .streak.off .flame{filter:grayscale(1);opacity:.45}
 .sk-n{font-weight:800;font-size:18px;margin:0}
 .streak .small{margin:2px 0 0}
+.acc-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
+.avatar{flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--acc2);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
+.avatar.big{width:54px;height:54px;font-size:23px}
+.acc-top{margin:14px 0 0}
+.linkbtn.back{text-decoration:none;font-size:15px;padding:8px 0}
+.acc-h{margin:6px 0 4px}
+.me-row{display:flex;gap:14px;align-items:center}
+.me-txt{min-width:0}
+.me-name{font-weight:800;font-size:20px;margin:0;overflow-wrap:anywhere}
+.me-txt .small{margin:2px 0 0;overflow-wrap:anywhere}
+#f-rename{margin-top:14px}
+#f-rename input{flex:1 1 100px;width:auto;min-width:0}
+#f-rename .btn{flex:0 0 auto}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:8px 0 0;font-size:15px}
+dl.kv dt{color:var(--mut)}
+dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.btn.danger{background:var(--acc2)}
+.btn.ghost.danger{background:transparent;color:var(--acc2);border-color:#efc7c2}
+.warn{color:var(--acc2)}
+.hint p{margin:0 0 12px}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
     <a class="mark" href="./" aria-label="Twofess"><img src="icon.svg" alt="">Twofess</a>
-    <div class="pair" id="pair"></div>
+    <button class="acc-btn" type="button" id="b-account" hidden aria-label="Миний бүртгэл"><span class="pair" id="pair"></span><span class="avatar" id="avatar" aria-hidden="true"></span></button>
   </div>
 
   <section id="v-loading"><p class="small" style="margin-top:40px">Ачаалж байна…</p></section>
@@ -220,6 +240,35 @@ details.more p.err{color:var(--acc2)}
       <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
     </div>
 
+    <div class="card hint" id="acc-hint" hidden>
+      <p id="hint-text"></p>
+      <div class="row"><button class="btn" type="button" id="b-hint"></button><button class="btn ghost" type="button" id="b-hint-later">Дараа</button></div>
+    </div>
+
+    <div class="card" id="past" hidden>
+      <h2>Өмнөх асуултууд</h2>
+      <div id="past-list"></div>
+    </div>
+
+  </section>
+
+  <section id="v-account" hidden>
+    <div class="acc-top"><button class="linkbtn back" type="button" id="b-acc-back">‹ Буцах</button></div>
+    <h1 class="acc-h">Миний бүртгэл</h1>
+
+    <div class="card">
+      <div class="me-row">
+        <span class="avatar big" id="acc-avatar" aria-hidden="true"></span>
+        <div class="me-txt"><p class="me-name" id="acc-name"></p><p class="small" id="acc-mail"></p></div>
+      </div>
+      <div class="links" id="acc-mail-row" hidden><button class="linkbtn" type="button" id="b-acc-mail">Имэйл солих</button></div>
+      <form id="f-rename" class="nrow">
+        <input id="in-rename" maxlength="24" autocomplete="given-name" aria-label="Нэр">
+        <button class="btn ghost" type="submit">Нэр солих</button>
+      </form>
+      <p class="err" id="err-rename" hidden></p>
+    </div>
+
     <div class="card" id="email" hidden>
       <h2 id="email-h">Имэйлээ холбо</h2>
       <p class="small" id="email-text">Утас, хөтөч солиход хосоо алдахгүй. Шинэ утсан дээр имэйлээ бичээд, ирсэн кодоор нэвтэрнэ.</p>
@@ -237,22 +286,18 @@ details.more p.err{color:var(--acc2)}
       <p class="err" id="err-email" hidden></p>
     </div>
 
+    <div class="card" id="acc-couple">
+      <h2>Хос</h2>
+      <dl class="kv" id="acc-kv"></dl>
+    </div>
+
     <div class="card" id="notify" hidden>
       <h2>Мэдэгдэл</h2>
       <div id="n-body"></div>
     </div>
 
-    <div class="card" id="past" hidden>
-      <h2>Өмнөх асуултууд</h2>
-      <div id="past-list"></div>
-    </div>
-
     <details class="more card">
       <summary>Утсаа солих бол</summary>
-      <div id="more-email" hidden>
-        <p id="more-email-text"></p>
-        <div class="row mt"><button class="btn ghost" type="button" id="b-email-change">Имэйл солих</button></div>
-      </div>
       <p id="more-link-text">Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
       <p>iPhone дээрх Safari хөтөч долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
@@ -264,6 +309,22 @@ details.more p.err{color:var(--acc2)}
       <div class="row mt" id="end-ask"><button class="btn ghost" type="button" id="b-end">Хосоо дуусгах</button></div>
       <div class="row mt" id="end-confirm" hidden><button class="btn" type="button" id="b-end-yes">Дуусгах</button><button class="btn ghost" type="button" id="b-end-no">Болих</button></div>
       <p class="err" id="err-end" hidden></p>
+    </details>
+
+    <div class="card" id="logout-box">
+      <h2>Энэ утаснаас гарах</h2>
+      <p class="small" id="logout-text"></p>
+      <p class="small warn" id="lo-warn" hidden>Имэйл холбоогүй тул буцаж орохдоо өөрийн холбоос хэрэгтэй. Холбоосоо хадгалаагүй бол хосоо алдана.</p>
+      <div class="row mt" id="lo-ask"><button class="btn ghost" type="button" id="b-logout">Гарах</button></div>
+      <div class="row mt" id="lo-confirm" hidden><button class="btn" type="button" id="b-logout-yes">Тийм, гарах</button><button class="btn ghost" type="button" id="b-logout-no">Болих</button></div>
+    </div>
+
+    <details class="more card" id="del-box">
+      <summary>Бүртгэлээ устгах</summary>
+      <p>Нэр, имэйл, бүх хариулт чинь бүрмөсөн устана. Хайрт чинь чиний хариултыг харахаа болино. Буцаах боломжгүй.</p>
+      <div class="row mt" id="del-ask"><button class="btn ghost danger" type="button" id="b-del">Бүртгэлээ устгах</button></div>
+      <div class="row mt" id="del-confirm" hidden><button class="btn danger" type="button" id="b-del-yes">Бүрмөсөн устгах</button><button class="btn ghost" type="button" id="b-del-no">Болих</button></div>
+      <p class="err" id="err-del" hidden></p>
     </details>
   </section>
 
@@ -277,13 +338,15 @@ details.more p.err{color:var(--acc2)}
   const API = 'https://api.kittera.com/rpc/';
   const TK = 'tf_token';
   const $ = id => document.getElementById(id);
-  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'main'];
-  const show = v => views.forEach(n => { $('v-' + n).hidden = n !== v; });
+  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'main', 'account'];
+  const show = v => { views.forEach(n => { $('v-' + n).hidden = n !== v; }); $('b-account').hidden = v !== 'main' && v !== 'account'; };
   let token = '';
   let st = null;
   let poll = 0;
   // Нэвтэрсэн хүн өөр хүний урилгыг нээсэн (хос нь дууссан эсвэл ганцаараа бол нэгдэхийг санал болгоно).
   let pendInv = '', offer = null;
+  // «Миний бүртгэл» хуудас нээлттэй эсэх (2026-12-08). render() аль дэлгэцийг харуулахыг үүгээр шийднэ.
+  let inAccount = false;
 
   try { token = localStorage.getItem(TK) || ''; } catch (e) {}
 
@@ -435,7 +498,7 @@ details.more p.err{color:var(--acc2)}
     if (!quiet && !st) show('loading');
     const r = await rpc('tf_state', { token });
     if (!r.ok) {
-      if (r.why === 'auth') { token = ''; save(''); st = null; return boot(); }
+      if (r.why === 'auth') { token = ''; save(''); st = null; inAccount = false; return boot(); }
       if (!st) show('neterr');
       return;
     }
@@ -466,9 +529,11 @@ details.more p.err{color:var(--acc2)}
   }
 
   function render(draft) {
-    show('main');
+    show(inAccount ? 'account' : 'main');
     const s = st;
     $('pair').textContent = s.partner && !s.ended ? s.me + ' · ' + s.partner : s.me;
+    renderAccount();
+    renderHint();
 
     $('offer').hidden = !offer;
     if (offer) {
@@ -478,7 +543,8 @@ details.more p.err{color:var(--acc2)}
     }
     // Хос дууссан: асуулт, хариулт, түүх харагдахгүй (Paired шиг). Шинэ хос эхлүүлэх эсвэл урилгаар нэгдэх.
     const ended = !!s.ended;
-    ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'email'].forEach(id => { if (ended) $(id).hidden = true; });
+    // Имэйл холбох нь хос дууссан ч хэрэгтэй (бүртгэлээ хадгалах): «Миний бүртгэл» дээр үлдэнэ.
+    ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'acc-hint'].forEach(id => { if (ended) $(id).hidden = true; });
     $('ended').hidden = !ended;
     if (ended) {
       clearInterval(poll);
@@ -486,6 +552,7 @@ details.more p.err{color:var(--acc2)}
         ' Хуучин хариултууд харагдахгүй, устаагүй.';
       $('ended-hint').hidden = !!offer;
       $('err-ended').hidden = true;
+      renderEmail();
       return;
     }
     $('today').hidden = false;
@@ -680,6 +747,7 @@ details.more p.err{color:var(--acc2)}
     } else if (mode === 'old') {
       p('Энэ утасны хувилбар мэдэгдэл дэмждэггүй (iPhone бол iOS 16.4-өөс хойш). Аппаа өдөр бүр өөрөө нээгээрэй.');
     }
+    renderHint();
   }
 
   async function pushOn(hour, b) {
@@ -884,7 +952,7 @@ details.more p.err{color:var(--acc2)}
 
   function renderEmail() {
     const card = $('email');
-    if (!st || !st.mail) { card.hidden = true; $('more-email').hidden = true; return; }
+    if (!st || !st.mail) { card.hidden = true; renderHint(); return; }
     const p = pendGet('tf_epend');
     const pending = p && p.tk === token.slice(0, 8) ? p : null;
     card.hidden = !!st.email && !emailEdit && !pending;
@@ -893,11 +961,12 @@ details.more p.err{color:var(--acc2)}
     $('f-email').hidden = !!pending;
     $('f-ecode').hidden = !pending;
     $('email-cancel-row').hidden = !(st.email && emailEdit && !pending);
+    $('acc-mail-row').hidden = !st.email || emailEdit || !!pending;
     if (pending) $('ecode-text').textContent = pending.hint + ' хаяг руу 6 оронтой код илгээлээ. Имэйлээ шалга, Spam хавтсыг ч.';
-    $('more-email').hidden = !st.email;
-    if (st.email) $('more-email-text').textContent = 'Имэйл холбогдсон: ' + st.email + '. Шинэ утас, хөтөч эсвэл нүүр дэлгэцийн Twofess дээр энэ имэйлээ бичээд, ирсэн кодоор нэвтэр.';
-    $('more-link-text').textContent = (st.email ? 'Эсвэл өөрийн холбоосоо хадгалаад шинэ утсандаа буулга.' : 'Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга.') +
+    $('more-link-text').textContent = (st.email ? 'Шинэ утас, хөтөч эсвэл нүүр дэлгэцийн апп дээр имэйлээрээ (' + st.email + ') нэвтэрнэ. Эсвэл өөрийн холбоосоо хадгалаад тэнд буулга.'
+      : 'Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга.') +
       ' Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.';
+    renderHint();
   }
   async function emailStart(em) {
     $('err-email').hidden = true;
@@ -941,7 +1010,7 @@ details.more p.err{color:var(--acc2)}
     const p = pendGet('tf_epend');
     if (p && await emailStart(p.e)) toast('Шинэ код илгээлээ');
   });
-  $('b-email-change').addEventListener('click', () => {
+  $('b-acc-mail').addEventListener('click', () => {
     emailEdit = true; renderEmail();
     $('email').scrollIntoView({ block: 'center' }); $('in-email').focus();
   });
@@ -1020,6 +1089,7 @@ details.more p.err{color:var(--acc2)}
     b.disabled = false;
     if (!r.ok) return err('err-end', r.why);
     $('end-ask').hidden = false; $('end-confirm').hidden = true; $('end-box').open = false;
+    inAccount = false; // дууссан хосын «Шинэ хос эхлүүлэх» үндсэн дэлгэц дээр
     await load(true);
     window.scrollTo(0, 0);
     toast('Хос дууслаа');
@@ -1047,6 +1117,150 @@ details.more p.err{color:var(--acc2)}
     b.disabled = false;
   });
   $('b-offer-no').addEventListener('click', () => { pendInv = ''; offer = null; if (st) render($('in-ans').value); });
+
+  // ── Миний бүртгэл (2026-12-08): нэр, имэйл, хос, мэдэгдэл, гарах, бүртгэл устгах ──
+  // Хуудас нь тусдаа дэлгэц (v-account); буцах товч ба утасны «буцах» (popstate) хоёулаа үндсэн дэлгэц рүү.
+  const fmtDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.replace(/-/g, '.') : '';
+  const initial = n => ((Array.from(String(n || '').trim())[0]) || '?').toUpperCase();
+  function renderAccount() {
+    const s = st;
+    if (!s) return;
+    const ini = initial(s.me);
+    $('avatar').textContent = ini;
+    $('acc-avatar').textContent = ini;
+    $('acc-name').textContent = s.me;
+    if (document.activeElement !== $('in-rename')) $('in-rename').value = s.me || '';
+    $('acc-mail').textContent = s.email ? 'Имэйл: ' + s.email : s.mail ? 'Имэйл холбоогүй' : '';
+    $('acc-mail-row').hidden = !s.email || emailEdit;
+    const kv = $('acc-kv');
+    kv.textContent = '';
+    const row = (k, v) => { kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v)); };
+    if (s.ended) {
+      row('Төлөв', 'Хос дууссан');
+    } else {
+      row('Хайрт', s.partner || 'Хараахан нэгдээгүй');
+      if (fmtDay(s.since)) row('Эхэлсэн', fmtDay(s.since));
+      row('Хоёулаа хариулсан', (s.answered || 0) + ' асуулт');
+      if (s.partner) row('Дараалсан өдөр', String(s.streak || 0) + ((s.best || 0) > (s.streak || 0) ? ' (хамгийн урт ' + s.best + ')' : ''));
+    }
+    $('logout-text').textContent = s.email ? 'Дахин орохдоо имэйлээрээ (' + s.email + ') нэвтэрнэ. Хос, хариултууд чинь хадгалагдана.'
+      : 'Хос, хариултууд чинь хадгалагдана.';
+  }
+  function setAccount(on) {
+    inAccount = on;
+    if (!on) { emailEdit = false; resetConfirms(); }
+    if (st) render($('in-ans').value);
+    window.scrollTo(0, 0);
+  }
+  function openAccount() {
+    if (!st) return;
+    if (!inAccount) { try { history.pushState({ tfacc: 1 }, ''); } catch (e) {} }
+    setAccount(true);
+  }
+  function closeAccount() {
+    if (!inAccount) return;
+    if (history.state && history.state.tfacc) history.back(); else setAccount(false);
+  }
+  window.addEventListener('popstate', () => { if (inAccount) setAccount(false); });
+  $('b-account').addEventListener('click', () => (inAccount ? closeAccount() : openAccount()));
+  $('b-acc-back').addEventListener('click', closeAccount);
+  function resetConfirms() {
+    $('lo-ask').hidden = false; $('lo-confirm').hidden = true; $('lo-warn').hidden = true;
+    $('del-ask').hidden = false; $('del-confirm').hidden = true; $('err-del').hidden = true; $('del-box').open = false;
+    $('err-rename').hidden = true;
+  }
+
+  $('f-rename').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('err-rename').hidden = true;
+    const name = $('in-rename').value.trim();
+    if (!name) return err('err-rename', 'name');
+    if (!st || name === st.me) return $('in-rename').blur();
+    const b = $('f-rename').querySelector('button'); b.disabled = true;
+    const r = await rpc('tf_rename', { token, name });
+    b.disabled = false;
+    if (!r.ok) return err('err-rename', r.why);
+    st.me = r.name;
+    $('in-rename').blur();
+    render($('in-ans').value);
+    toast('Нэр солигдлоо');
+  });
+
+  // Гарсны дараа: энэ утас токеноо мартана. Сервер дээр хос, хариулт хэвээр.
+  function signedOut(msg) {
+    clearInterval(poll);
+    token = ''; save(''); st = null; mySub = null; synced = false;
+    inAccount = false; pendInv = ''; offer = null; emailEdit = false;
+    pend('tf_epend', null);
+    resetConfirms();
+    window.scrollTo(0, 0);
+    boot();
+    toast(msg);
+  }
+  async function logout() {
+    const b = $('b-logout-yes'), b2 = $('b-logout'); b.disabled = b2.disabled = true;
+    const ep = mySub ? subJson(mySub).endpoint : '';
+    await rpc('tf_logout', ep ? { token, endpoint: ep } : { token });
+    if (mySub) { try { await mySub.unsubscribe(); } catch (e) {} }
+    b.disabled = b2.disabled = false;
+    signedOut('Энэ утаснаас гарлаа');
+  }
+  $('b-logout').addEventListener('click', () => {
+    if (st && st.email) return logout();
+    $('lo-ask').hidden = true; $('lo-confirm').hidden = false; $('lo-warn').hidden = false;
+  });
+  $('b-logout-yes').addEventListener('click', logout);
+  $('b-logout-no').addEventListener('click', () => { $('lo-ask').hidden = false; $('lo-confirm').hidden = true; $('lo-warn').hidden = true; });
+
+  $('b-del').addEventListener('click', () => { $('del-ask').hidden = true; $('del-confirm').hidden = false; $('err-del').hidden = true; });
+  $('b-del-no').addEventListener('click', () => { $('del-ask').hidden = false; $('del-confirm').hidden = true; });
+  $('b-del-yes').addEventListener('click', async () => {
+    const b = $('b-del-yes'); b.disabled = true;
+    const r = await rpc('tf_delete_account', { token });
+    b.disabled = false;
+    if (!r.ok) return err('err-del', r.why);
+    if (mySub) { try { await mySub.unsubscribe(); } catch (e) {} }
+    signedOut('Бүртгэл чинь устлаа');
+  });
+
+  // ── үндсэн дэлгэцийн сануулга: нэг удаад нэг зүйл (имэйл, дараа нь мэдэгдэл). «Дараа» = 3 хоног нуух ──
+  const HINT_SNOOZE = 3 * 24 * 3600 * 1000;
+  function hintKind() {
+    if (!st || st.ended) return '';
+    if (st.mail && !st.email) return 'email';
+    const m = notifyMode();
+    return m === 'off' || m === 'ios-add' || m === 'inapp' ? 'n-' + m : '';
+  }
+  function renderHint() {
+    const card = $('acc-hint');
+    const k = hintKind();
+    let snoozed = false;
+    try { const v = JSON.parse(localStorage.getItem('tf_hint') || 'null'); snoozed = !!v && v.k === k && Date.now() - v.at < HINT_SNOOZE; } catch (e) {}
+    card.hidden = !k || snoozed;
+    if (card.hidden) return;
+    const T = {
+      email: ['Имэйлээ холбо: утас солих эсвэл аппаа устгавал имэйлээрээ нэвтэрч хосоо буцааж нээнэ.', 'Имэйл холбох'],
+      'n-off': ['Асуулт ирэхэд, хайрт чинь хариулахад утсанд чинь мэдэгдье.', 'Мэдэгдэл асаах'],
+      'n-ios-add': ['iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм.', 'Яаж нэмэх вэ'],
+      'n-inapp': ['Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Мэдэгдэл авах бол энгийн хөтчөөр нээ.', 'Яаж нээх вэ']
+    }[k];
+    $('hint-text').textContent = T[0];
+    $('b-hint').textContent = T[1];
+    $('b-hint').disabled = false;
+  }
+  $('b-hint').addEventListener('click', e => {
+    const k = hintKind();
+    if (k === 'n-off') return pushOn(st.hour || 19, e.currentTarget);
+    if (k === 'n-ios-add' && st.email) iosHelp = true;
+    openAccount();
+    const target = k === 'email' ? 'email' : 'notify';
+    $(target).scrollIntoView({ block: 'center' });
+    if (k === 'email') $('in-email').focus({ preventScroll: true });
+  });
+  $('b-hint-later').addEventListener('click', () => {
+    try { localStorage.setItem('tf_hint', JSON.stringify({ k: hintKind(), at: Date.now() })); } catch (e) {}
+    renderHint();
+  });
 
   $('b-retry').addEventListener('click', () => load());
 
