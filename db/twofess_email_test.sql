@@ -41,10 +41,9 @@ begin
   assert tf_email_verify(json_build_object('token', ta, 'code', v_code))->>'why' = 'expired', 'used code';
   assert tf_email_start(json_build_object('token', ta, 'email', 'sara.b@example.com'))->>'why' = 'same', 'same';
 
-  -- Бүртгэлгүй имэйл: ok, гэхдээ юу ч илгээхгүй
-  select count(*) into n from tf_email_codes;
+  -- Бүртгэлгүй имэйл: бүртгүүлэх код явна (хүн нь хараахан байхгүй)
   assert (tf_email_login('{"email":"nobody@example.com"}')->>'ok')::boolean, 'unknown ok';
-  assert (select count(*) from tf_email_codes) = n, 'unknown sends nothing';
+  assert (select member_id is null and email = 'nobody@example.com' from tf_email_codes order by id desc limit 1), 'signup code for new email';
 
   -- Нэвтрэх
   assert (tf_email_login('{"email":"SARA.B@example.com"}')->>'ok')::boolean, 'login start';
@@ -88,7 +87,9 @@ begin
   assert (tf_email_verify(json_build_object('token', tb, 'code', (select code from tf_email_codes where kind = 'link' order by id desc limit 1)))->>'ok')::boolean, 'B verify';
   assert (select email_hash is null from tf_members where id = tf_auth(ta)), 'moved off A';
   assert tf_state(json_build_object('token', tb))->>'email' = 's***@example.com', 'B has email';
-  assert tf_email_login_verify(json_build_object('email', 'sara.b@example.com', 'code', v_code))->>'why' = 'expired', 'A pending code dead';
+  -- Кодыг имэйлийн эзэн л авдаг тул хүлээгдэж буй код ОДООГИЙН эзэн (Бат) рүү нэвтэрнэ.
+  r := tf_email_login_verify(json_build_object('email', 'sara.b@example.com', 'code', v_code));
+  assert (r->>'ok')::boolean and (r->>'existing')::boolean and tf_auth(r->>'token') = tf_auth(tb), 'pending code goes to current owner ' || r::text;
 
   -- Хүн бүрд хамгийн сүүлийн 8 нэвтэрсэн утас
   update tf_email_codes set created_at = created_at - interval '2 hours';
@@ -102,7 +103,40 @@ begin
   assert (select count(*) from tf_tokens where member_id = tf_auth(tb)) = 8, 'cap 8 tokens';
   assert (tf_state(json_build_object('token', r->>'token'))->>'ok')::boolean, 'newest token works';
 
+  -- Бүртгүүлэх: шинэ имэйл → код → нэргүй бол 'new' (код хэвээр) → нэртэй → хос үүсч имэйл холбогдоно
+  update tf_email_codes set created_at = created_at - interval '2 hours';
+  assert (tf_email_login('{"email":"New.Person@Example.com"}')->>'ok')::boolean, 'signup start';
+  select code into v_code from tf_email_codes where kind = 'login' order by id desc limit 1;
+  r := tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code));
+  assert r->>'why' = 'new', 'needs name ' || r::text;
+  assert (select used_at is null and attempts = 1 from tf_email_codes order by id desc limit 1), 'code kept for name step (оролдлого бүр тоологдоно)';
+  r := tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code, 'name', '  Номин  ', 'device', 'abc123xyz', 'src', 'direct'));
+  assert (r->>'ok')::boolean and (r->>'created')::boolean, 'signup ' || r::text;
+  s := tf_state(json_build_object('token', r->>'token'));
+  assert s->>'me' = 'Номин' and s->>'email' = 'n***@example.com' and s->>'invite' ~ '^[a-z0-9]{8}$', 'signup state ' || s::text;
+  assert (select device = 'abc123xyz' and src = 'direct' from tf_members where id = tf_auth(r->>'token')), 'metrics kept';
+  assert tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code, 'name', 'x'))->>'why' = 'expired', 'signup code used';
+  -- Хайрт нь урилгаар бүртгүүлнэ
+  perform tf_email_login('{"email":"partner@example.com"}');
+  select code into v_code from tf_email_codes where kind = 'login' order by id desc limit 1;
+  r := tf_email_login_verify(json_build_object('email', 'partner@example.com', 'code', v_code, 'name', 'Тэмүүжин', 'invite', s->>'invite'));
+  assert (r->>'ok')::boolean and (r->>'created')::boolean, 'partner signup ' || r::text;
+  assert tf_state(json_build_object('token', r->>'token'))->>'partner' = 'Номин', 'joined same couple';
+  -- Дүүрсэн урилга: код хэвээр үлдэж, урилгагүйгээр дахин дуудахад өөрийн хос үүснэ
+  perform tf_email_login('{"email":"third@example.com"}');
+  select code into v_code from tf_email_codes where kind = 'login' order by id desc limit 1;
+  r := tf_email_login_verify(json_build_object('email', 'third@example.com', 'code', v_code, 'name', 'Гурав', 'invite', s->>'invite'));
+  assert r->>'why' = 'full', 'full invite ' || r::text;
+  r := tf_email_login_verify(json_build_object('email', 'third@example.com', 'code', v_code, 'name', 'Гурав'));
+  assert (r->>'ok')::boolean and (r->>'created')::boolean, 'own couple after full invite ' || r::text;
+  -- Бүртгэлтэй имэйл: нэр, урилгыг үл тоож өөрийн хосоо нээнэ
+  perform tf_email_login('{"email":"new.person@example.com"}');
+  select code into v_code from tf_email_codes where kind = 'login' order by id desc limit 1;
+  r := tf_email_login_verify(json_build_object('email', 'new.person@example.com', 'code', v_code, 'name', 'Өөр', 'invite', 'zzzzzzzz'));
+  assert (r->>'ok')::boolean and (r->>'existing')::boolean and tf_state(json_build_object('token', r->>'token'))->>'me' = 'Номин', 'existing login ' || r::text;
+
   -- Нэг хүн цагт 5 холбох код
+
   c := tf_create('{"name":"Гэрэл","test":true}'); tc := c->>'token';
   for i in 1..5 loop
     assert (tf_email_start(json_build_object('token', tc, 'email', 'g' || i || '@example.com'))->>'ok')::boolean, 'link ' || i;
