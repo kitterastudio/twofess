@@ -178,6 +178,7 @@ create index if not exists tf_email_codes_open_idx on tf_email_codes (id) where 
 -- Болзооны санаа (tf_dates, tf_dates_done): хоёулаа «хиймээр байна» гэвэл тохирно (хайртынх тохиртол нууц). Санаа апп-д, энд дугаар л.
 -- Ой (tf_couples.anniv): хамт байж эхэлсэн өдөр (хосын аль нэг нь тавина).
 alter table tf_couples add column if not exists anniv date;
+alter table tf_couples add column if not exists skip_day date;           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
 alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
@@ -431,10 +432,17 @@ returns text language sql stable set search_path = public, pg_temp as $$
   select tf_hash((select value from tf_config where key = 'pepper') || ':code:' || cid || ':' || code) $$;
 
 -- Өдрийн дээд тоонд хүрээгүй эсэх (бүх хүний нийт). Resend-ийн үнэгүй багц өдөрт 100.
-create or replace function public.tf_mail_room()
+-- Бүртгэлгүй имэйл рүү (v_new) явах код нийтийн тооноос mail_keep (30)-ийг ҮЛДЭЭНЭ (2026-12-08): хэн нэгэн санамсаргүй
+-- хаягаар тоог дүүргэсэн ч бүртгэлтэй хүмүүс нэвтэрч чадна.
+drop function if exists public.tf_mail_room();
+create or replace function public.tf_mail_room(v_new boolean default false)
 returns boolean language sql stable set search_path = public, pg_temp as $$
-  select (select count(*) from tf_email_codes where created_at > now() - interval '24 hours')
-       < coalesce((select value::int from tf_config where key = 'mail_day'), 90) $$;
+  with x as (select coalesce((select value::int from tf_config where key = 'mail_day'), 90) as cap,
+                    coalesce((select value::int from tf_config where key = 'mail_keep'), 30) as keep)
+  select (select count(*) from tf_email_codes where created_at > now() - interval '24 hours') < x.cap
+     and (not v_new or (select count(*) from tf_email_codes where created_at > now() - interval '24 hours' and member_id is null)
+                        < greatest(x.cap - x.keep, 0))
+    from x $$;
 
 -- Код үүсгэж илгээгчийг сэрээнэ. Дуудагч хязгаарыг өмнө нь шалгасан байна.
 create or replace function public.tf_code_issue(v_kind text, v_member bigint, v_email text, v_ip text)
@@ -559,6 +567,7 @@ begin
     'theirs_done', theirs is not null,
     'theirs', case when mine is not null then theirs end,
     'last', c.cur + 1 >= n_q,
+    'skip_ok', c.skip_day is distinct from tf_today(),
     'history', v_hist,
     'hour', m.notify_hour,
     'push', exists (select 1 from tf_push where member_id = m.id),
@@ -627,6 +636,34 @@ begin
       when exists (select 1 from tf_answers where member_id = v_partner and pos = v_pos)
       then ' хариуллаа. Хоёулангийн хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end);
   end if;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_skip  {token, pos}  →  {ok} | {ok:false, why: auth|ended|late|answered|skipped|last} ──────────
+-- «Өөр асуулт» (2026-12-08, Agapé шиг үнэгүй): хэн ч хариулаагүй асуултыг дараагийнхаар солино, хосод өдөрт НЭГ удаа.
+-- Хайрт нь хариулчихсан бол солихгүй (хариулт нь алга болно). Алгассан асуулт түүхэнд орохгүй, дараалсан өдөрт нөлөөгүй.
+create or replace function public.tf_skip(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_pos int; n_q int;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  perform tf_advance(c.id);
+  select * into c from tf_couples where id = m.couple_id;
+  v_pos := case when (p->>'pos') ~ '^[0-9]{1,5}$' then (p->>'pos')::int else -1 end;
+  if v_pos <> c.cur then return jsonb_build_object('ok', false, 'why', 'late'); end if;
+  if exists (select 1 from tf_answers where couple_id = c.id and pos = c.cur) then
+    return jsonb_build_object('ok', false, 'why', 'answered');
+  end if;
+  if c.skip_day = tf_today() then return jsonb_build_object('ok', false, 'why', 'skipped'); end if;
+  select count(*) into n_q from tf_questions;
+  if c.cur + 1 >= n_q then return jsonb_build_object('ok', false, 'why', 'last'); end if;
+  update tf_couples set cur = c.cur + 1, cur_day = tf_today(), done_day = null, skip_day = tf_today() where id = c.id;
   return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -834,11 +871,12 @@ end $$;
 -- ганцаараа үлдэж шинэ хүн урина); хэн ч үлдээгүй хос бүрмөсөн устана.
 create or replace function public.tf_delete_account(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; v_mid bigint; v_ids bigint[]; v_cids bigint[]; v_c bigint;
+declare p jsonb; v_mid bigint; v_ids bigint[]; v_cids bigint[]; v_c bigint; v_name text; v_left bigint;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   v_mid := tf_auth(p->>'token');
   if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select name into v_name from tf_members where id = v_mid;
   with recursive chain(id) as (
     select v_mid
     union
@@ -861,8 +899,14 @@ begin
   delete from tf_members where id = any(v_ids);
   foreach v_c in array v_cids loop
     if exists (select 1 from tf_members where couple_id = v_c) then
-      -- Хоёулаа хариулсан өдөр алга болсон: үлдсэн хүний асуулт хүлээж байна.
-      update tf_couples set done_day = null where id = v_c and ended_at is null;
+      -- Үлдсэн хүний хос ДУУСНА (2026-12-08 засвар): эс бөгөөс хуучин урилгаар шинэ хүн нэгдэж хуучин хосын хариулт,
+      -- болзоо, ой, тестийг өвлөнө. Үлдсэн хүн «Шинэ хос эхлүүлэх»-ээр шинэ урилга авна (tf_restart).
+      update tf_couples set ended_at = now(), ended_by = v_mid, done_day = null where id = v_c and ended_at is null
+        returning (select id from tf_members where couple_id = v_c order by id limit 1) into v_left;
+      if v_left is not null then
+        perform tf_push_enqueue(v_left, coalesce(nullif(v_name, ''), 'Хайрт чинь') || ' бүртгэлээ устгасан. Хүсвэл шинэ хос эхлүүлж болно.');
+        v_left := null;
+      end if;
     else
       delete from tf_answers where couple_id = v_c;
       delete from tf_reacts where couple_id = v_c;
@@ -969,7 +1013,7 @@ begin
   if (select count(*) from tf_email_codes where email_hash = v_eh and created_at > now() - interval '1 hour') >= 5 then
     return jsonb_build_object('ok', false, 'why', 'limit');
   end if;
-  if not tf_mail_room() then return jsonb_build_object('ok', false, 'why', 'busy'); end if;
+  if not tf_mail_room(v_mid is null) then return jsonb_build_object('ok', false, 'why', 'busy'); end if;
   perform tf_code_issue('login', v_mid, v_email, v_ip);
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1553,7 +1597,7 @@ revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(te
   public.tf_push_enqueue(bigint, text), public.tf_push_daily(timestamptz) from public, anon, authenticated;
 revoke all on function public.tf_dev(text), public.tf_src(text) from public, anon, authenticated;
 revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_email_norm(text), public.tf_email_hash(text),
-  public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(),
+  public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(boolean),
   public.tf_code_issue(text, bigint, text, text), public.tf_streak(bigint) from public, anon, authenticated;
 revoke all on function public.tf_partner(bigint), public.tf_k_open(bigint, text), public.tf_k_extra(bigint, bigint, text)
   from public, anon, authenticated;
@@ -1563,14 +1607,14 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json) from public;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json) to anon;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,

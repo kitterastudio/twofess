@@ -89,7 +89,27 @@ details.more p.err{color:var(--acc2)}
 .btn.gbtn{background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}
 .gbtn svg{width:20px;height:20px;flex:none}
 #a-social .or{margin:16px 0 4px}
+#g-btn{display:flex;justify-content:center;min-height:44px}
 .streak{display:flex;gap:14px;align-items:center;padding:14px 18px}
+.demo{margin:18px 0 6px;box-shadow:0 6px 22px rgba(31,26,23,.06)}
+.demo .dq{font-size:18px;font-weight:700;line-height:1.35;margin:0 0 14px}
+.demo .ans.lock{margin-top:12px}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.qhead .qnum{margin:0}
+.skpill{flex:none;font-size:14px;font-weight:800;color:var(--acc2);background:var(--soft);border-radius:20px;padding:3px 10px;white-space:pre}
+#answers{margin:4px 0 14px}
+#answers:has(.ans:not(.lock)){margin-bottom:0}
+.ans.lock{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+.ans.lock:not(:first-child){margin-top:12px}
+.ans.lock.done{border-style:solid;border-color:#efc7c2;background:var(--soft)}
+.ans.lock .blur{filter:blur(5px);color:var(--ink);user-select:none;-webkit-user-select:none;margin:0 0 6px}
+.ans.lock .lk{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;font-weight:600;color:var(--acc2)}
+.ans.lock:not(.done) .lk{color:var(--mut);font-weight:400}
+#acc-hint .btn{white-space:nowrap}
+.fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0}
+.fnote .small{margin:0}
+.fnote .linkbtn{flex:none;min-height:36px}
+#b-hint-later{flex:0 0 auto}
 .streak .flame{font-size:30px;line-height:1;flex:none}
 .streak.off .flame{filter:grayscale(1);opacity:.45}
 .sk-n{font-weight:800;font-size:18px;margin:0}
@@ -104,6 +124,8 @@ details.more p.err{color:var(--acc2)}
 .me-txt{min-width:0}
 .me-name{font-weight:800;font-size:20px;margin:0;overflow-wrap:anywhere}
 .me-txt .small{margin:2px 0 0;overflow-wrap:anywhere}
+#f-jcode input{flex:1 1 140px;width:auto;min-width:0}
+#f-jcode .btn{flex:0 0 auto}
 #f-rename{margin-top:14px}
 #f-rename input{flex:1 1 100px;width:auto;min-width:0}
 #f-rename .btn{flex:0 0 auto}
@@ -206,14 +228,16 @@ details.pq textarea{min-height:90px}
   <section id="v-welcome" hidden>
     <h1>Хосуудын өдөр бүрийн асуулт</h1>
     <p class="lead">Хоёулаа нууцаар хариулна. Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.</p>
-    <ol class="steps">
-      <li><b>1</b>Бүртгүүл</li>
-      <li><b>2</b>Хайртаа урь</li>
-      <li><b>3</b>Өдөр бүр нэг асуултад хариул</li>
-    </ol>
+    <div class="card demo" aria-hidden="true">
+      <p class="qnum">Өнөөдрийн асуулт</p>
+      <p class="dq">Миний ямар зан чинь хамгийн их таалагддаг вэ?</p>
+      <div class="ans"><p class="who">Сараа</p><p class="txt">Хэцүү үед ч инээлгэж чаддаг нь</p></div>
+      <div class="ans lock done"><p class="who">Бат</p><p class="txt blur">Энэ хариулт хоёулаа хариулсны дараа нээгдэнэ</p><p class="lk"><span>🔒</span>Хоёулаа хариулбал нээгдэнэ</p></div>
+    </div>
     <div id="welcome-slot">
       <div class="card" id="auth" hidden>
         <div id="a-social" hidden>
+          <div id="g-btn" hidden></div>
           <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google бүртгэлээр орох</button>
           <div class="or">эсвэл имэйлээр</div>
         </div>
@@ -238,6 +262,11 @@ details.pq textarea{min-height:90px}
         <p class="err" id="err-auth" hidden></p>
       </div>
     </div>
+    <ol class="steps">
+      <li><b>1</b>Бүртгүүл</li>
+      <li><b>2</b>Хайртаа урь</li>
+      <li><b>3</b>Өдөр бүр нэг асуултад хариул</li>
+    </ol>
     <form id="f-create" class="card" hidden>
       <label class="f" for="in-name">Чиний нэр</label>
       <input id="in-name" maxlength="24" autocomplete="given-name" placeholder="Жишээ нь: Сараа">
@@ -245,6 +274,15 @@ details.pq textarea{min-height:90px}
       <p class="err" id="err-create" hidden></p>
     </form>
     <p class="small">Үнэгүй. Хариултыг чинь бусад хэрэглэгчээс зөвхөн хос чинь харна. <a href="https://kittera.com/privacy/">Нууцлал</a></p>
+    <details class="more card" id="jcode">
+      <summary>Хайрт чинь урилга илгээсэн үү?</summary>
+      <p>Урилгын холбоосыг энд буулга, эсвэл 8 тэмдэгт кодыг бич.</p>
+      <form class="row mt" id="f-jcode">
+        <input id="in-jcode" placeholder="Холбоос эсвэл код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Урилгын холбоос эсвэл код">
+        <button class="btn" type="submit">Нээх</button>
+      </form>
+      <p class="err" id="err-jcode" hidden></p>
+    </details>
     <details class="more card" id="restore">
       <summary>Өөрийн холбоосоор орох</summary>
       <p id="restore-text">Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.</p>
@@ -277,6 +315,18 @@ details.pq textarea{min-height:90px}
     <h1>Нээж чадсангүй</h1>
     <p class="lead">Интернэтээ шалгаад дахин оролдоорой.</p>
     <button class="btn wide" type="button" id="b-retry">Дахин оролдох</button>
+  </section>
+
+  <section id="v-name" hidden>
+    <h1 id="gname-h">Хайрт чинь чамайг юу гэж дуудах вэ?</h1>
+    <p class="lead">Энэ нэр хайрт чинь дэлгэц, мэдэгдэл дээр харагдана. Дараа нь «Миний бүртгэл»-ээс сольж болно.</p>
+    <form id="f-gname" class="card">
+      <label class="f" for="in-gname">Чиний нэр</label>
+      <input id="in-gname" maxlength="24" autocomplete="given-name" placeholder="Жишээ нь: Сараа">
+      <p class="small mt" id="gname-hint" hidden>Google нэрийг латинаар өгдөг. Монголоор бичвэл хайрт чинь танихад амар.</p>
+      <button class="btn wide" type="submit">Үргэлжлүүлэх</button>
+      <p class="err" id="err-gname" hidden></p>
+    </form>
   </section>
 
   <section id="v-main" hidden>
@@ -312,26 +362,26 @@ details.pq textarea{min-height:90px}
     </nav>
 
     <div id="t-today">
-    <div class="card streak" id="streak" hidden>
-      <span class="flame" aria-hidden="true">🔥</span>
-      <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
-      <span class="shield" id="sk-shield" hidden></span>
-    </div>
-
     <div class="card" id="today">
-      <p class="qnum" id="qnum"></p>
+      <div class="qhead"><p class="qnum" id="qnum"></p><span class="skpill" id="sk-pill" hidden></span></div>
       <p class="q" id="qtext"></p>
+      <div id="answers" hidden></div>
       <form id="f-answer">
         <label class="f" for="in-ans" hidden>Хариулт</label>
         <textarea id="in-ans" maxlength="500" placeholder="Хариултаа бич"></textarea>
         <button class="btn wide" type="submit" id="b-ans" disabled>Хариулах</button>
-        <p class="small" style="margin:10px 0 0">Илгээсний дараа засах боломжгүй.</p>
+        <div class="fnote"><p class="small">Илгээсний дараа засах боломжгүй.</p><button class="linkbtn" type="button" id="b-skip" hidden>Өөр асуулт</button></div>
         <p class="err" id="err-ans" hidden></p>
       </form>
-      <div id="answers" hidden></div>
       <div id="today-thread"></div>
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
       <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
+    </div>
+
+    <div class="card streak" id="streak" hidden>
+      <span class="flame" aria-hidden="true">🔥</span>
+      <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
+      <span class="shield" id="sk-shield" hidden></span>
     </div>
 
     <div class="card hint" id="acc-hint" hidden>
@@ -448,11 +498,17 @@ details.pq textarea{min-height:90px}
   const API = 'https://api.kittera.com/rpc/';
   const TK = 'tf_token';
   const $ = id => document.getElementById(id);
-  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'main', 'account'];
+  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'name', 'main', 'account'];
   const show = v => { views.forEach(n => { $('v-' + n).hidden = n !== v; }); $('b-account').hidden = v !== 'main' && v !== 'account'; };
   let token = '';
   let st = null;
-  let poll = 0;
+  let poll = 0, nextT = 0;
+  // Дараагийн асуулт УБ-ийн шөнө дундаас нээгдэнэ (tf_today = Asia/Ulaanbaatar, UTC+8, зуны цаггүй). Paired шиг үлдсэн цагийг харуулна.
+  function ubNextMs() { const H8 = 8 * 3600e3, D = 86400e3, now = Date.now(); return (Math.floor((now + H8) / D) + 1) * D - H8 - now; }
+  function untilText(ms) {
+    const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), mm = m % 60;
+    return h ? h + ' цаг' + (mm ? ' ' + mm + ' минутын' : 'ийн') + ' дараа' : mm + ' минутын дараа';
+  }
   // Нэвтэрсэн хүн өөр хүний урилгыг нээсэн (хос нь дууссан эсвэл ганцаараа бол нэгдэхийг санал болгоно).
   let pendInv = '', offer = null;
   // «Миний бүртгэл» хуудас нээлттэй эсэх (2026-12-08). render() аль дэлгэцийг харуулахыг үүгээр шийднэ.
@@ -515,6 +571,9 @@ details.pq textarea{min-height:90px}
     net: 'Холболт тасарлаа. Дахин оролдоорой.',
     limit: 'Хэт олон оролдлого боллоо. Түр хүлээгээд дахин оролдоорой.',
     name: 'Нэрээ бичээрэй.',
+    answered: 'Хайрт чинь хариулчихсан тул асуултыг солих боломжгүй.',
+    skipped: 'Өнөөдөр асуултыг нэг удаа сольсон байна.',
+    last: 'Өөр асуулт алга.',
     len: 'Хариулт 500 тэмдэгтээс урт байж болохгүй.',
     late: 'Асуулт шинэчлэгдсэн байна. Дахин ачаалж байна.',
     done: 'Энэ асуултад аль хэдийн хариулсан байна.',
@@ -614,7 +673,12 @@ details.pq textarea{min-height:90px}
     if (!quiet && !st) show('loading');
     const r = await rpc('tf_state', { token });
     if (!r.ok) {
-      if (r.why === 'auth') { token = ''; save(''); st = null; inAccount = false; return boot(); }
+      if (r.why === 'auth') {
+        clearInterval(poll); clearInterval(nextT); resetPlay();
+        token = ''; save(''); st = null; inAccount = false;
+        if (pendInv) { history.replaceState(null, '', location.pathname + '?j=' + pendInv); pendInv = ''; }   // урилга алдагдахгүй
+        return boot();
+      }
       if (!st) show('neterr');
       return;
     }
@@ -651,7 +715,56 @@ details.pq textarea{min-height:90px}
     return d;
   }
 
+  // Хайртынх нээгдээгүй хариулт (Paired, Agapé шиг): хариулчихсан бол бүдгэрсэн түгжээтэй карт, хүлээж байвал хоосон карт.
+  // Бүдгэрсэн бичвэр нь ЗОХИОМОЛ: хайртын хариулт серверээс нээгдэхээс өмнө ирдэггүй.
+  function lockBlock(who, text, done) {
+    const d = el('div', 'ans lock' + (done ? ' done' : ''));
+    d.appendChild(el('p', 'who', who));
+    if (done) { const b = el('p', 'txt blur', 'Энэ хариулт хоёулаа хариулсны дараа нээгдэнэ'); b.setAttribute('aria-hidden', 'true'); d.appendChild(b); }
+    const t = el('p', 'lk');
+    t.appendChild(el('span', null, done ? '🔒' : '⏳'));
+    t.appendChild(document.createTextNode(text));
+    d.appendChild(t);
+    return d;
+  }
+
+  // Google-ээр шинээр бүртгүүлсэн хүн: апп руу орохын өмнө нэрээ батална (Google ихэнх монгол нэрийг латинаар өгдөг).
+  // Тэмдэг нь тухайн токенд л хамаарна: гараад өөр хүн нэвтэрвэл асуухгүй. Дахин нэвтэрсэн (existing) хүнд асуухгүй.
+  const ASKN = 'tf_askname';
+  function askName() {
+    try { const v = JSON.parse(localStorage.getItem(ASKN) || 'null'); return v && token && v.t === token.slice(0, 12) ? v : null; } catch (e) { return null; }
+  }
+  function renderName() {
+    show('name');
+    $('gname-h').textContent = (st.partner || 'Хайрт чинь') + ' чамайг юу гэж дуудах вэ?';
+    const i = $('in-gname');
+    if (!i.dataset.set) { i.value = st.me || ''; i.dataset.set = '1'; }
+    $('gname-hint').hidden = !/[A-Za-z]/.test(i.value);
+    if (document.activeElement !== i) i.focus({ preventScroll: true });
+  }
+  $('in-gname').addEventListener('input', e => { $('gname-hint').hidden = !/[A-Za-z]/.test(e.target.value); });
+  $('f-gname').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('err-gname').hidden = true;
+    const v = askName(), name = $('in-gname').value.trim();
+    if (!name) return err('err-gname', 'name');
+    const b = $('f-gname').querySelector('button');
+    if (st && name !== st.me) {
+      b.disabled = true;
+      const r = await rpc('tf_rename', { token, name });
+      b.disabled = false;
+      if (!r.ok) return err('err-gname', r.why);
+      st.me = r.name;
+    }
+    try { localStorage.removeItem(ASKN); } catch (x) {}
+    $('in-gname').blur();
+    render();
+    toast(v && v.lost ? 'Урилга хүчингүй байсан тул өөрийн хос үүслээ. Одоо хайртаа урь'
+      : v && v.inv ? 'Нэгдлээ' : st && st.partner ? 'Тавтай морил, ' + st.me : 'Бүртгэл үүслээ. Одоо хайртаа урь');
+  });
+
   function render(draft) {
+    if (askName() && !st.ended) return renderName();
     show(inAccount ? 'account' : 'main');
     const s = st;
     $('pair').textContent = s.partner && !s.ended ? s.me + ' · ' + s.partner : s.me;
@@ -671,7 +784,7 @@ details.pq textarea{min-height:90px}
     $('ended').hidden = !ended;
     if (ended) {
       clearInterval(poll);
-      $('ended-text').textContent = (s.ended_me ? 'Чи хосоо дуусгасан.' : (s.partner || 'Хайрт чинь') + ' хосоо дуусгасан.') +
+      $('ended-text').textContent = (s.ended_me ? 'Чи хосоо дуусгасан.' : s.partner ? s.partner + ' хосоо дуусгасан.' : 'Хайрт чинь бүртгэлээ устгасан.') +
         ' Хуучин хариултууд харагдахгүй, устаагүй.';
       $('ended-hint').hidden = !!offer;
       $('err-ended').hidden = true;
@@ -693,17 +806,21 @@ details.pq textarea{min-height:90px}
     const answered = s.mine != null;
     $('f-answer').hidden = answered || !s.q;
     if (!answered) {
-      $('in-ans').value = draft || '';
+      $('in-ans').value = draft || draftGet(s);
       $('b-ans').disabled = !$('in-ans').value.trim();
     }
 
+    // «Өөр асуулт» (Agapé шиг): хэн ч хариулаагүй, өдөрт нэг удаа. Тоо, эрхийг сервер шалгана (tf_skip).
+    $('b-skip').hidden = answered || !!s.theirs_done || !s.q || !!s.last || s.skip_ok === false;
     const box = $('answers');
     box.textContent = '';
-    box.hidden = !answered;
+    const peek = !answered && !!s.partner && !!s.theirs_done && !!s.q;
+    box.hidden = !answered && !peek;
     if (answered) {
       box.appendChild(ansBlock('Чи', s.mine));
       if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs));
-    }
+      else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
+    } else if (peek) box.appendChild(lockBlock(partner, 'Хариулчихсан. Чи хариулбал нээгдэнэ.', true));
     // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
     const tt = $('today-thread');
     tt.textContent = '';
@@ -711,10 +828,18 @@ details.pq textarea{min-height:90px}
 
     let msg = '';
     if (!s.partner) msg = answered ? 'Хайрт чинь нэгдээд хариулсны дараа хоёулаа хариултаа харна.' : 'Хайрт чинь нэгдээгүй байна. Чи түрүүлж хариулж болно.';
-    else if (!answered && s.theirs_done) msg = s.partner + ' хариулчихсан. Чи хариулбал хоёулаа хариултаа харна.';
+    else if (!answered && s.theirs_done) msg = '';
     else if (!answered) msg = s.partner + ' хараахан хариулаагүй байна.';
-    else if (s.theirs == null) msg = s.partner + ' хариулмагц хоёулаа бие биеийнхээ хариултыг харна.';
-    else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт маргааш нээгдэнэ.';
+    else if (s.theirs == null) msg = '';
+    else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт ' + untilText(ubNextMs()) + ' нээгдэнэ.';
+    // Хоёулаа хариулсан: үлдсэн цагийг минут тутам шинэчилж, шөнө дунд болмогц шинэ асуултыг татна.
+    clearInterval(nextT);
+    if (s.partner && answered && s.theirs != null && !s.last) nextT = setInterval(() => {
+      if (!st || st.ended || st.mine == null || st.theirs == null) return clearInterval(nextT);
+      const ms = ubNextMs();
+      if (ms > 86400e3 - 90e3) { clearInterval(nextT); if (!document.hidden) load(true); return; }
+      $('status-text').textContent = 'Дараагийн асуулт ' + untilText(ms) + ' нээгдэнэ.';
+    }, 30000);
     $('status-text').textContent = msg;
     $('status').hidden = !msg;
 
@@ -722,6 +847,10 @@ details.pq textarea{min-height:90px}
     const n = s.streak || 0, best = s.best || 0, fz = s.freezes || 0;
     $('streak').hidden = !s.partner;
     $('streak').classList.toggle('off', !n);
+    // Асуултын дээр жижиг 🔥 тоо: дэлгэрэнгүй нь доорх картад. Гол үйлдэл (асуулт) эхэнд харагдана.
+    $('sk-pill').hidden = !s.partner || !n;
+    $('sk-pill').textContent = '🔥 ' + n + (fz ? '  🛡️ ' + fz : '');
+    $('sk-pill').title = n + ' өдөр дараалан' + (fz ? ', хамгаалалт ' + fz : '');
     // Хамгаалалт (2026-12-08): 7 өдөр тутамд нэг, нэг өдөр алгасахад дараалал тасрахгүй. Тоог сервер бодно.
     $('sk-shield').hidden = !n || !fz;
     $('sk-shield').textContent = '🛡️ ' + fz;
@@ -773,7 +902,7 @@ details.pq textarea{min-height:90px}
     // Хайрт нь хариулахыг хүлээж байх үед дэлгэц нээлттэй бол хагас минут тутам шалгана.
     clearInterval(poll);
     const waiting = !s.partner || (answered && s.theirs == null) || (!answered && !s.theirs_done);
-    if (waiting) poll = setInterval(() => { if (!document.hidden) load(true); }, 30000);
+    if (waiting) poll = setInterval(() => { if (!document.hidden && token) load(true); }, 30000);
 
     renderEmail();
     renderNotify();
@@ -958,6 +1087,18 @@ details.pq textarea{min-height:90px}
     $('in-restore').focus();
     showErr('err-restore', 'Хуулсан зүйл олдсонгүй. Холбоосоо доорх нүдэнд буулга.');
   });
+  // Урилгын холбоос өөр хөтөчид нээгдсэн, эсвэл кодыг амаар хэлсэн: энд буулгаад нэгдэнэ (Paired-ийн «код оруулах»).
+  $('f-jcode').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('in-jcode').value.trim().toLowerCase();
+    const m = v.match(/[?&]j=([a-z0-9]{8})(?![a-z0-9])/) || v.match(/^([a-z0-9]{8})$/);
+    if (!m) return showErr('err-jcode', 'Холбоос эсвэл 8 тэмдэгт код буруу байна.');
+    $('err-jcode').hidden = true;
+    $('in-jcode').value = '';
+    $('jcode').open = false;
+    history.replaceState(null, '', location.pathname + '?j=' + m[1]);
+    boot();
+  });
   $('in-restore').addEventListener('input', () => { if (/[a-f0-9]{64}/.test($('in-restore').value)) tryRestore($('in-restore').value); });
   $('b-jb-restore').addEventListener('click', async () => {
     history.replaceState(null, '', location.pathname);
@@ -1006,6 +1147,7 @@ details.pq textarea{min-height:90px}
   function authShow() {
     const p = pendGet('tf_apend');
     $('a-social').hidden = !googleOn() || !!p;
+    if (!$('a-social').hidden) { gisLoad(); gisRender(); }
     $('a-email').hidden = !!p;
     $('a-code').hidden = !p || !!p.c;
     $('a-name').hidden = !(p && p.c);
@@ -1039,8 +1181,13 @@ details.pq textarea{min-height:90px}
       if (p && g.err && g.err !== 'access_denied') showErr('err-auth', 'Google бүртгэлээр нэвтэрч чадсангүй. Дахин оролдоорой.');
       return;
     }
+    return googleFinish(g.tok, p.n, p.inv || '');
+  }
+  // Google-ийн id_token (буцаж ирсэн эсвэл GIS цонхноос) → сервер шалгана → нэвтэрнэ. Хоёр замд ИЖИЛ.
+  async function googleFinish(tok, nonce, inv0) {
+    const p = { inv: inv0 };
     show('loading');
-    const r0 = await rpc('tf_social_start', { provider: 'google', cred: g.tok, nonce: p.n });
+    const r0 = await rpc('tf_social_start', { provider: 'google', cred: tok, nonce });
     let r = r0, inv = p.inv || '', lost = false;
     if (r0.ok) {
       const until = Date.now() + 40000;
@@ -1062,11 +1209,58 @@ details.pq textarea{min-height:90px}
     if (inv && r.existing) pendInv = inv;   // бүртгэлтэй хүн өөр хүний урилгыг нээсэн: нэгдэх санал гарна
     pend('tf_apend', null);
     token = r.token; save(token);
+    if (r.created) { try { localStorage.setItem(ASKN, JSON.stringify({ t: token.slice(0, 12), inv: !!inv, lost })); } catch (e) {} }
     st = null;
     await load();
-    if (!st || offer) return;
+    if (!st || offer || askName()) return;
     toast(lost ? 'Урилга хүчингүй байсан тул өөрийн хос үүслээ. Одоо хайртаа урь'
       : r.created ? (inv ? 'Нэгдлээ' : 'Бүртгэл үүслээ. Одоо хайртаа урь') : 'Тавтай морил, ' + st.me);
+  }
+  // ── Google цонх (GIS, 2026-12-08): хуудсыг орхихгүй popup + One Tap. Зөвхөн Google Cloud-д бүртгэсэн эх хаяг дээр
+  // (twofess.kittera.com) ажиллана. Скрипт ачаалагдаагүй, iPhone-ий нүүр дэлгэцийн апп (popup буцаж ирдэггүй) бол
+  // хуучин redirect товч (b-google) нөөц болж үлдэнэ. Сервер талд өөрчлөлтгүй: id_token, nonce ижил.
+  const GIS_HOST = 'twofess.kittera.com';
+  let gisState = 0, gisNonce = '', gisTap = false;   // 0 ачаалаагүй, 1 ачаалж байна, 2 бэлэн, -1 боломжгүй
+  function gisLoad() {
+    if (gisState || !googleOn() || location.hostname !== GIS_HOST || (IOS && STANDALONE)) return;
+    gisState = 1;
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    const to = setTimeout(() => { if (gisState === 1) gisState = -1; }, 8000);
+    sc.onload = () => {
+      clearTimeout(to);
+      if (gisState !== 1 || !(window.google && google.accounts && google.accounts.id)) { gisState = -1; return; }
+      gisState = 2; gisInit(); gisRender();
+    };
+    sc.onerror = () => { clearTimeout(to); gisState = -1; };
+    document.head.appendChild(sc);
+  }
+  function gisInit() {
+    gisNonce = rnd(16);
+    try {
+      google.accounts.id.initialize({ client_id: GOOGLE, nonce: gisNonce, callback: gisCred, ux_mode: 'popup', auto_select: false,
+        cancel_on_tap_outside: true, itp_support: true, use_fedcm_for_prompt: true, context: 'signin' });
+    } catch (e) { gisState = -1; }
+  }
+  function gisRender() {
+    const box = $('g-btn');
+    if (gisState !== 2 || token || $('a-social').hidden) return;
+    const w = Math.min(400, Math.max(220, Math.floor($('a-social').clientWidth || 300)));
+    try {
+      box.textContent = '';
+      google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with',
+        shape: 'rectangular', logo_alignment: 'center', width: w, locale: 'mn' });
+      box.hidden = false; $('b-google').hidden = true;
+      // One Tap: Google-д нэвтэрсэн хөтөчид «… нэрээр үргэлжлүүлэх» нэг товшилт. Хуудас ачаалах бүрд нэг л удаа.
+      if (!gisTap) { gisTap = true; google.accounts.id.prompt(); }
+    } catch (e) { box.hidden = true; $('b-google').hidden = false; }
+  }
+  async function gisCred(resp) {
+    if (!resp || !resp.credential || token) return;
+    const nonce = gisNonce;
+    gisInit();   // дараагийн оролдлогод шинэ nonce
+    await googleFinish(resp.credential, nonce, authWhere === 'join' ? joinCode() : '');
+    if (!token) gisRender();
   }
   function focusAuth() {
     const p = pendGet('tf_apend');
@@ -1219,7 +1413,16 @@ details.pq textarea{min-height:90px}
   $('b-ecancel').addEventListener('click', () => { emailEdit = false; $('err-email').hidden = true; renderEmail(); });
 
 
-  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); });
+  // Бичиж байсан хариулт апп хаагдсан ч алдагдахгүй (Paired, Desire-ийн гомдол): утсанд хадгалж, илгээмэгц устгана.
+  const DRAFT = 'tf_draft';
+  const draftKey = s => token.slice(0, 12) + ':' + (s.since || '') + ':' + s.pos;
+  function draftGet(s) {
+    try { const v = JSON.parse(localStorage.getItem(DRAFT) || 'null'); return v && s && v.k === draftKey(s) ? String(v.v || '') : ''; } catch (e) { return ''; }
+  }
+  function draftSet(v) {
+    try { if (v && st) localStorage.setItem(DRAFT, JSON.stringify({ k: draftKey(st), v })); else localStorage.removeItem(DRAFT); } catch (e) {}
+  }
+  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); draftSet($('in-ans').value); });
 
   $('f-answer').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1235,7 +1438,22 @@ details.pq textarea{min-height:90px}
       return;
     }
     $('in-ans').value = '';
+    draftSet('');
     load(true);
+  });
+
+  $('b-skip').addEventListener('click', async e => {
+    if (!st) return;
+    const b = e.currentTarget;
+    b.disabled = true;
+    $('err-ans').hidden = true;
+    const r = await rpc('tf_skip', { token, pos: st.pos });
+    b.disabled = false;
+    if (!r.ok) { err('err-ans', r.why); return load(true); }
+    $('in-ans').value = '';
+    draftSet('');
+    await load(true);
+    toast('Асуулт солигдлоо');
   });
 
   $('b-share').addEventListener('click', async () => {
@@ -1298,6 +1516,7 @@ details.pq textarea{min-height:90px}
   });
   async function restart(inv, errId) {
     const r = await rpc('tf_restart', inv ? { token, invite: inv } : { token });
+    if (r.ok) resetPlay();   // хуучин хосын тоглоомын өгөгдөл шинэ хост гарахгүй
     if (!r.ok) {
       if (inv && (r.why === 'full' || r.why === 'gone' || r.why === 'own' || r.why === 'active')) { pendInv = ''; offer = null; toast(WHY[r.why]); return load(true); }
       return err(errId, r.why);
@@ -1389,8 +1608,15 @@ details.pq textarea{min-height:90px}
   });
 
   // Гарсны дараа: энэ утас токеноо мартана. Сервер дээр хос, хариулт хэвээр.
+  // Өмнөх хүний/хосын тоглоом, тест, багцын өгөгдөл дэлгэцэнд үлдэхгүй (2026-12-08 засвар).
+  function resetPlay() {
+    more = null; packData = null; packOpen = ''; tab = 'today';
+    Object.keys(cdraft).forEach(k => delete cdraft[k]);
+    try { sessionStorage.removeItem('tf_tab'); } catch (e) {}
+  }
   function signedOut(msg) {
-    clearInterval(poll);
+    clearInterval(poll); clearInterval(nextT);
+    resetPlay();
     token = ''; save(''); st = null; mySub = null; synced = false;
     inAccount = false; pendInv = ''; offer = null; emailEdit = false;
     pend('tf_epend', null);
@@ -1441,7 +1667,7 @@ details.pq textarea{min-height:90px}
     card.hidden = !k || snoozed;
     if (card.hidden) return;
     const T = {
-      email: ['Имэйлээ холбо: утас солих эсвэл аппаа устгавал имэйлээрээ нэвтэрч хосоо буцааж нээнэ.', 'Имэйл холбох'],
+      email: ['Имэйлээ холбовол утас солих, аппаа устгахад ч хосоо алдахгүй.', 'Имэйл холбох'],
       'n-off': ['Асуулт ирэхэд, хайрт чинь хариулахад утсанд чинь мэдэгдье.', 'Мэдэгдэл асаах'],
       'n-ios-add': ['iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм.', 'Яаж нэмэх вэ'],
       'n-inapp': ['Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Мэдэгдэл авах бол энгийн хөтчөөр нээ.', 'Яаж нээх вэ']
