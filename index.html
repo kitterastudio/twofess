@@ -80,6 +80,11 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
 .mt{margin-top:10px}
 .steps.how{margin:14px 0 4px}
 .steps.how li{align-items:flex-start;font-size:15px}
+input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:18px 0 12px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -108,6 +113,21 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
     <p class="small">Үнэгүй, бүртгэлгүй. Хариултыг зөвхөн та хоёр харна.</p>
     <div class="card" id="restore">
       <h2>Аль хэдийн хостой юу?</h2>
+      <div id="r-mail" hidden>
+        <p class="small" id="r-mail-text">Имэйлээ холбосон бол имэйлээрээ нэвтэр. Нэвтрэх код имэйлээр очно.</p>
+        <form id="f-login">
+          <input id="in-lemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Имэйл хаяг" aria-label="Имэйл хаяг">
+          <button class="btn wide" type="submit">Код авах</button>
+        </form>
+        <form id="f-lcode" hidden>
+          <p class="small" id="lcode-text"></p>
+          <input id="in-lcode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="6 оронтой код">
+          <button class="btn wide" type="submit">Нэвтрэх</button>
+          <div class="links"><button class="linkbtn" type="button" id="b-lresend">Код дахин илгээх</button><button class="linkbtn" type="button" id="b-lback">Өөр имэйл</button></div>
+        </form>
+        <p class="err" id="err-login" hidden></p>
+        <p class="or">эсвэл</p>
+      </div>
       <p class="small" id="restore-text">Өөр хөтөч, утсан дээр эхэлсэн бол тэндээс «Өөрийн холбоосыг хуулах» дараад энд буулга.</p>
       <button class="btn ghost wide" type="button" id="b-paste">Хуулсан холбоосоо буулгах</button>
       <input class="mt" id="in-restore" placeholder="Эсвэл холбоосоо энд буулга" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Өөрийн холбоос">
@@ -164,6 +184,23 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
     </div>
 
+    <div class="card" id="email" hidden>
+      <h2 id="email-h">Имэйлээ холбо</h2>
+      <p class="small" id="email-text">Утас, хөтөч солиход хосоо алдахгүй. Шинэ утсан дээр имэйлээ бичээд, ирсэн кодоор нэвтэрнэ.</p>
+      <form id="f-email">
+        <input id="in-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Имэйл хаяг" aria-label="Имэйл хаяг">
+        <button class="btn wide" type="submit">Код авах</button>
+      </form>
+      <form id="f-ecode" hidden>
+        <p class="small" id="ecode-text"></p>
+        <input id="in-ecode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="6 оронтой код">
+        <button class="btn wide" type="submit">Батлах</button>
+        <div class="links"><button class="linkbtn" type="button" id="b-eresend">Код дахин илгээх</button><button class="linkbtn" type="button" id="b-eback">Өөр имэйл</button></div>
+      </form>
+      <div class="links" id="email-cancel-row" hidden><button class="linkbtn" type="button" id="b-ecancel">Болих</button></div>
+      <p class="err" id="err-email" hidden></p>
+    </div>
+
     <div class="card" id="notify" hidden>
       <h2>Мэдэгдэл</h2>
       <div id="n-body"></div>
@@ -176,9 +213,13 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
 
     <details class="more card">
       <summary>Утсаа солих бол</summary>
-      <p>Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн Twofess-д буулга. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
+      <div id="more-email" hidden>
+        <p id="more-email-text"></p>
+        <div class="row mt"><button class="btn ghost" type="button" id="b-email-change">Имэйл солих</button></div>
+      </div>
+      <p id="more-link-text">Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
-      <p>iPhone-ийн Safari долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
+      <p>iPhone дээрх Safari хөтөч долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
     </details>
   </section>
 
@@ -253,6 +294,13 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
     len: 'Хариулт 500 тэмдэгтээс урт байж болохгүй.',
     late: 'Асуулт шинэчлэгдсэн байна. Дахин ачаалж байна.',
     done: 'Энэ асуултад аль хэдийн хариулсан байна.',
+    off: 'Имэйлээр нэвтрэх түр ажиллахгүй байна. Дараа дахин оролдоорой.',
+    email: 'Имэйл хаягаа зөв бичээрэй.',
+    code: 'Код буруу байна. Имэйлд ирсэн 6 оронтой кодыг бич.',
+    expired: 'Код хүчингүй эсвэл хугацаа нь дууссан. Шинэ код ав.',
+    tries: 'Хэт олон буруу оролдлого. Шинэ код ав.',
+    busy: 'Өнөөдөр хэт олон код илгээгдлээ. Маргааш дахин оролдоорой.',
+    same: 'Энэ имэйл аль хэдийн холбогдсон байна.',
     err: 'Алдаа гарлаа. Дахин оролдоорой.'
   };
   function err(id, why) { const el = $(id); el.textContent = WHY[why] || WHY.err; el.hidden = false; }
@@ -285,7 +333,7 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
         $('in-jname').focus();
       } else if (r.why === 'full') {
         $('jb-title').textContent = 'Энэ урилга ашиглагдсан';
-        $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон. Чи тэдний нэг бол анх эхэлсэн хөтчөөсөө Twofess-ийг нээ, эсвэл өөрийн холбоосоо буулга.';
+        $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон. Чи тэдний нэг бол анх эхэлсэн хөтчөөсөө нээ, эсвэл доорх товчоор буцаж нэвтэр.';
         show('joinbad');
       } else if (r.why === 'net' || r.why === 'limit') {
         $('jb-title').textContent = 'Нээж чадсангүй';
@@ -297,6 +345,7 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
       return;
     }
     show('welcome');
+    mailInfo();
   }
 
   $('f-create').addEventListener('submit', async e => {
@@ -407,6 +456,7 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
     const waiting = !s.partner || (answered && s.theirs == null) || (!answered && !s.theirs_done);
     if (waiting) poll = setInterval(() => { if (!document.hidden) load(true); }, 30000);
 
+    renderEmail();
     renderNotify();
     syncPush();
   }
@@ -479,28 +529,43 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
       row.appendChild(btn('btn', 'Мэдэгдэл асаах', e => pushOn(+sel.value, e.currentTarget)));
       body.appendChild(row);
     } else if (mode === 'denied') {
-      p('Энэ хөтчид мэдэгдэл хаалттай байна. Утасны Тохиргоо → Мэдэгдэл хэсгээс зөвшөөрөл өгөөд Twofess-ийг дахин нээ.');
+      p('Энэ хөтчид мэдэгдэл хаалттай байна. Утасны Тохиргоо → Мэдэгдэл хэсгээс зөвшөөрөл өгөөд аппаа дахин нээ.');
+    } else if (mode === 'ios-add' && st.email) {
+      // Имэйл холбосон: нүүр дэлгэцийн аппад имэйлээрээ нэвтэрнэ, холбоос хуулах шаардлагагүй.
+      p('iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм. Тэгвэл апп шиг нэг товчоор нээгдэнэ.');
+      if (!iosHelp) body.appendChild(btn('btn wide', 'Нүүр дэлгэцэд нэмэх', () => { iosHelp = true; renderNotify(); }));
+      else body.appendChild(stepsList([
+        'Safari хөтчийн доод талын Хуваалцах товчийг дар (дөрвөлжин дээрээ сумтай).',
+        '«Нүүр дэлгэцэд нэмэх» (Add to Home Screen), дараа нь «Нэмэх».',
+        'Нүүр дэлгэц дээрх Twofess аппыг нээгээд имэйлээрээ (' + st.email + ') нэвтэр. Тэгээд мэдэгдлээ асаа.'
+      ]));
     } else if (mode === 'ios-add') {
-      p('iPhone дээр мэдэгдэл авахын тулд Twofess-ийг нүүр дэлгэцэд нэм. Тэгвэл апп шиг нэг товчоор нээгдэнэ.');
+      p('iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм. Тэгвэл апп шиг нэг товчоор нээгдэнэ.');
       body.appendChild(btn('btn wide', iosHelp ? 'Холбоосоо дахин хуулах' : 'Нүүр дэлгэцэд нэмэх', () => {
         copy(meUrl(), 'Өөрийн холбоосыг хууллаа'); iosHelp = true; renderNotify();
       }));
       if (iosHelp) body.appendChild(stepsList([
         'Өөрийн холбоос чинь хуулагдлаа. Дараа нь хэрэг болно.',
-        'Safari-гийн доод талын Хуваалцах товчийг дар (дөрвөлжин дээрээ сумтай).',
+        'Safari хөтчийн доод талын Хуваалцах товчийг дар (дөрвөлжин дээрээ сумтай).',
         '«Нүүр дэлгэцэд нэмэх» (Add to Home Screen), дараа нь «Нэмэх».',
-        'Нүүр дэлгэцийн Twofess-ийг нээгээд «Хуулсан холбоосоо буулгах» дар. Тэгээд мэдэгдлээ асаа.'
+        'Нүүр дэлгэц дээрх Twofess аппыг нээгээд «Хуулсан холбоосоо буулгах» дар. Тэгээд мэдэгдлээ асаа.'
+      ]));
+    } else if (mode === 'inapp' && st.email) {
+      p('Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Энэ хуудсыг ' + (IOS ? 'Safari' : 'Chrome') + ' хөтчөөр нээ.');
+      body.appendChild(stepsList([
+        'Баруун дээд буланд ••• товчийг дараад «Open in ' + (IOS ? 'Safari' : 'Chrome') + '» эсвэл «Open in browser» сонго.',
+        'Тэнд имэйлээрээ (' + st.email + ') нэвтэр.'
       ]));
     } else if (mode === 'inapp') {
-      p('Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Twofess-ийг ' + (IOS ? 'Safari' : 'Chrome') + '-д нээ.');
+      p('Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Энэ хуудсыг ' + (IOS ? 'Safari' : 'Chrome') + ' хөтчөөр нээ.');
       body.appendChild(stepsList([
         'Доорх товчоор өөрийн холбоосоо хуул.',
-        'Баруун дээд буланд ••• товчийг дараад ' + (IOS ? '«Safari-д нээх»' : '«Chrome-оор нээх»') + ' (Open in browser) сонго.',
+        'Баруун дээд буланд ••• товчийг дараад «Open in ' + (IOS ? 'Safari' : 'Chrome') + '» эсвэл «Open in browser» сонго.',
         'Тэнд «Хуулсан холбоосоо буулгах» дар.'
       ]));
       body.appendChild(btn('btn ghost wide', 'Өөрийн холбоосыг хуулах', () => copy(meUrl(), 'Өөрийн холбоосыг хууллаа')));
     } else if (mode === 'old') {
-      p('Энэ утасны хувилбар мэдэгдэл дэмждэггүй (iPhone бол iOS 16.4-өөс хойш). Twofess-ийг өдөр бүр өөрөө нээгээрэй.');
+      p('Энэ утасны хувилбар мэдэгдэл дэмждэггүй (iPhone бол iOS 16.4-өөс хойш). Аппаа өдөр бүр өөрөө нээгээрэй.');
     }
   }
 
@@ -572,16 +637,154 @@ select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);b
     showErr('err-restore', 'Хуулсан зүйл олдсонгүй. Холбоосоо доорх нүдэнд буулга.');
   });
   $('in-restore').addEventListener('input', () => { if (/[a-f0-9]{64}/.test($('in-restore').value)) tryRestore($('in-restore').value); });
-  $('b-jb-restore').addEventListener('click', () => {
+  $('b-jb-restore').addEventListener('click', async () => {
     history.replaceState(null, '', location.pathname);
-    show('welcome'); $('restore').scrollIntoView({ block: 'start' }); $('in-restore').focus();
+    show('welcome');
+    await mailInfo();
+    $('restore').scrollIntoView({ block: 'start' });
+    (MAIL && !$('f-login').hidden ? $('in-lemail') : $('in-restore')).focus();
   });
   if (STANDALONE) {
     // Нүүр дэлгэцийн апп анх нээгдэхэд хүн ихэвчлэн Safari дээр эхэлсэн байдаг: буулгах хэсэг эхэнд.
     const w = $('v-welcome');
     w.insertBefore($('restore'), w.firstChild);
     $('restore-text').textContent = 'Safari дээрээс хуулсан өөрийн холбоосоо буулгаад үргэлжлүүл. Шинээр эхлэх бол доор нэрээ бич.';
+    $('r-mail-text').textContent = 'Safari дээр эхэлж, имэйлээ холбосон бол имэйлээрээ нэвтэр. Шинээр эхлэх бол доор нэрээ бич.';
   }
+
+  // ── имэйл (2026-12-08): холбоод өөр утас, хөтөч, нүүр дэлгэцийн апп дээр кодоор нэвтэрнэ ──
+  // Код хүлээж байх үед апп хаагдаж (имэйлээ шалгахаар гарахад) дахин нээгдэж болно: хүлээлтийг 15 минут хадгална.
+  let MAIL = false, lEmail = '', lBusy = false, eBusy = false, emailEdit = false;
+  const PEND_MS = 15 * 60 * 1000;
+  const digits = s => String(s || '').replace(/\D/g, '');
+  const looksEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+  function pend(key, v) {
+    try { if (v) localStorage.setItem(key, JSON.stringify(Object.assign({ at: Date.now() }, v))); else localStorage.removeItem(key); } catch (e) {}
+  }
+  function pendGet(key) {
+    try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v && Date.now() - v.at < PEND_MS ? v : null; } catch (e) { return null; }
+  }
+  async function mailInfo() {
+    if (!MAIL) { const r = await rpc('tf_info', {}); MAIL = !!(r.ok && r.mail); }
+    $('r-mail').hidden = !MAIL;
+    if (MAIL) showLogin();
+  }
+  function showLogin() {
+    const p = pendGet('tf_lpend');
+    lEmail = p ? p.e : '';
+    $('f-login').hidden = !!p;
+    $('f-lcode').hidden = !p;
+    if (p) $('lcode-text').textContent = 'Энэ имэйл холбогдсон бол ' + p.e + ' хаяг руу 6 оронтой код очно. Имэйлээ шалга, Spam хавтсыг ч.';
+  }
+  $('f-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('err-login').hidden = true;
+    const em = $('in-lemail').value.trim();
+    if (!looksEmail(em)) return err('err-login', 'email');
+    const b = $('f-login').querySelector('button'); b.disabled = true;
+    const r = await rpc('tf_email_login', { email: em });
+    b.disabled = false;
+    if (!r.ok) return err('err-login', r.why);
+    pend('tf_lpend', { e: em });
+    showLogin();
+    $('in-lcode').value = '';
+    $('in-lcode').focus();
+  });
+  async function loginCode() {
+    if (lBusy) return;
+    $('err-login').hidden = true;
+    const code = digits($('in-lcode').value);
+    if (code.length !== 6) return err('err-login', 'code');
+    lBusy = true;
+    const b = $('f-lcode').querySelector('button[type=submit]'); b.disabled = true;
+    const r = await rpc('tf_email_login_verify', { email: lEmail, code });
+    b.disabled = false; lBusy = false;
+    if (!r.ok) { $('in-lcode').value = ''; return err('err-login', r.why); }
+    pend('tf_lpend', null);
+    token = r.token; save(token);
+    history.replaceState(null, '', location.pathname);
+    st = null;
+    await load();
+    if (st) toast('Тавтай морил, ' + st.me);
+  }
+  $('f-lcode').addEventListener('submit', e => { e.preventDefault(); loginCode(); });
+  $('in-lcode').addEventListener('input', () => { if (digits($('in-lcode').value).length === 6) loginCode(); });
+  $('b-lback').addEventListener('click', () => {
+    pend('tf_lpend', null); $('err-login').hidden = true; showLogin(); $('in-lemail').focus();
+  });
+  $('b-lresend').addEventListener('click', async () => {
+    $('err-login').hidden = true;
+    const r = await rpc('tf_email_login', { email: lEmail });
+    if (!r.ok) return err('err-login', r.why);
+    pend('tf_lpend', { e: lEmail });
+    toast('Шинэ код илгээлээ');
+  });
+
+  function renderEmail() {
+    const card = $('email');
+    if (!st || !st.mail) { card.hidden = true; $('more-email').hidden = true; return; }
+    const p = pendGet('tf_epend');
+    const pending = p && p.tk === token.slice(0, 8) ? p : null;
+    card.hidden = !!st.email && !emailEdit && !pending;
+    $('email-h').textContent = st.email ? 'Имэйл солих' : 'Имэйлээ холбо';
+    $('email-text').hidden = !!st.email;
+    $('f-email').hidden = !!pending;
+    $('f-ecode').hidden = !pending;
+    $('email-cancel-row').hidden = !(st.email && emailEdit && !pending);
+    if (pending) $('ecode-text').textContent = pending.hint + ' хаяг руу 6 оронтой код илгээлээ. Имэйлээ шалга, Spam хавтсыг ч.';
+    $('more-email').hidden = !st.email;
+    if (st.email) $('more-email-text').textContent = 'Имэйл холбогдсон: ' + st.email + '. Шинэ утас, хөтөч эсвэл нүүр дэлгэцийн Twofess дээр «Аль хэдийн хостой юу?» хэсэгт энэ имэйлээ бичээд, ирсэн кодоор нэвтэр.';
+    $('more-link-text').textContent = (st.email ? 'Эсвэл өөрийн холбоосоо хадгалаад шинэ утсандаа буулга.' : 'Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга.') +
+      ' Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.';
+  }
+  async function emailStart(em) {
+    $('err-email').hidden = true;
+    if (!looksEmail(em)) return err('err-email', 'email');
+    const r = await rpc('tf_email_start', { token, email: em });
+    if (!r.ok) return err('err-email', r.why);
+    pend('tf_epend', { e: em, hint: r.hint, tk: token.slice(0, 8) });
+    $('in-ecode').value = '';
+    renderEmail();
+    $('in-ecode').focus();
+    return true;
+  }
+  $('f-email').addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('f-email').querySelector('button'); b.disabled = true;
+    await emailStart($('in-email').value.trim());
+    b.disabled = false;
+  });
+  async function emailCode() {
+    if (eBusy) return;
+    $('err-email').hidden = true;
+    const code = digits($('in-ecode').value);
+    if (code.length !== 6) return err('err-email', 'code');
+    eBusy = true;
+    const b = $('f-ecode').querySelector('button[type=submit]'); b.disabled = true;
+    const r = await rpc('tf_email_verify', { token, code });
+    b.disabled = false; eBusy = false;
+    if (!r.ok) { $('in-ecode').value = ''; return err('err-email', r.why); }
+    pend('tf_epend', null);
+    emailEdit = false;
+    st.email = r.email;
+    $('in-email').value = '';
+    renderEmail();
+    renderNotify();
+    toast('Имэйл холбогдлоо');
+  }
+  $('f-ecode').addEventListener('submit', e => { e.preventDefault(); emailCode(); });
+  $('in-ecode').addEventListener('input', () => { if (digits($('in-ecode').value).length === 6) emailCode(); });
+  $('b-eback').addEventListener('click', () => { pend('tf_epend', null); $('err-email').hidden = true; renderEmail(); $('in-email').focus(); });
+  $('b-eresend').addEventListener('click', async () => {
+    const p = pendGet('tf_epend');
+    if (p && await emailStart(p.e)) toast('Шинэ код илгээлээ');
+  });
+  $('b-email-change').addEventListener('click', () => {
+    emailEdit = true; renderEmail();
+    $('email').scrollIntoView({ block: 'center' }); $('in-email').focus();
+  });
+  $('b-ecancel').addEventListener('click', () => { emailEdit = false; $('err-email').hidden = true; renderEmail(); });
+
 
   $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); });
 

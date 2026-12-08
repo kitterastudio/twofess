@@ -5,9 +5,10 @@
 -- Өдөр бүр нэг асуулт (Улаанбаатарын цагаар). Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.
 -- Дараагийн асуулт хоёулаа хариулсны ДАРААГИЙН өдөр нээгдэнэ (тэр өдөр хариултаа харна; өдөр алгасвал асуулт хүлээж байна).
 --
--- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 6 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
---      tf_push_save, tf_push_off.
+-- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 11 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
+--      tf_push_save, tf_push_off, tf_info, tf_email_start, tf_email_verify, tf_email_login, tf_email_login_verify.
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
+--      Имэйлээр нэвтэрсэн утас бүр ӨӨРИЙН токентой (tf_tokens). Токеноос хүнийг ЗӨВХӨН tf_auth() олно.
 --      Хосын хариултыг ЗӨВХӨН өөрөө хариулсан хүнд өгнө (сервер шийднэ, апп биш).
 --      Хязгаар: нэг IP-ээс цагт 20 хос үүсгэх, 60 нэгдэх оролдлого.
 -- ГАРААР ажиллуулна. Идемпотент. Kittera-гийн сервер:
@@ -15,6 +16,8 @@
 -- Асуултууд: db/twofess_questions.sql (дараалал = pos).
 -- Мэдэгдэл (2026-12-08): утасны push. Илгээгч = серверийн `push` үйлчилгээ (/opt/games/push/push.py), энэ файл зөвхөн
 --   бүртгэл (tf_push), «хайрт чинь хариуллаа» дараалал (tf_push_queue), өдөр бүрийн асуулт (tf_push_daily) өгнө.
+-- Имэйлээр нэвтрэх (2026-12-08): хүн имэйлээ кодоор холбоно → өөр утас, хөтөч, нүүр дэлгэцийн апп дээр имэйл + кодоор
+--   нэвтэрнэ. Кодыг мөн `push` үйлчилгээ (Resend) илгээнэ. tf_config.mail = 'on' болтол имэйлийн функцууд 'off' буцаана.
 -- ═════════════════════════════════════════════════════════════════════════
 
 begin;
@@ -98,6 +101,52 @@ create table if not exists tf_push_queue (
 );
 create index if not exists tf_push_queue_open_idx on tf_push_queue (id) where sent_at is null;
 
+-- ── Имэйлээр нэвтрэх (2026-12-08) ─────────────────────────────────────────
+-- Имэйл ИЛ хадгалагдахгүй: tf_members.email_hash = sha256(pepper:имэйл), дэлгэцэнд email_hint (m***@gmail.com).
+-- Илгээх хаяг, код tf_email_codes-д ЗӨВХӨН илгээх хүртэл үлдэнэ (илгээгч явуулаад NULL болгоно). Шалгалт code_hash-аар.
+-- tf_config: pepper (нэг удаа үүснэ, СОЛИХГҮЙ: солибол холбосон бүх имэйл танигдахаа болино), mail (on | off),
+--   mail_day (өдөрт илгээх дээд тоо, Resend-ийн үнэгүй хязгаар 100).
+create table if not exists tf_config (key text primary key, value text not null);
+insert into tf_config (key, value) values ('pepper', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
+  on conflict (key) do nothing;
+insert into tf_config (key, value) values ('mail', 'off') on conflict (key) do nothing;
+insert into tf_config (key, value) values ('mail_day', '90') on conflict (key) do nothing;
+
+alter table tf_members add column if not exists email_hash text;
+alter table tf_members add column if not exists email_hint text;
+create index if not exists tf_members_email_idx on tf_members (email_hash) where email_hash is not null;
+
+-- Имэйлээр нэвтэрсэн утасны токен. Анхны утасны токен tf_members.token_hash-д хэвээр (хүчинтэй).
+create table if not exists tf_tokens (
+  id          bigserial primary key,
+  member_id   bigint not null references tf_members(id),
+  token_hash  text not null unique,
+  created_at  timestamptz not null default now()
+);
+create index if not exists tf_tokens_member_idx on tf_tokens (member_id);
+
+create table if not exists tf_email_codes (
+  id          bigserial primary key,
+  kind        text not null,                -- link (имэйлээ холбох) | login (имэйлээр нэвтрэх)
+  member_id   bigint not null references tf_members(id),
+  email_hash  text not null,
+  email_hint  text not null,
+  email       text,                          -- илгээх хүртэл л
+  code        text,                          -- илгээх хүртэл л
+  code_hash   text not null,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null,
+  attempts    integer not null default 0,
+  used_at     timestamptz,
+  sent_at     timestamptz,
+  send_err    text,
+  ip_hash     text not null default '',
+  constraint tf_email_codes_kind_chk check (kind in ('link', 'login'))
+);
+create index if not exists tf_email_codes_hash_idx on tf_email_codes (email_hash, created_at desc);
+create index if not exists tf_email_codes_member_idx on tf_email_codes (member_id, created_at desc);
+create index if not exists tf_email_codes_open_idx on tf_email_codes (id) where sent_at is null;
+
 -- ── туслах ────────────────────────────────────────────────────────────────
 create or replace function public.tf_today()
 returns date language sql stable as $$ select (now() at time zone 'Asia/Ulaanbaatar')::date $$;
@@ -144,8 +193,61 @@ returns void language plpgsql set search_path = public, pg_temp as $$
 begin
   if v_member is null or not exists (select 1 from tf_push where member_id = v_member) then return; end if;
   insert into tf_push_queue (member_id, body) values (v_member, left(v_body, 200));
+  perform pg_notify('tf_wake', 'push');
 exception when others then
   return;
+end $$;
+
+-- Токеноос хүн: анхны токен (tf_members) эсвэл имэйлээр нэвтэрсэн утасных (tf_tokens). Олдохгүй бол null.
+create or replace function public.tf_auth(t text)
+returns bigint language sql stable set search_path = public, pg_temp as $$
+  select coalesce(
+    (select id from tf_members where token_hash = tf_hash(coalesce(t, ''))),
+    (select member_id from tf_tokens where token_hash = tf_hash(coalesce(t, ''))))
+$$;
+
+create or replace function public.tf_mail_on()
+returns boolean language sql stable set search_path = public, pg_temp as $$
+  select coalesce((select value = 'on' from tf_config where key = 'mail'), false) $$;
+
+-- Имэйлийг жижиг үсэг болгож шалгана. Буруу бол ''.
+create or replace function public.tf_email_norm(e text)
+returns text language sql immutable as $$
+  select case when char_length(x) <= 254 and x ~ '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}$' then x else '' end
+    from (select lower(btrim(coalesce(e, ''))) as x) s $$;
+
+create or replace function public.tf_email_hash(e text)
+returns text language sql stable set search_path = public, pg_temp as $$
+  select tf_hash((select value from tf_config where key = 'pepper') || ':' || e) $$;
+
+create or replace function public.tf_email_hint(e text)
+returns text language sql immutable as $$
+  select left(split_part(e, '@', 1), 1) || '***@' || split_part(e, '@', 2) $$;
+
+-- 6 оронтой код (gen_random_uuid-ийн санамсаргүй 32 бит).
+create or replace function public.tf_code_new()
+returns text language sql volatile as $$
+  select lpad(((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint) % 1000000)::text, 6, '0') $$;
+
+create or replace function public.tf_code_hash(cid bigint, code text)
+returns text language sql stable set search_path = public, pg_temp as $$
+  select tf_hash((select value from tf_config where key = 'pepper') || ':code:' || cid || ':' || code) $$;
+
+-- Өдрийн дээд тоонд хүрээгүй эсэх (бүх хүний нийт). Resend-ийн үнэгүй багц өдөрт 100.
+create or replace function public.tf_mail_room()
+returns boolean language sql stable set search_path = public, pg_temp as $$
+  select (select count(*) from tf_email_codes where created_at > now() - interval '24 hours')
+       < coalesce((select value::int from tf_config where key = 'mail_day'), 90) $$;
+
+-- Код үүсгэж илгээгчийг сэрээнэ. Дуудагч хязгаарыг өмнө нь шалгасан байна.
+create or replace function public.tf_code_issue(v_kind text, v_member bigint, v_email text, v_ip text)
+returns void language plpgsql set search_path = public, pg_temp as $$
+declare v_id bigint := nextval('tf_email_codes_id_seq'); v_code text := tf_code_new();
+begin
+  insert into tf_email_codes (id, kind, member_id, email_hash, email_hint, email, code, code_hash, expires_at, ip_hash)
+    values (v_id, v_kind, v_member, tf_email_hash(v_email), tf_email_hint(v_email), v_email, v_code,
+            tf_code_hash(v_id, v_code), now() + interval '15 minutes', v_ip);
+  perform pg_notify('tf_wake', 'mail');
 end $$;
 
 create or replace function public.tf_dev(x text) returns text language sql immutable as $$
@@ -218,7 +320,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare p jsonb; m record; c record; partner record; v_q text; mine text; theirs text; v_hist jsonb; n_q int;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
-  select * into m from tf_members where token_hash = tf_hash(coalesce(p->>'token', ''));
+  select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   update tf_members set last_seen = now() where id = m.id;
   perform tf_advance(m.couple_id);
@@ -254,7 +356,9 @@ begin
     'last', c.cur + 1 >= n_q,
     'history', v_hist,
     'hour', m.notify_hour,
-    'push', exists (select 1 from tf_push where member_id = m.id)
+    'push', exists (select 1 from tf_push where member_id = m.id),
+    'mail', tf_mail_on(),
+    'email', m.email_hint
   );
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -266,7 +370,7 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare p jsonb; m record; c record; v_a text; v_pos int; v_partner bigint;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
-  select * into m from tf_members where token_hash = tf_hash(coalesce(p->>'token', ''));
+  select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   -- Хосын мөрийг түгжинэ: хоёулаа зэрэг хариулсан ч done_day заавал тавигдана.
   select * into c from tf_couples where id = m.couple_id for update;
@@ -301,7 +405,7 @@ declare p jsonb; m record; v_ep text; v_k text; v_a text; v_h int;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
-  select * into m from tf_members where token_hash = tf_hash(coalesce(p->>'token', ''));
+  select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   v_h := case when coalesce(p->>'hour', '') ~ '^[0-9]{1,2}$' then (p->>'hour')::int end;
   if v_h between 6 and 23 then update tf_members set notify_hour = v_h where id = m.id; end if;
@@ -335,10 +439,146 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare p jsonb; m record;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
-  select * into m from tf_members where token_hash = tf_hash(coalesce(p->>'token', ''));
+  select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   delete from tf_push where member_id = m.id and endpoint = coalesce(p->>'endpoint', '');
   return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_info  {}  →  {ok, mail}: нүүр хуудас имэйлээр нэвтрэх хэсгийг харуулах эсэх ──────
+create or replace function public.tf_info(payload json)
+returns jsonb language sql security definer set search_path = public, pg_temp as $$
+  select jsonb_build_object('ok', true, 'mail', tf_mail_on()) $$;
+
+-- ── POST /rpc/tf_email_start  {token, email}  →  {ok, hint} | why: auth · off · email · same · limit · busy ──
+-- Имэйл холбох код илгээнэ. Хязгаар: нэг хүн цагт 5, нэг имэйл рүү цагт 5, нэг IP-ээс цагт 20, бүгдээрээ өдөрт mail_day.
+create or replace function public.tf_email_start(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; v_email text; v_eh text; v_ip text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if not tf_mail_on() then return jsonb_build_object('ok', false, 'why', 'off'); end if;
+  v_email := tf_email_norm(p->>'email');
+  if v_email = '' then return jsonb_build_object('ok', false, 'why', 'email'); end if;
+  v_eh := tf_email_hash(v_email);
+  if m.email_hash = v_eh then return jsonb_build_object('ok', false, 'why', 'same'); end if;
+  v_ip := tf_ip_hash();
+  if (select count(*) from tf_email_codes where member_id = m.id and created_at > now() - interval '1 hour') >= 5
+     or (select count(*) from tf_email_codes where email_hash = v_eh and created_at > now() - interval '1 hour') >= 5
+     or (v_ip <> '' and (select count(*) from tf_hits where ip_hash = v_ip and kind = 'mail' and at > now() - interval '1 hour') >= 20) then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  if not tf_mail_room() then return jsonb_build_object('ok', false, 'why', 'busy'); end if;
+  insert into tf_hits (ip_hash, kind) values (v_ip, 'mail');
+  perform tf_code_issue('link', m.id, v_email, v_ip);
+  return jsonb_build_object('ok', true, 'hint', tf_email_hint(v_email));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_email_verify  {token, code}  →  {ok, email} | why: auth · off · code · expired · tries · limit ──
+-- Код зөв бол имэйл энэ хүнд холбогдоно. Тэр имэйл өөр хүнд холбогдсон байсан бол тэндээс салгана (сүүлд батласан нь ялна).
+create or replace function public.tf_email_verify(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; r record; v_code text; v_ip text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if not tf_mail_on() then return jsonb_build_object('ok', false, 'why', 'off'); end if;
+  v_code := regexp_replace(coalesce(p->>'code', ''), '\D', '', 'g');
+  if v_code !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'why', 'code'); end if;
+  v_ip := tf_ip_hash();
+  if v_ip <> '' and (select count(*) from tf_hits where ip_hash = v_ip and kind = 'code' and at > now() - interval '1 hour') >= 30 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  insert into tf_hits (ip_hash, kind) values (v_ip, 'code');
+  select * into r from tf_email_codes where member_id = m.id and kind = 'link' and used_at is null
+   order by id desc limit 1 for update;
+  if not found or r.expires_at < now() then return jsonb_build_object('ok', false, 'why', 'expired'); end if;
+  if r.attempts >= 5 then return jsonb_build_object('ok', false, 'why', 'tries'); end if;
+  update tf_email_codes set attempts = attempts + 1 where id = r.id;
+  if r.code_hash <> tf_code_hash(r.id, v_code) then return jsonb_build_object('ok', false, 'why', 'code'); end if;
+  update tf_email_codes set used_at = now(), email = null, code = null where id = r.id;
+  update tf_members set email_hash = null, email_hint = null where email_hash = r.email_hash and id <> m.id;
+  update tf_members set email_hash = r.email_hash, email_hint = r.email_hint where id = m.id;
+  return jsonb_build_object('ok', true, 'email', r.email_hint);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_email_login  {email}  →  {ok} | why: off · email · limit · busy ──────────────
+-- Энэ имэйл хэн нэгэнд холбогдсон бол нэвтрэх код илгээнэ. Холбогдоогүй бол юу ч илгээхгүй, гэхдээ мөн ok
+-- (имэйл бүртгэлтэй эсэхийг гаднаас тандах боломжгүй).
+create or replace function public.tf_email_login(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_email text; v_eh text; v_ip text; v_mid bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if not tf_mail_on() then return jsonb_build_object('ok', false, 'why', 'off'); end if;
+  v_email := tf_email_norm(p->>'email');
+  if v_email = '' then return jsonb_build_object('ok', false, 'why', 'email'); end if;
+  v_ip := tf_ip_hash();
+  if v_ip <> '' and (select count(*) from tf_hits where ip_hash = v_ip and kind = 'mail' and at > now() - interval '1 hour') >= 20 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  insert into tf_hits (ip_hash, kind) values (v_ip, 'mail');
+  v_eh := tf_email_hash(v_email);
+  select id into v_mid from tf_members where email_hash = v_eh order by id desc limit 1;
+  if v_mid is null then return jsonb_build_object('ok', true); end if;
+  if (select count(*) from tf_email_codes where email_hash = v_eh and created_at > now() - interval '1 hour') >= 5 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  if not tf_mail_room() then return jsonb_build_object('ok', false, 'why', 'busy'); end if;
+  perform tf_code_issue('login', v_mid, v_email, v_ip);
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_email_login_verify  {email, code}  →  {ok, token} | why: off · email · code · expired · tries · limit ──
+-- Код зөв бол ЭНЭ утсанд шинэ токен (tf_tokens) өгнө. Нэг хүнд хамгийн сүүлийн 8 утас.
+create or replace function public.tf_email_login_verify(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; r record; v_email text; v_eh text; v_code text; v_ip text; v_tok text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if not tf_mail_on() then return jsonb_build_object('ok', false, 'why', 'off'); end if;
+  v_email := tf_email_norm(p->>'email');
+  if v_email = '' then return jsonb_build_object('ok', false, 'why', 'email'); end if;
+  v_code := regexp_replace(coalesce(p->>'code', ''), '\D', '', 'g');
+  if v_code !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'why', 'code'); end if;
+  v_ip := tf_ip_hash();
+  if v_ip <> '' and (select count(*) from tf_hits where ip_hash = v_ip and kind = 'code' and at > now() - interval '1 hour') >= 30 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  insert into tf_hits (ip_hash, kind) values (v_ip, 'code');
+  v_eh := tf_email_hash(v_email);
+  select * into r from tf_email_codes where email_hash = v_eh and kind = 'login' and used_at is null
+   order by id desc limit 1 for update;
+  if not found or r.expires_at < now() then return jsonb_build_object('ok', false, 'why', 'expired'); end if;
+  if r.attempts >= 5 then return jsonb_build_object('ok', false, 'why', 'tries'); end if;
+  update tf_email_codes set attempts = attempts + 1 where id = r.id;
+  if r.code_hash <> tf_code_hash(r.id, v_code) then return jsonb_build_object('ok', false, 'why', 'code'); end if;
+  update tf_email_codes set used_at = now(), email = null, code = null where id = r.id;
+  -- Код илгээснээс хойш имэйл өөр хүн рүү шилжсэн бол нэвтрүүлэхгүй.
+  if not exists (select 1 from tf_members where id = r.member_id and email_hash = v_eh) then
+    return jsonb_build_object('ok', false, 'why', 'expired');
+  end if;
+  v_tok := tf_new_token();
+  insert into tf_tokens (member_id, token_hash) values (r.member_id, tf_hash(v_tok));
+  delete from tf_tokens where member_id = r.member_id
+     and id not in (select id from tf_tokens where member_id = r.member_id order by id desc limit 8);
+  update tf_members set last_seen = now() where id = r.member_id;
+  return jsonb_build_object('ok', true, 'token', v_tok);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
@@ -377,13 +617,20 @@ revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(te
   public.tf_clean_name(text), public.tf_advance(bigint), public.tf_advance_on(bigint, date),
   public.tf_push_enqueue(bigint, text), public.tf_push_daily(timestamptz) from public, anon, authenticated;
 revoke all on function public.tf_dev(text), public.tf_src(text) from public, anon, authenticated;
+revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_email_norm(text), public.tf_email_hash(text),
+  public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(),
+  public.tf_code_issue(text, bigint, text, text) from public, anon, authenticated;
 revoke all on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
-  public.tf_push_save(json), public.tf_push_off(json) from public;
+  public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
+  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
-  public.tf_push_save(json), public.tf_push_off(json) to anon;
-revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue from public, anon, authenticated;
-revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq
-  from public, anon, authenticated;
+  public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
+  public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json) to anon;
+revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
+  tf_config, tf_tokens, tf_email_codes from public, anon, authenticated;
+revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
+  tf_tokens_id_seq, tf_email_codes_id_seq from public, anon, authenticated;
+
 
 commit;
 
