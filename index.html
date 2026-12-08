@@ -114,7 +114,7 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
     <div class="card" id="restore">
       <h2>Аль хэдийн хостой юу?</h2>
       <div id="r-mail" hidden>
-        <p class="small" id="r-mail-text">Имэйлээ холбосон бол имэйлээрээ нэвтэр. Нэвтрэх код имэйлээр очно.</p>
+        <p class="small" id="r-mail-text">Хуучин утас, хөтөч дээрээ имэйлээ холбосон бол энд имэйлээрээ нэвтэр. Нэвтрэх код имэйлээр очно.</p>
         <form id="f-login">
           <input id="in-lemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Имэйл хаяг" aria-label="Имэйл хаяг">
           <button class="btn wide" type="submit">Код авах</button>
@@ -674,7 +674,8 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
     lEmail = p ? p.e : '';
     $('f-login').hidden = !!p;
     $('f-lcode').hidden = !p;
-    if (p) $('lcode-text').textContent = 'Энэ имэйл холбогдсон бол ' + p.e + ' хаяг руу 6 оронтой код очно. Имэйлээ шалга, Spam хавтсыг ч.';
+    if (p) $('lcode-text').textContent = p.e + ' хаяг руу 6 оронтой код илгээлээ. Имэйлээ шалга, Spam хавтсыг ч. ' +
+      'Хэдэн минутад ирэхгүй бол энэ имэйл хараахан холбогдоогүй байна: эхлээд хариултаа харж чаддаг утас, хөтөч дээрээ «Имэйлээ холбо» хэсгээр холбо.';
   }
   $('f-login').addEventListener('submit', async e => {
     e.preventDefault();
