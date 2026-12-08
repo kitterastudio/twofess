@@ -173,13 +173,13 @@ create index if not exists tf_email_codes_open_idx on tf_email_codes (id) where 
 --   k = асуултын түлхүүр: 'd<pos>' өдөр бүрийн асуулт, 'p<багц>.<n>' багцын асуулт.
 -- Асуултын багц (tf_packs, tf_pack_q, tf_pack_a): дурын дарааллаар, хоёулаа хариулсны дараа нээгдэнэ. free = төлбөргүй
 --   (одоохондоо бүгд үнэгүй; төлбөр хийх үед л шалгана).
--- «Хайртаа таа» (tf_quiz_q, tf_quiz_a): өөрийн хариулт + хайртынхаа хариултыг таана. Өдөрт 5 асуулт (хүн бүр).
+-- «Хэр сайн мэдэх вэ?» (tf_quiz_q, tf_quiz_a): өөрийн хариулт + хайртынхаа хариултыг таана. Өдөрт 5 асуулт (хүн бүр).
 -- Хайрын хэлний тест (tf_test_a): 15 сонголтын түүхий хариулт. Дүнг апп бодно (асуулт, ангилал апп-д).
 -- Болзооны санаа (tf_dates, tf_dates_done): хоёулаа «хиймээр байна» гэвэл тохирно (хайртынх тохиртол нууц). Санаа апп-д, энд дугаар л.
 -- Ой (tf_couples.anniv): хамт байж эхэлсэн өдөр (хосын аль нэг нь тавина).
 alter table tf_couples add column if not exists anniv date;
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
-alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хайртаа таа»-гийн мэдэгдэл (цагт нэг)
+alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
 create table if not exists tf_reacts (
   member_id   bigint not null references tf_members(id),
@@ -1114,7 +1114,7 @@ begin
     return jsonb_build_object('ok', false, 'why', 'ended'); end if;
   v_partner := tf_partner(m.id);
 
-  -- «Хайртаа таа»: хайрт чинь хариулчихсан асуулт эхэнд (тэгвэл шууд үр дүн гарна).
+  -- «Хэр сайн мэдэх вэ?»: хайрт чинь хариулчихсан асуулт эхэнд (тэгвэл шууд үр дүн гарна).
   select jsonb_build_object('n', q.n, 'q', q.q, 'o', q.opts) into v_next
     from tf_quiz_q q
    where not exists (select 1 from tf_quiz_a a where a.member_id = m.id and a.n = q.n)
@@ -1255,7 +1255,7 @@ begin
   v_partner := tf_partner(m.id);
   if v_partner is not null and (m.play_push_at is null or m.play_push_at < now() - interval '1 hour') then
     update tf_members set play_push_at = now() where id = m.id;
-    perform tf_push_enqueue(v_partner, m.name || ' «Хайртаа таа» тоглолоо. ' ||
+    perform tf_push_enqueue(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
       case when exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
            then 'Хэн нь зөв таасныг хар.' else 'Чиний ээлж.' end);
   end if;
@@ -1398,7 +1398,9 @@ begin
     select q into v_q from tf_questions where pos = c.cur;
     continue when v_q is null;
     member_id := r.id;
-    body := 'Өнөөдрийн асуулт: ' || v_q;
+    -- {n} = хайртынх нь нэр (апп-тай ижил дүрэм).
+    body := 'Өнөөдрийн асуулт: ' || replace(v_q, '{n}', coalesce((select y.name from tf_members y
+              where y.couple_id = r.couple_id and y.id <> r.id order by y.id limit 1), 'хайрт чинь'));
     return next;
   end loop;
 end $$;

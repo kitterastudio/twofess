@@ -244,7 +244,7 @@ details.pq textarea{min-height:90px}
       <button class="btn wide" type="submit">Эхлэх</button>
       <p class="err" id="err-create" hidden></p>
     </form>
-    <p class="small">Үнэгүй. Хариултыг зөвхөн та хоёр харна.</p>
+    <p class="small">Үнэгүй. Хариултыг чинь бусад хэрэглэгчээс зөвхөн хос чинь харна. <a href="https://kittera.com/privacy/">Нууцлал</a></p>
     <details class="more card" id="restore">
       <summary>Өөрийн холбоосоор орох</summary>
       <p id="restore-text">Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.</p>
@@ -637,6 +637,12 @@ details.pq textarea{min-height:90px}
     offer = null;
   }
 
+  // Асуултын {n} = хайртынх нь нэр (2026-12-08, CEO «хайрт чинь гэх найруулга сонин»). Хайрт нь нэгдээгүй бол «хайрт чинь».
+  // Асуулт {n}-ийг ЗӨВХӨН нэрийн тийн ялгалгүй хэлбэрт хэрэглэдэг тул нэрт нөхцөл залгахгүй.
+  function qn(text, who) {
+    const t = String(text || '');
+    return t.replace(/\{n\}/g, (m, i) => who || (i === 0 ? 'Хайрт чинь' : 'хайрт чинь'));
+  }
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function ansBlock(who, text) {
     const d = el('div', 'ans');
@@ -681,7 +687,7 @@ details.pq textarea{min-height:90px}
     if (s.invite) $('inv-link').textContent = inviteUrl(s.invite);
 
     $('qnum').textContent = 'Асуулт ' + s.day;
-    $('qtext').textContent = s.q || 'Асуулт олдсонгүй.';
+    $('qtext').textContent = s.q ? qn(s.q, s.partner) : 'Асуулт олдсонгүй.';
 
     const partner = s.partner || 'Хайрт чинь';
     const answered = s.mine != null;
@@ -742,7 +748,7 @@ details.pq textarea{min-height:90px}
       const b = $('b-nudge'), wait = s.partner_push ? (s.nudge_in || 0) : 0;
       b.disabled = wait > 0;
       b.textContent = wait > 0 ? 'Сануулсан. ' + (wait >= 60 ? Math.ceil(wait / 60) + ' цагийн' : wait + ' минутын') + ' дараа дахин'
-        : s.partner_push ? 'Хайртаа сануулах' : 'Хайртдаа мессежээр сануулах';
+        : s.partner_push ? 'Сануулах' : 'Мессежээр сануулах';
     }
 
     const list = $('past-list');
@@ -751,7 +757,7 @@ details.pq textarea{min-height:90px}
       const d = el('details', 'past');
       const sum = el('summary');
       sum.appendChild(el('span', '', String(h.pos + 1)));
-      sum.appendChild(document.createTextNode(h.q));
+      sum.appendChild(document.createTextNode(qn(h.q, s.partner)));
       d.appendChild(sum);
       const body = el('div', 'body');
       body.appendChild(ansBlock('Чи', h.mine));
@@ -826,7 +832,7 @@ details.pq textarea{min-height:90px}
     const p = t => body.appendChild(el('p', 'small', t));
     const hour = st.hour || 19;
     if (mode === 'on') {
-      p('Өдөр бүр ' + hh(hour) + '-д асуулт ирэхэд, хайрт чинь хариулахад энэ утсанд мэдэгдэнэ. Шөнө 23:00-08:00 хооронд чимээгүй.');
+      p('Өдөр бүр ' + hh(hour) + '-д асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' энэ утсанд мэдэгдэнэ. Шөнө 23:00-08:00 хооронд чимээгүй.');
       const row = el('div', 'nrow');
       const sel = hourSel(hour);
       sel.addEventListener('change', async () => {
@@ -837,7 +843,7 @@ details.pq textarea{min-height:90px}
       row.appendChild(btn('btn ghost', 'Унтраах', pushOff));
       body.appendChild(row);
     } else if (mode === 'off') {
-      p('Асуулт ирэхэд, хайрт чинь хариулахад утсанд чинь мэдэгдье. Асуулт ирэх цагаа сонго.');
+      p('Асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' утсанд чинь мэдэгдье. Асуулт ирэх цагаа сонго.');
       const row = el('div', 'nrow');
       const sel = hourSel(hour);
       row.appendChild(sel);
@@ -1253,7 +1259,7 @@ details.pq textarea{min-height:90px}
     if (navigator.share) {
       try { await navigator.share({ title: 'Twofess', text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    copy(text + ' ' + url, 'Сануулгыг хууллаа. Хайртдаа илгээ');
+    copy(text + ' ' + url, 'Сануулгыг хууллаа. Мессежээр илгээгээрэй');
   }
   $('b-nudge').addEventListener('click', async () => {
     if (!st) return;
@@ -1268,7 +1274,7 @@ details.pq textarea{min-height:90px}
       st.partner_push = false;
       nudgeShare();
     } else if (r.why === 'done') {
-      toast('Хайрт чинь аль хэдийн хариулсан');
+      toast((st.partner || 'Хайрт чинь') + ' аль хэдийн хариулсан');
     } else if (r.why !== 'wait') {
       toast(WHY[r.why] || WHY.err);
     }
@@ -1334,7 +1340,7 @@ details.pq textarea{min-height:90px}
     if (s.ended) {
       row('Төлөв', 'Хос дууссан');
     } else {
-      row('Хайрт', s.partner || 'Хараахан нэгдээгүй');
+      row('Хос', s.partner || 'Хараахан нэгдээгүй');
       if (fmtDay(s.since)) row('Эхэлсэн', fmtDay(s.since));
       row('Хоёулаа хариулсан', (s.answered || 0) + ' асуулт');
       if (s.partner) row('Дараалсан өдөр', String(s.streak || 0) + ((s.best || 0) > (s.streak || 0) ? ' (хамгийн урт ' + s.best + ')' : ''));
@@ -1459,7 +1465,7 @@ details.pq textarea{min-height:90px}
   });
 
   // ═════════ Тоглох, хамтдаа (2026-12-08, CEO «бүгдийг нь нэм») ═════════
-  // Өнөөдөр · Тоглох («Хайртаа таа», асуултын багц) · Хамтдаа (ой, хайрын хэлний тест, болзооны санаа, шагнал).
+  // Өнөөдөр · Тоглох («Хэр сайн мэдэх вэ?», асуултын багц) · Хамтдаа (ой, хайрын хэлний тест, болзооны санаа, шагнал).
   // Сервер: tf_more (бүгдийн төлөв), tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
   // tf_react, tf_comment. Хайртынх (тест, болзооны сонголт, хариулт) серверээс зөвхөн нээгдэх ёстой үед л ирнэ.
   Object.assign(WHY, {
@@ -1569,15 +1575,15 @@ details.pq textarea{min-height:90px}
     return w;
   }
 
-  // ── «Хайртаа таа» ──
+  // ── «Хэр сайн мэдэх вэ?» ──
   let qPick = null; // {n, self}
   function renderQuiz() {
     const box = $('quiz');
     if (!more) return loadingP(box);
     const q = more.quiz, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
-    const hr = el('div', 'h-row'); hr.appendChild(el('h2', null, 'Хайртаа таа')); box.appendChild(hr);
-    box.appendChild(el('p', 'small', 'Өөрийнхөө хариултыг сонгоод хайрт чинь юу гэж хариулахыг таа. Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.'));
+    const hr = el('div', 'h-row'); hr.appendChild(el('h2', null, 'Хэр сайн мэдэх вэ?')); box.appendChild(hr);
+    box.appendChild(el('p', 'small', 'Өөрийнхөө хариултыг сонгоод ' + (more.partner || 'хайрт чинь') + ' юу гэж хариулахыг таа. Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.'));
     if (q.n) {
       const sc = el('div', 'score');
       const cell = (v, t) => { const d = el('div'); d.appendChild(el('b', null, v + '/' + q.n)); d.appendChild(el('span', null, t)); return d; };
@@ -1690,7 +1696,7 @@ details.pq textarea{min-height:90px}
     packData.qs.forEach(q => {
       const d = el('details', 'pq');
       const sum = el('summary');
-      sum.appendChild(el('span', null, q.q));
+      sum.appendChild(el('span', null, qn(q.q, packData.partner)));
       const both = q.mine != null && q.theirs != null;
       sum.appendChild(el('span', 'chip' + (both ? ' done' : q.theirs_done && q.mine == null ? ' hot' : ''),
         both ? 'Нээгдсэн' : q.mine != null ? pn + ' хүлээгдэж буй' : q.theirs_done ? pn + ' хариулсан' : 'Шинэ'));
@@ -1820,7 +1826,7 @@ details.pq textarea{min-height:90px}
     if (lt) {
       const i = lt.length;
       box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ.length));
-      box.appendChild(el('p', 'ltq', 'Хайрт чинь аль нь хийвэл чи илүү их баярлах вэ?'));
+      box.appendChild(el('p', 'ltq', pn + ' аль нь хийвэл чи илүү их баярлах вэ?'));
       const o = el('div', 'opts');
       LQ[i].forEach((it, j) => o.appendChild(btn('opt', it[1], async () => {
         lt.push(j);
@@ -1849,7 +1855,7 @@ details.pq textarea{min-height:90px}
     if (t.theirs) {
       const ct = llScore(t.theirs), tt = llTop(ct);
       box.appendChild(el('p', 'mt', pn + ': ' + LL[tt].e + ' ' + LL[tt].t));
-      box.appendChild(el('p', 'small', LL[tt].d + ' Хайртдаа үүгээр хайраа илэрхийлбэл хамгийн их хүрнэ.'));
+      box.appendChild(el('p', 'small', LL[tt].d + ' Хайраа ингэж илэрхийлбэл хамгийн их хүрнэ.'));
       box.appendChild(llBars(ct, 'p2'));
     } else {
       box.appendChild(el('p', 'small mt', pn + ' хараахан бөглөөгүй. Бөглөмөгц дүн нь энд гарна.'));
@@ -1896,7 +1902,7 @@ details.pq textarea{min-height:90px}
     const D = more.dates, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
     box.appendChild(el('h2', null, 'Болзооны санаа'));
-    box.appendChild(el('p', 'small', 'Хиймээр байгаа санаагаа сонго. ' + pn + ' ч мөн сонговол энд «Тохирсон» гарна. Хайртынхаа сонголтыг тохирох хүртэл харахгүй.'));
+    box.appendChild(el('p', 'small', 'Хиймээр байгаа санаагаа сонго. ' + pn + ' ч мөн сонговол энд «Тохирсон» гарна. Тохирох хүртэл бие биеийнхээ сонголтыг харахгүй.'));
     const matches = (D.match || []).map(diOf).filter(Boolean);
     if (matches.length) {
       box.appendChild(el('p', 'step', '💞 Тохирсон'));
@@ -1945,7 +1951,7 @@ details.pq textarea{min-height:90px}
     const pending = mine.filter(id => !(D.match || []).includes(id)).map(diOf).filter(Boolean);
     if (pending.length) {
       const det = el('details', 'more mt');
-      det.appendChild(el('summary', null, 'Миний сонгосон, хайрт чинь хараахан сонгоогүй (' + pending.length + ')'));
+      det.appendChild(el('summary', null, 'Миний сонгосон, хараахан тохироогүй (' + pending.length + ')'));
       const ml = el('div', 'mlist');
       pending.forEach(d => {
         const r = el('div', 'mitem');
