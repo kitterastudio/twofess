@@ -86,6 +86,9 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent}
 .links{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
 details.more p.err{color:var(--acc2)}
+.btn.gbtn{background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}
+.gbtn svg{width:20px;height:20px;flex:none}
+#a-social .or{margin:16px 0 4px}
 .streak{display:flex;gap:14px;align-items:center;padding:14px 18px}
 .streak .flame{font-size:30px;line-height:1;flex:none}
 .streak.off .flame{filter:grayscale(1);opacity:.45}
@@ -204,12 +207,16 @@ details.pq textarea{min-height:90px}
     <h1>Хосуудын өдөр бүрийн асуулт</h1>
     <p class="lead">Хоёулаа нууцаар хариулна. Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.</p>
     <ol class="steps">
-      <li><b>1</b>Имэйлээрээ бүртгүүл</li>
+      <li><b>1</b>Бүртгүүл</li>
       <li><b>2</b>Хайртаа урь</li>
       <li><b>3</b>Өдөр бүр нэг асуултад хариул</li>
     </ol>
     <div id="welcome-slot">
       <div class="card" id="auth" hidden>
+        <div id="a-social" hidden>
+          <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google бүртгэлээр орох</button>
+          <div class="or">эсвэл имэйлээр</div>
+        </div>
         <form id="a-email">
           <label class="f" for="in-aemail">Имэйл</label>
           <input id="in-aemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Жишээ нь: sara@gmail.com">
@@ -460,6 +467,11 @@ details.pq textarea{min-height:90px}
     save(token);
     history.replaceState(null, '', location.pathname + location.search);
   }
+  // Google-ээс буцаж ирсэн (#id_token=…&state=… эсвэл #error=…). Токеныг хаягнаас ШУУД арилгана; шалгалтыг boot() хийнэ.
+  const gHash = (hash.get('id_token') || hash.get('error'))
+    ? { tok: hash.get('id_token') || '', state: hash.get('state') || '', err: hash.get('error') || '' } : null;
+  if (gHash) history.replaceState(null, '', location.pathname + location.search);
+  let gDone = false;
 
   function save(t) { try { if (t) localStorage.setItem(TK, t); else localStorage.removeItem(TK); } catch (e) {} }
 
@@ -536,6 +548,7 @@ details.pq textarea{min-height:90px}
 
   // ── эхлэл ──
   async function boot() {
+    if (gHash && !gDone) { gDone = true; return googleBack(gHash); }
     const j = joinCode();
     if (token) {
       if (j) { if (/^[a-z0-9]{8}$/.test(j)) pendInv = j; history.replaceState(null, '', location.pathname); }
@@ -965,7 +978,11 @@ details.pq textarea{min-height:90px}
   }
   async function mailInfo() {
     // Сүлжээ тасарсан бол бүртгэлтэй замыг үзүүлнэ: дараагийн алхам өөрөө алдаагаа хэлнэ.
-    if (MAIL === null) { const r = await rpc('tf_info', {}); MAIL = r.ok ? !!r.mail : true; }
+    if (MAIL === null) {
+      const r = await rpc('tf_info', {});
+      MAIL = r.ok ? !!r.mail : true;
+      GOOGLE = r.ok && /^[a-z0-9.-]+\.apps\.googleusercontent\.com$/.test(r.google || '') ? r.google : '';
+    }
     return MAIL;
   }
   function placeAuth(where) {
@@ -974,7 +991,7 @@ details.pq textarea{min-height:90px}
     $('auth').hidden = !MAIL;
     $('f-create').hidden = !!MAIL;
     $('f-join').hidden = !!MAIL;
-    $('join-lead').textContent = (MAIL ? 'Имэйлээрээ бүртгүүлээд нэгд.' : 'Нэрээ бичээд нэгд.') +
+    $('join-lead').textContent = (MAIL ? (googleOn() ? 'Google бүртгэл эсвэл имэйлээрээ бүртгүүлээд нэгд.' : 'Имэйлээрээ бүртгүүлээд нэгд.') : 'Нэрээ бичээд нэгд.') +
       ' Та хоёр өдөр бүр нэг асуултад нууцаар хариулж, хоёулаа хариулсны дараа хариултаа харна.';
     $('b-aname').textContent = where === 'join' ? 'Нэгдэх' : 'Эхлэх';
     $('err-auth').hidden = true;
@@ -982,11 +999,68 @@ details.pq textarea{min-height:90px}
   }
   function authShow() {
     const p = pendGet('tf_apend');
+    $('a-social').hidden = !googleOn() || !!p;
     $('a-email').hidden = !!p;
     $('a-code').hidden = !p || !!p.c;
     $('a-name').hidden = !(p && p.c);
     if (p && !p.c) $('a-code-text').textContent = p.e + ' хаяг руу 6 оронтой код илгээлээ. Имэйлээ шалга, Spam хавтсыг ч.';
     if (p && p.c) $('a-name-text').textContent = p.e + ' баталгаажлаа. Одоо нэрээ бич: хайрт чинь чамайг энэ нэрээр харна.';
+  }
+  // ── Google-ээр нэвтрэх (2026-12-08) ──
+  // Google-ийн хуудас руу шилжээд (response_type=id_token + nonce) буцаж ирнэ. Токеныг сервер (push ажилтан) Google-ээс шалгана:
+  // tf_social_start → tf_social_finish. Messenger, Facebook зэрэг аппын доторх хөтчид Google өөрөө хаадаг тул товч гарахгүй.
+  let GOOGLE = '';
+  const GPEND = 'tf_gpend';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const googleOn = () => !!GOOGLE && !INAPP;
+  function rnd(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, '0')).join(''); }
+  $('b-google').addEventListener('click', () => {
+    if (!GOOGLE) return;
+    const state = rnd(16), nonce = rnd(16);
+    pend(GPEND, { s: state, n: nonce, inv: authWhere === 'join' ? joinCode() : '' });
+    const q = new URLSearchParams({ client_id: GOOGLE, redirect_uri: location.origin + location.pathname, response_type: 'id_token',
+      scope: 'openid email profile', nonce, state, prompt: 'select_account' });
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  });
+  function backTo(inv) { history.replaceState(null, '', location.pathname + (/^[a-z0-9]{8}$/.test(inv || '') ? '?j=' + inv : '')); }
+  async function googleBack(g) {
+    const p = pendGet(GPEND);
+    pend(GPEND, null);
+    // Өөр табын эсвэл хуучирсан хариу: үл тоомсорлоно. Хүн болиулсан (access_denied) бол зүгээр буцна.
+    if (token || !p || !g.state || g.state !== p.s || g.err || !g.tok) {
+      if (p) backTo(p.inv);
+      await boot();
+      if (p && g.err && g.err !== 'access_denied') showErr('err-auth', 'Google бүртгэлээр нэвтэрч чадсангүй. Дахин оролдоорой.');
+      return;
+    }
+    show('loading');
+    const r0 = await rpc('tf_social_start', { provider: 'google', cred: g.tok, nonce: p.n });
+    let r = r0, inv = p.inv || '', lost = false;
+    if (r0.ok) {
+      const until = Date.now() + 40000;
+      for (;;) {
+        r = await rpc('tf_social_finish', { id: r0.id, key: r0.key, invite: inv, device: DEV, src: SRC });
+        if (r.ok) break;
+        if (r.why === 'wait' && Date.now() < until) { await sleep(700); continue; }
+        // Урилга хүчингүй болсон: Google баталгаажсан тул шууд өөрийн хосыг үүсгэнэ.
+        if (inv && (r.why === 'full' || r.why === 'gone')) { inv = ''; lost = true; continue; }
+        break;
+      }
+    }
+    if (!r.ok) {
+      backTo(p.inv);
+      await boot();
+      return showErr('err-auth', r.why === 'bad' ? 'Google бүртгэлээр нэвтэрч чадсангүй. Дахин оролдоорой.'
+        : r.why === 'off' ? 'Google бүртгэлээр нэвтрэх түр ажиллахгүй байна. Имэйлээрээ үргэлжлүүл.' : (WHY[r.why] || WHY.err));
+    }
+    if (inv && r.existing) pendInv = inv;   // бүртгэлтэй хүн өөр хүний урилгыг нээсэн: нэгдэх санал гарна
+    pend('tf_apend', null);
+    token = r.token; save(token);
+    st = null;
+    await load();
+    if (!st || offer) return;
+    toast(lost ? 'Урилга хүчингүй байсан тул өөрийн хос үүслээ. Одоо хайртаа урь'
+      : r.created ? (inv ? 'Нэгдлээ' : 'Бүртгэл үүслээ. Одоо хайртаа урь') : 'Тавтай морил, ' + st.me);
   }
   function focusAuth() {
     const p = pendGet('tf_apend');

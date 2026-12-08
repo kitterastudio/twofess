@@ -5,10 +5,11 @@
 -- Өдөр бүр нэг асуулт (Улаанбаатарын цагаар). Хоёулаа хариулсны дараа л бие биеийнхээ хариултыг харна.
 -- Дараагийн асуулт хоёулаа хариулсны ДАРААГИЙН өдөр нээгдэнэ (тэр өдөр хариултаа харна; өдөр алгасвал асуулт хүлээж байна).
 --
--- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 27 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
+-- ХИЛ: ⛔ хүснэгт anon-д ХААЛТТАЙ, зөвхөн 29 функц нээлттэй (security definer): tf_create, tf_join, tf_state, tf_answer,
 --      tf_push_save, tf_push_off, tf_info, tf_email_start, tf_email_verify, tf_email_login, tf_email_login_verify, tf_nudge,
 --      tf_end, tf_restart, tf_rename, tf_logout, tf_delete_account,
---      tf_react, tf_comment, tf_more, tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv.
+--      tf_react, tf_comment, tf_more, tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
+--      tf_social_start, tf_social_finish.
 
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
 --      Имэйлээр нэвтэрсэн утас бүр ӨӨРИЙН токентой (tf_tokens). Токеноос хүнийг ЗӨВХӨН tf_auth() олно.
@@ -23,6 +24,7 @@
 --   нэвтэрнэ. Кодыг мөн `push` үйлчилгээ (Resend) илгээнэ. tf_config.mail = 'on' болтол имэйлийн функцууд 'off' буцаана.
 -- Бүртгэлтэй эхэлнэ (2026-12-08, CEO «бүртгэл үүсгэж тоглодог байх ёстой»): шинэ хүн ч имэйл → код → нэр → хос үүсгэх/нэгдэх
 --   (tf_email_login, tf_email_login_verify). Нэргүй хуучин зам (tf_create, tf_join) хуучин хуудсанд л үлдсэн.
+-- Google-ээр нэвтрэх (2026-12-08): tf_social_start → `push` ажилтан Google-ээс шалгана → tf_social_finish. Доорх хэсгийг үз.
 -- ═════════════════════════════════════════════════════════════════════════
 
 begin;
@@ -881,7 +883,8 @@ end $$;
 -- ── POST /rpc/tf_info  {}  →  {ok, mail}: нүүр хуудас имэйлээр нэвтрэх хэсгийг харуулах эсэх ──────
 create or replace function public.tf_info(payload json)
 returns jsonb language sql security definer set search_path = public, pg_temp as $$
-  select jsonb_build_object('ok', true, 'mail', tf_mail_on()) $$;
+  select jsonb_build_object('ok', true, 'mail', tf_mail_on(),
+    'google', coalesce((select value from tf_config where key = 'google_client'), '')) $$;
 
 -- ── POST /rpc/tf_email_start  {token, email}  →  {ok, hint} | why: auth · off · email · same · limit · busy ──
 -- Имэйл холбох код илгээнэ. Хязгаар: нэг хүн цагт 5, нэг имэйл рүү цагт 5, нэг IP-ээс цагт 20, бүгдээрээ өдөрт mail_day.
@@ -1400,6 +1403,149 @@ begin
   end loop;
 end $$;
 
+-- ═════════ Google-ээр нэвтрэх (2026-12-08, CEO «Тийм, Google») ═════════
+-- Урсгал: апп Google-ийн хуудас руу шилжинэ (response_type=id_token + nonce) → буцаж ирээд id_token-оо tf_social_start-д өгнө →
+--   `push` ажилтан Google-ээс шалгана (tokeninfo: aud = tf_config.google_client, iss, exp, nonce, email_verified) →
+--   апп tf_social_finish-ээр (id + нууц түлхүүр) токеноо авна. Postgres RSA гарын үсэг шалгаж чаддаггүй тул шалгалт ажилтанд.
+-- Хүн таних: tf_identities (google, sub) → хүн (moved_to гинжийг дагана). Байхгүй бол ИЖИЛ баталгаажсан имэйлтэй хүнд холбоно,
+--   эс бөгөөс шинэ хүн (Google-ийн нэр, урилгатай бол нэгдэнэ) + имэйл нь холбогдоно. Бүртгэл устгахад холбоос устана (cascade).
+-- Facebook, Apple: компанийн баталгаажуулалт хүлээж байна (Meta, Apple). Нэмэх бол provider-т нэмж ажилтанд шалгалт бич.
+-- ⛔ Google-ийн токен, имэйл, нэр tf_social-д ТҮР: ажилтан шалгамагц токен арилна, нэвтэрмэгц имэйл/нэр арилна, өдрөөс хуучин мөр устана.
+-- tf_config.google_client хоосон = Google-ээр нэвтрэх унтраалттай (апп товч харуулахгүй, tf_social_start 'off').
+insert into tf_config (key, value) values ('google_client', '') on conflict (key) do nothing;
+
+create table if not exists tf_identities (
+  provider    text not null,
+  subject     text not null,
+  member_id   bigint not null references tf_members(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (provider, subject)
+);
+create index if not exists tf_identities_member_idx on tf_identities (member_id);
+
+create table if not exists tf_social (
+  id          bigserial primary key,
+  key_hash    text not null,
+  provider    text not null,
+  cred        text,                              -- Google-ийн id_token: ажилтан шалгамагц null
+  nonce       text not null default '',
+  status      text not null default 'new',       -- new · ok · bad · used
+  subject     text,
+  email       text,                              -- баталгаажсан имэйл л (Google email_verified)
+  name        text,
+  err         text,
+  ip_hash     text not null default '',
+  created_at  timestamptz not null default now(),
+  checked_at  timestamptz
+);
+create index if not exists tf_social_new_idx on tf_social (id) where status = 'new';
+
+-- ── POST /rpc/tf_social_start  {provider, cred, nonce}  →  {ok, id, key} | why: off · bad · limit ──
+create or replace function public.tf_social_start(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_prov text; v_cred text; v_nonce text; v_ip text; v_key text; v_id bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  v_prov := coalesce(p->>'provider', '');
+  if v_prov <> 'google' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if coalesce((select value from tf_config where key = 'google_client'), '') = '' then
+    return jsonb_build_object('ok', false, 'why', 'off');
+  end if;
+  v_cred := coalesce(p->>'cred', '');
+  v_nonce := coalesce(p->>'nonce', '');
+  if char_length(v_cred) > 4096 or v_cred !~ '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
+     or v_nonce !~ '^[A-Za-z0-9_-]{16,64}$' then
+    return jsonb_build_object('ok', false, 'why', 'bad');
+  end if;
+  v_ip := tf_ip_hash();
+  if v_ip <> '' and (select count(*) from tf_hits where ip_hash = v_ip and kind = 'social' and at > now() - interval '1 hour') >= 30 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  insert into tf_hits (ip_hash, kind) values (v_ip, 'social');
+  delete from tf_social where created_at < now() - interval '1 day';
+  v_key := tf_new_token();
+  insert into tf_social (key_hash, provider, cred, nonce, ip_hash) values (tf_hash(v_key), v_prov, v_cred, v_nonce, v_ip)
+    returning id into v_id;
+  perform pg_notify('tf_wake', 'social');
+  return jsonb_build_object('ok', true, 'id', v_id, 'key', v_key);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_social_finish  {id, key, invite?, device, src}  →  {ok, token, existing | created}
+--      | why: wait (ажилтан шалгаж байна, дахин дууд) · bad (Google татгалзсан) · net (ажилтан хариулаагүй) · gone · full · limit ──
+-- full/gone (урилга хүчингүй) үед мөр хэрэглэгдээгүй хэвээр: апп урилгагүйгээр дахин дуудаж өөрийн хосыг үүсгэнэ.
+create or replace function public.tf_social_finish(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; r record; v_id bigint; v_mid bigint; v_nxt bigint; v_tok text; v_inv text; v_name text; res jsonb; i int := 0;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  v_id := case when coalesce(p->>'id', '') ~ '^[0-9]{1,18}$' then (p->>'id')::bigint end;
+  select * into r from tf_social where id = v_id and key_hash = tf_hash(coalesce(p->>'key', '')) for update;
+  if not found or r.status = 'used' then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  if r.status = 'new' then
+    if r.created_at < now() - interval '45 seconds' then
+      update tf_social set status = 'bad', cred = null, err = coalesce(err, 'timeout') where id = r.id;
+      return jsonb_build_object('ok', false, 'why', 'net');
+    end if;
+    return jsonb_build_object('ok', false, 'why', 'wait');
+  end if;
+  if r.status <> 'ok' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if r.checked_at < now() - interval '15 minutes' then
+    update tf_social set status = 'used', subject = null, email = null, name = null where id = r.id;
+    return jsonb_build_object('ok', false, 'why', 'gone');
+  end if;
+
+  -- 1. Энэ Google бүртгэл аль хэдийн холбогдсон (хосоо сольсон хүн шинэ мөртэй: moved_to гинж).
+  select member_id into v_mid from tf_identities where provider = r.provider and subject = r.subject;
+  while v_mid is not null and i < 50 loop
+    select moved_to into v_nxt from tf_members where id = v_mid;
+    exit when v_nxt is null;
+    v_mid := v_nxt; i := i + 1;
+  end loop;
+  -- 2. Ижил баталгаажсан имэйлтэй хүн (имэйлээр бүртгүүлсэн): тэр хүнд холбоно.
+  if v_mid is null and coalesce(r.email, '') <> '' then
+    select id into v_mid from tf_members where email_hash = tf_email_hash(r.email) order by id desc limit 1;
+    if v_mid is not null then
+      insert into tf_identities (provider, subject, member_id) values (r.provider, r.subject, v_mid) on conflict do nothing;
+    end if;
+  end if;
+  if v_mid is not null then
+    v_tok := tf_new_token();
+    insert into tf_tokens (member_id, token_hash) values (v_mid, tf_hash(v_tok));
+    delete from tf_tokens where member_id = v_mid
+       and id not in (select id from tf_tokens where member_id = v_mid order by id desc limit 8);
+    update tf_members set last_seen = now() where id = v_mid;
+    update tf_social set status = 'used', subject = null, email = null, name = null where id = r.id;
+    return jsonb_build_object('ok', true, 'token', v_tok, 'existing', true);
+  end if;
+
+  -- 3. Шинэ хүн: Google-ийн нэр (дараа нь «Миний бүртгэл»-ээс солино), урилгатай бол нэгдэнэ.
+  v_name := tf_clean_name(r.name);
+  if v_name = '' then v_name := tf_clean_name(split_part(coalesce(r.email, ''), '@', 1)); end if;
+  if v_name = '' then v_name := 'Нэргүй'; end if;
+  v_inv := lower(btrim(coalesce(p->>'invite', '')));
+  if v_inv <> '' then
+    res := tf_join(jsonb_build_object('invite', v_inv, 'name', v_name, 'device', p->>'device', 'src', p->>'src')::json);
+  else
+    res := tf_create(jsonb_build_object('name', v_name, 'device', p->>'device', 'src', p->>'src')::json);
+  end if;
+  if not coalesce((res->>'ok')::boolean, false) or coalesce(res->>'token', '') = '' then
+    return jsonb_build_object('ok', false, 'why', coalesce(res->>'why', 'err'));
+  end if;
+  v_mid := tf_auth(res->>'token');
+  if coalesce(r.email, '') <> '' then
+    update tf_members set email_hash = tf_email_hash(r.email), email_hint = tf_email_hint(r.email), email = r.email where id = v_mid;
+  end if;
+  insert into tf_identities (provider, subject, member_id) values (r.provider, r.subject, v_mid) on conflict do nothing;
+  update tf_social set status = 'used', subject = null, email = null, name = null where id = r.id;
+  return jsonb_build_object('ok', true, 'token', res->>'token', 'created', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
 revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(text), public.tf_new_token(),
   public.tf_clean_name(text), public.tf_advance(bigint), public.tf_advance_on(bigint, date),
   public.tf_push_enqueue(bigint, text), public.tf_push_daily(timestamptz) from public, anon, authenticated;
@@ -1414,19 +1560,21 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
-  public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json) from public;
+  public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
+  public.tf_social_start(json), public.tf_social_finish(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
-  public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json) to anon;
+  public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
+  public.tf_social_start(json), public.tf_social_finish(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
-  tf_test_a, tf_dates, tf_dates_done from public, anon, authenticated;
+  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
-  tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq from public, anon, authenticated;
+  tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq, tf_social_id_seq from public, anon, authenticated;
 
 
 commit;
