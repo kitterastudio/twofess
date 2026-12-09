@@ -330,6 +330,10 @@ details.pq textarea{min-height:90px}
   </section>
 
   <section id="v-main" hidden>
+    <div id="mail-gate" hidden>
+      <h1>Имэйлээ холбо</h1>
+      <p class="lead">Утас, хөтөч солиход хосоо алдахгүйн тулд.</p>
+    </div>
     <div class="card" id="offer" hidden>
       <h2 id="offer-h"></h2>
       <p class="small" id="offer-text"></p>
@@ -429,6 +433,7 @@ details.pq textarea{min-height:90px}
       <p class="err" id="err-rename" hidden></p>
     </div>
 
+    <div id="email-home" hidden></div>
     <div class="card" id="email" hidden>
       <h2 id="email-h">Имэйлээ холбо</h2>
       <p class="small" id="email-text">Утас, хөтөч солиход хосоо алдахгүй. Шинэ утсан дээр имэйлээ бичээд, ирсэн кодоор нэвтэрнэ.</p>
@@ -834,6 +839,16 @@ details.pq textarea{min-height:90px}
       renderEmail();
       return;
     }
+    // Имэйлгүй (хуучин аргаар бүртгүүлсэн) хүн имэйлээ холбохоос өмнө аппыг ашиглахгүй.
+    const gate = !!(s.mail && !s.email);
+    $('mail-gate').hidden = !gate;
+    if (gate) {
+      ['invite', 'streak', 'today', 'notify', 'past', 'end-box', 'acc-hint', 'tabs', 't-today', 't-play', 't-us'].forEach(id => { $(id).hidden = true; });
+      $('mail-gate').appendChild($('email'));
+      renderEmail();
+      return;
+    }
+    if ($('email').parentNode.id === 'mail-gate') $('email-home').after($('email'));
     $('today').hidden = false;
     $('end-box').hidden = !s.partner;
     const focusK = keepFocus();
@@ -1415,6 +1430,9 @@ details.pq textarea{min-height:90px}
     card.hidden = !!st.email && !emailEdit && !pending;
     $('email-h').textContent = st.email ? 'Имэйл солих' : 'Имэйлээ холбо';
     $('email-text').hidden = !!st.email;
+    const inGate = card.parentNode.id === 'mail-gate';
+    $('email-h').hidden = inGate;
+    if (inGate) $('email-text').hidden = true;
     $('f-email').hidden = !!pending;
     $('f-ecode').hidden = !pending;
     $('email-cancel-row').hidden = !(st.email && emailEdit && !pending);
@@ -1454,8 +1472,10 @@ details.pq textarea{min-height:90px}
     if (!r.ok) { $('in-ecode').value = ''; return err('err-email', r.why); }
     pend('tf_epend', null);
     emailEdit = false;
+    const wasGate = !$('mail-gate').hidden;
     st.email = r.email;
     $('in-email').value = '';
+    if (wasGate) render();
     renderEmail();
     renderNotify();
     toast('Имэйл холбогдлоо');
