@@ -27,13 +27,13 @@
 :root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#6c3adc;--acc2:#5527b8;--soft:#f1eaff;--r:18px;
   --lift:0 12px 32px rgba(31,26,23,.08);--tab-lift:0 1px 4px rgba(31,26,23,.10);
   --field:#fff;--on-ink:#fff;--lockb:#cdb9f5;--okc:#1f8a4c;--okbg:#e3f4ea;
-  --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad}
+  --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad;--p2:#e0567a}
 /* Харанхуй горим (2026-12-08, Paired-д бий): утасны тохиргоог дагана. Өнгө бүр хувьсагчаар. */
 @media (prefers-color-scheme: dark){
   :root{--bg:#171311;--card:#221c19;--ink:#f3ece6;--mut:#ab9f97;--line:#3b312c;--acc:#7043d8;--acc2:#cbb6ff;--soft:#302449;
     --lift:0 12px 32px rgba(0,0,0,.22);--tab-lift:0 1px 4px rgba(0,0,0,.30);
     --field:#1b1614;--on-ink:#171311;--lockb:#60478b;--okc:#62d394;--okbg:#1d3a2a;
-    --focus:#b399ff;--danger-text:#ffaaa2;--danger-line:#834741}
+    --focus:#b399ff;--danger-text:#ffaaa2;--danger-line:#834741;--p2:#f08ca4}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -336,7 +336,16 @@ details.pq textarea{min-height:90px}
 .lbar{font-size:14px}
 .lbar .lt{display:flex;justify-content:space-between;gap:8px}
 .lbar .pbar{height:8px}
-.lbar.p2 .pbar i{background:#7c4dff}
+.lbar .pbar.p2 i{background:var(--p2)}
+.lbar .pbar+.pbar{margin-top:3px}
+.lpct{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lhead{font-size:22px;font-weight:800;margin:2px 0 6px}
+.llegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:14px 0 0}
+.llegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--acc)}
+.llegend i.p2{background:var(--p2)}
+.ltip{margin:6px 0 0;padding-left:20px;font-size:15px}
+.ltip li{margin:4px 0}
+.lnote{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
 .ltq{font-size:17px;font-weight:700;margin:6px 0 0}
 .dwait{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--acc2);font-size:15px;font-weight:600}
 .dcard{border:1px solid var(--line);border-radius:14px;padding:22px 16px;text-align:center;margin:10px 0 0;background:var(--bg)}
@@ -959,7 +968,7 @@ details.pq textarea{min-height:90px}
   function ansBlock(who, text, media) {
     const d = el('div', 'ans');
     d.appendChild(el('p', 'who', who));
-    const ph = media && (text === '📷 Зураг' || text === '🎤 Дуу бичих');
+    const ph = media && !!PH[text];
     if (!ph) d.appendChild(el('p', 'txt', text));
     if (media) d.appendChild(mediaBox(media));
     return d;
@@ -2801,7 +2810,8 @@ details.pq textarea{min-height:90px}
 
   // ── Хариултын хуваалцах карт (2026-12-09): асуулт + миний хариулт, хүсвэл хайртынх. Хариулт хувийн тул хуваалцахаас
   // өмнө зургийг харуулж, хайртын хариулт өгөгдмөлөөр ОРОХГҮЙ (сонгож байж орно). ──
-  const PH = { '📷 Зураг': '📷 Зургаар хариулсан', '🎤 Дуу бичих': '🎤 Дуу бичихгоор хариулсан' };
+  // Зөвхөн зураг, дуугаар хариулахад сервер бичвэрийг өөрөө тавина (tf_answer): '📷 Зураг', '🎤 Дуу хоолой'. Товчны нэр биш.
+  const PH = { '📷 Зураг': '📷 Зургаар хариулсан', '🎤 Дуу хоолой': '🎤 Дуугаар хариулсан' };
   function wrapLines(g, text, maxW, maxLines) {
     const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
     const lines = []; let cur = '';
@@ -3266,11 +3276,21 @@ details.pq textarea{min-height:90px}
 
   // ── Хайрын хэлний тест: 15 сонголт, 5 төрөл бүр 6 удаа. Дүнг энд бодно (сервер түүхий хариулт л хадгална) ──
   const LL = [
-    { e: '💬', t: 'Хайрын үг', d: 'Магтаал, урам өгсөн үг, «хайртай» гэж хэлэхийг хамгийн их үнэлдэг.' },
-    { e: '⏳', t: 'Хамт өнгөрөөх цаг', d: 'Утсаа тавиад зөвхөн хоёулаа байх цагийг хамгийн их үнэлдэг.' },
-    { e: '🎁', t: 'Бэлэг', d: 'Бодож сонгосон жижиг ч гэсэн бэлгийг хамгийн их үнэлдэг.' },
-    { e: '🤝', t: 'Тусалж дэмжих', d: 'Хийх ажлаас нь хуваалцаж, туслахад хамгийн их баярладаг.' },
-    { e: '🤗', t: 'Тэврэх, хөтлөлцөх', d: 'Тэврэх, хөтлөлцөх, ойр байхыг хамгийн их үнэлдэг.' }
+    { e: '💬', t: 'Хайрын үг', d: 'Магтаал, урам өгсөн үг, «хайртай» гэж хэлэхийг хамгийн их үнэлдэг.',
+      tips: ['Өдөр бүр нэг зүйлд нь талархаж байгаагаа хэл', 'Хийсэн зүйлийг нь бусдын өмнө сайшаа', 'Өдрийн дундуур «санаж байна» гэж гэнэт бичээрэй'],
+      hurt: 'Шүүмжлэл, хайхрамжгүй хэлсэн үг, удаан чимээгүй байх нь хамгийн их гомдоодог.' },
+    { e: '⏳', t: 'Хамт өнгөрөөх цаг', d: 'Утсаа тавиад зөвхөн хоёулаа байх цагийг хамгийн их үнэлдэг.',
+      tips: ['Ярилцахдаа утсаа хол тавь', 'Долоо хоногт нэг орой зөвхөн хоёулаа байх цаг товло', 'Өдөр нь хэрхэн өнгөрснийг асуугаад анхааралтай сонс'],
+      hurt: 'Хамт байхдаа утсаа ухах, товлосон уулзалтаа хойшлуулах нь хамгийн их гомдоодог.' },
+    { e: '🎁', t: 'Бэлэг', d: 'Бодож сонгосон жижиг ч гэсэн бэлгийг хамгийн их үнэлдэг.',
+      tips: ['Дуртай жижиг зүйлийг нь санаж аваад очоорой', 'Аяллаас дурсгалын зүйл авчир', 'Төрсөн өдөр, ойгоо урьдчилан бодож бэлд'],
+      hurt: 'Онцгой өдрийг мартах, бэлгийг нь үл тоомсорлох нь хамгийн их гомдоодог.' },
+    { e: '🤝', t: 'Тусалж дэмжих', d: 'Хийх ажлаас нь хуваалцаж, туслахад хамгийн их баярладаг.',
+      tips: ['Гуйлгалгүйгээр нэг ажлыг нь хийчих', 'Ядарсан өдөр нь хоол хийж өг', '«Чамд юугаар туслах вэ?» гэж асуу'],
+      hurt: 'Амласнаа хийхгүй байх, ажлыг нь нэмэх нь хамгийн их гомдоодог.' },
+    { e: '🤗', t: 'Тэврэх, хөтлөлцөх', d: 'Тэврэх, хөтлөлцөх, ойр байхыг хамгийн их үнэлдэг.',
+      tips: ['Уулзахдаа, салахдаа заавал тэвэр', 'Хамт алхахдаа гарыг нь хөтөл', 'Хүнд өдөр нь үгээр биш тэврэлтээр дэмж'],
+      hurt: 'Хүйтэн хөндий байх, ойртохоос татгалзах нь хамгийн их гомдоодог.' }
   ];
   const LS = [
     ['«Чамаар бахархаж байна» гэж хэлэх', 'Гоё харагдаж байна гэж магтах', 'Өдрийн дундуур «санаж байна» гэж бичих',
@@ -3289,18 +3309,62 @@ details.pq textarea{min-height:90px}
   const LQ = (() => { const used = [0, 0, 0, 0, 0]; return LP.map(([a, b]) => [[a, LS[a][used[a]++]], [b, LS[b][used[b]++]]]); })();
   function llScore(ans) { const c = [0, 0, 0, 0, 0]; (ans || []).forEach((v, i) => { if (LQ[i]) c[LQ[i][v ? 1 : 0][0]]++; }); return c; }
   let lt = null; // бөглөж байгаа: [сонголтууд]
-  function llBars(c, cls) {
+  // Хувь = 15 сонголтын хэдэн хувийг тэр хэлд өгсөн (5 хэлийн нийлбэр 100). Багана = тэр хэл гарсан 6 удаагийн хэдийг сонгосон.
+  const llPct = (c, i) => Math.round(c[i] / LQ.length * 100);
+  const llRank = c => c.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[1]);
+  const llName = i => LL[i].e + ' ' + LL[i].t;
+  // c2 өгвөл хоёулангийн харьцуулалт: хэл бүрт хоёр багана (чи, хайрт чинь).
+  function llBars(c, c2) {
     const w = el('div', 'lbars');
-    c.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]).forEach(([v, i]) => {
-      const b = el('div', 'lbar' + (cls ? ' ' + cls : ''));
-      const t = el('div', 'lt'); t.appendChild(el('span', null, LL[i].e + ' ' + LL[i].t)); t.appendChild(el('span', null, v + '/6'));
+    llRank(c2 ? c.map((v, i) => v + c2[i]) : c).forEach(i => {
+      const b = el('div', 'lbar');
+      const t = el('div', 'lt'); t.appendChild(el('span', null, llName(i)));
+      t.appendChild(el('span', 'lpct', c2 ? llPct(c, i) + '% · ' + llPct(c2, i) + '%' : llPct(c, i) + '%'));
       b.appendChild(t);
-      const bar = el('div', 'pbar'); const f = el('i'); f.style.width = Math.round(v / 6 * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
+      [[c[i], ''], ...(c2 ? [[c2[i], ' p2']] : [])].forEach(([v, cls]) => {
+        const bar = el('div', 'pbar' + cls); const f = el('i'); f.style.width = Math.round(v / 6 * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
+      });
       w.appendChild(b);
     });
     return w;
   }
-  const llTop = c => c.indexOf(Math.max.apply(null, c));
+  // Хуваалцах зураг (сторигийн 1080×1920): зөвхөн өөрийн дүн, нэргүй. Сервер рүү юу ч явахгүй.
+  async function shareLoveCard(c, b) {
+    if (b) b.disabled = true;
+    try {
+      const rk = llRank(c), top = rk[0];
+      const W = 1080, H = 1920, cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#8a5cff'); bg.addColorStop(1, '#5527d6');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      try { await document.fonts.load('800 92px Golos', 'Өөдөр'); await document.fonts.load('600 42px Golos', 'Өөдөр'); } catch (e) {}
+      const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
+      const icon = new Image(); icon.src = 'icon.svg';
+      try { await icon.decode(); g.drawImage(icon, W / 2 - 100, 170, 200, 200); } catch (e) {}
+      g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.font = F(800, 56); g.fillText('Twofess', W / 2, 450);
+      g.globalAlpha = .9; g.font = F(600, 56); g.fillText('Миний хайрын хэл', W / 2, 620); g.globalAlpha = 1;
+      g.font = '200px system-ui, sans-serif'; g.fillText(LL[top].e, W / 2, 860);
+      g.font = F(900, 92);
+      wrapLines(g, LL[top].t, W - 160, 2).forEach((ln, k) => g.fillText(ln, W / 2, 1010 + k * 100));
+      let y = 1200;
+      rk.forEach(i => {
+        g.textAlign = 'left'; g.font = F(600, 42); g.fillText(llName(i), 140, y);
+        g.textAlign = 'right'; g.fillText(llPct(c, i) + '%', W - 140, y);
+        g.globalAlpha = .25; g.fillRect(140, y + 22, W - 280, 16);
+        g.globalAlpha = 1; g.fillRect(140, y + 22, Math.max(8, (W - 280) * c[i] / 6), 16);
+        y += 96;
+      });
+      g.textAlign = 'center'; g.globalAlpha = .9; g.font = F(600, 48); g.fillText('Чиний хайрын хэл юу вэ?', W / 2, 1760);
+      g.globalAlpha = 1; g.font = F(700, 52); g.fillText('twofess.kittera.com', W / 2, 1840);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('blob');
+      await shareBlob(blob);
+    } catch (e) { toast('Зураг үүсгэж чадсангүй'); }
+    if (b) b.disabled = false;
+  }
   function renderTest() {
     const box = $('ltest');
     if (!more) return loadingP(box);
@@ -3331,19 +3395,36 @@ details.pq textarea{min-height:90px}
       box.appendChild(btn('btn wide', 'Эхлэх', () => { lt = []; renderTest(); }));
       return;
     }
-    const cm = llScore(t.mine), top = llTop(cm);
-    box.appendChild(el('p', null, 'Чиний хайрын хэл: ' + LL[top].e + ' ' + LL[top].t));
-    box.appendChild(el('p', 'small', LL[top].d));
-    box.appendChild(llBars(cm));
+    // Дүн: гол хэл (тэнцвэл хоёр), хоёр дахь хэл, хувь. Хайрт бөглөсөн бол түүнийг баярлуулах арга, гомдоодог зүйл, харьцуулалт.
+    const cm = llScore(t.mine), rk = llRank(cm), top = rk[0], tie = cm[rk[1]] === cm[top];
+    box.appendChild(el('p', 'step', 'Чиний хайрын хэл'));
+    box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
+    box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
+    if (!tie) box.appendChild(el('p', 'small', 'Хоёр дахь нь: ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
     if (t.theirs) {
-      const ct = llScore(t.theirs), tt = llTop(ct);
-      box.appendChild(el('p', 'mt', pn + ': ' + LL[tt].e + ' ' + LL[tt].t));
-      box.appendChild(el('p', 'small', LL[tt].d + ' Хайртаа баярлуулахдаа үүнийг санаарай.'));
-      box.appendChild(llBars(ct, 'p2'));
+      const ct = llScore(t.theirs), rt = llRank(ct), tt = rt[0], ttie = ct[rt[1]] === ct[tt];
+      box.appendChild(el('p', 'step', '💗 ' + pn + ' юунд хамгийн их баярладаг вэ'));
+      box.appendChild(el('p', 'lhead', llName(tt) + (ttie ? ' ба ' + llName(rt[1]) : '')));
+      box.appendChild(el('p', 'small', 'Хайртаа баярлуулах 3 арга:'));
+      const ul = el('ul', 'ltip');
+      LL[tt].tips.forEach(x => ul.appendChild(el('li', null, x)));
+      box.appendChild(ul);
+      box.appendChild(el('p', 'small', LL[tt].hurt));
+      box.appendChild(el('p', 'lnote', top === tt
+        ? '✨ Та хоёрын хайрын хэл ижил. Хоёулаа ижил зүйлд баярладаг тул бие биеэ ойлгоход амар.'
+        : 'Та хоёрын хайрын хэл өөр. Хүн өөрт таалагддаг зүйлээрээ хайраа илэрхийлэх нь элбэг. Харин ' + pn + ' «' + LL[tt].t + '» хэлийг хамгийн их мэдэрдэг.'));
+      const lg = el('p', 'llegend');
+      [['', st.me || 'Чи'], ['p2', pn]].forEach(([cls, who]) => { const sp = el('span'); sp.appendChild(el('i', cls || null)); sp.appendChild(document.createTextNode(who)); lg.appendChild(sp); });
+      box.appendChild(lg);
+      box.appendChild(llBars(cm, ct));
     } else {
-      box.appendChild(el('p', 'small mt', pn + ' хараахан бөглөөгүй. Бөглөмөгц дүн нь энд гарна.'));
+      box.appendChild(llBars(cm));
+      box.appendChild(el('p', 'small mt', pn + ' хараахан бөглөөгүй. Бөглөмөгц хайртаа юугаар баярлуулахаа хоёулаа харна.'));
     }
-    box.appendChild(btn('linkbtn mt', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
+    const lr = el('div', 'row mt');
+    lr.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', e => shareLoveCard(cm, e.currentTarget)));
+    lr.appendChild(btn('linkbtn', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
+    box.appendChild(lr);
   }
 
   // ── Болзооны санаа: нэг нэгээр үзэж «Хиймээр байна» дарна. Хайрт чинь ч сонговол тохирно (тохиртол хайртынх нууц) ──

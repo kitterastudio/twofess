@@ -284,6 +284,13 @@ try {
     await A.until(A.visible('#dates button'), 'болзооны санаа нээгдсэн');
     await A.click('.us-tool:has(#ltest) > summary');
     await A.until(A.visible('#ltest button'), 'хайрын хэлний тест нээгдсэн');
+    await A.click('#ltest .btn.wide');
+    for (let i = 1; i <= 15; i++) {
+      await A.until(`(document.querySelector('#ltest .qnum') || {}).textContent === '${i} / 15'`, 'хайрын хэлний асуулт ' + i);
+      await A.click('#ltest .opt');
+    }
+    await A.until(A.visible('#ltest .lhead'), 'хайрын хэлний дүн гарсан');
+    if (!/%/.test(await A.ev("document.querySelector('#ltest .lbars').textContent"))) throw new Error('хайрын хэлний хувь алга');
     await A.click('.us-tool:has(#badges) > summary');
     await A.until(A.visible('#badges .bdg'), 'шагнал нээгдсэн');
     await A.click('#anniv .us-setup button');
