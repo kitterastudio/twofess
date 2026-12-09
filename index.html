@@ -563,7 +563,7 @@ details.pq textarea{min-height:90px}
       </div>
       <div class="us-tools">
         <details class="us-tool"><summary>Дурсамж</summary><div class="us-panel" id="memories"></div></details>
-        <details class="us-tool"><summary>Болзооны санаа</summary><div class="us-panel" id="dates"></div></details>
+        <details class="us-tool"><summary><span>Болзооны санаа<span class="tbadge" id="tb-us-date" hidden></span></span></summary><div class="us-panel" id="dates"></div></details>
         <details class="us-tool"><summary><span>Хайрын хэлний тест<span class="tbadge" id="tb-us-test" hidden></span></span></summary><div class="us-panel" id="ltest"></div></details>
         <details class="us-tool"><summary>Шагнал</summary><div class="us-panel" id="badges"></div></details>
       </div>
@@ -3346,14 +3346,18 @@ details.pq textarea{min-height:90px}
   const diOf = id => DI.find(d => d[0] === id);
   function renderDates() {
     const box = $('dates');
-    if (!more) return loadingP(box);
+    if (!more) { $('tb-us-date').hidden = true; return loadingP(box); }
     const D = more.dates, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
     box.appendChild(el('p', 'small', 'Хийж үзмээр санагдсан болзоогоо сонго. ' + pn + ' бас сонговол «Хоёулангийн сонголт» хэсэгт гарна.'));
     const matches = (D.match || []).map(diOf).filter(Boolean);
     // Хайртынх аль санаа гэдэг нь нууц, гэхдээ хэд сонгосныг харуулна (сервер зөвхөн тоо өгнө: theirs).
     const wait = Math.max(0, (D.theirs || 0) - (D.match || []).length);
-    if (more.partner && wait) box.appendChild(el('p', 'dwait', '💗 ' + pn + ' ' + wait + ' болзоо сонгоод хүлээж байна. Чи ч ижлийг нь сонговол «Хоёулангийн сонголт» хэсэгт гарна.'));
+    if (more.partner && wait) box.appendChild(el('p', 'dwait', '💗 ' + pn + ' ' + wait + ' болзоо сонгоод чамайг хүлээж байна.'));
+    // Хаалттай хэсгийн гарчиг дээр тоо: үзээгүй санаа үлдсэн үед л (бүгдийг үзсэн бол тоо гацаж үлдэхгүй).
+    const unseen = DI.some(d => !(D.mine || []).includes(d[0]) && !dSkip.includes(d[0]));
+    const db = $('tb-us-date');
+    db.hidden = !(more.partner && wait && unseen); db.textContent = wait > 9 ? '9+' : String(wait);
     if (matches.length) {
       box.appendChild(el('p', 'step', '💞 Хоёулангийн сонголт'));
       const ml = el('div', 'mlist');
