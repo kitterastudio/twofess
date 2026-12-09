@@ -3133,21 +3133,23 @@ details.pq textarea{min-height:90px}
     if (i.kind === 'play') return g === 'quiz' ? '🎯' : g === 'test' ? '💗' : g === 'dates' ? '🍷' : '🃏';
     return NOTE_IC[i.kind] || '🔔';
   }
-  const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  // Хонхны цаг ҮРГЭЛЖ Монголын цагаар (UTC+8, зуны цаг байхгүй), утасны цагийн бүсээс хамаарахгүй (2026-12-09, CEO «Монголын цагаар биш»).
+  const ubD = ms => new Date(ms + 8 * 3600e3);
+  const dayKey = ms => ubD(ms).toISOString().slice(0, 10);
   function noteTime(iso) {
-    const t = new Date(iso), now = new Date(), min = (now - t) / 60000;
+    const t = Date.parse(iso), now = Date.now(), min = (now - t) / 60000;
     if (!(min >= 0)) return '';
     if (min < 1) return 'Дөнгөж сая';
     if (min < 60) return Math.floor(min) + ' минутын өмнө';
-    const hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    const u = ubD(t), hm = String(u.getUTCHours()).padStart(2, '0') + ':' + String(u.getUTCMinutes()).padStart(2, '0');
     if (dayKey(t) === dayKey(now)) return Math.floor(min / 60) + ' цагийн өмнө';
-    if (dayKey(t) === dayKey(new Date(now - 864e5))) return 'Өчигдөр ' + hm;
-    return (t.getMonth() + 1) + '-р сарын ' + t.getDate() + ', ' + hm;
+    if (dayKey(t) === dayKey(now - 864e5)) return 'Өчигдөр ' + hm;
+    return (u.getUTCMonth() + 1) + '-р сарын ' + u.getUTCDate() + ', ' + hm;
   }
   function noteDay(iso) {
-    const t = new Date(iso), now = new Date();
+    const t = Date.parse(iso), now = Date.now();
     if (dayKey(t) === dayKey(now)) return 'Өнөөдөр';
-    if (dayKey(t) === dayKey(new Date(now - 864e5))) return 'Өчигдөр';
+    if (dayKey(t) === dayKey(now - 864e5)) return 'Өчигдөр';
     return 'Өмнө нь';
   }
   async function openBell() {
