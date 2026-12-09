@@ -3622,7 +3622,9 @@ details.pq textarea{min-height:90px}
       const cp = llScore(t.prev), pt = llRank(cp)[0];
       const ch = [0, 1, 2, 3, 4].map(i => [i, llPct(cm, i) - llPct(cp, i)]).filter(x => Math.abs(x[1]) >= 10)
         .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3);
-      box.appendChild(el('p', 'small', 'Өмнөх удаа (' + llDate(t.prev_at) + '): ' + (pt === top ? 'хамгийн хүчтэй хэл чинь өөрчлөгдөөгүй.' : llName(pt) + ' байсан, одоо ' + llName(top) + '.')
+      const nowTop = tie ? [top, rk[1]] : [top];
+      box.appendChild(el('p', 'small', 'Өмнөх удаа (' + llDate(t.prev_at) + '): ' + (nowTop.includes(pt) ? 'хамгийн хүчтэй хэл чинь өөрчлөгдөөгүй.'
+        : llName(pt) + ' байсан, одоо ' + nowTop.map(llName).join(' ба ') + '.')
         + (ch.length ? ' Өөрчлөгдсөн: ' + ch.map(([i, d]) => LL[i].t + ' ' + (d > 0 ? '+' : '') + d + '%').join(', ') + '.' : '')));
     }
     if (t.theirs) {
