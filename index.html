@@ -24,23 +24,25 @@
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#6c3adc;--acc2:#5527b8;--soft:#f1eaff;--r:12px;
+:root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#6c3adc;--acc2:#5527b8;--soft:#f1eaff;--r:18px;
+  --lift:0 12px 32px rgba(31,26,23,.08);--tab-lift:0 1px 4px rgba(31,26,23,.10);
   --field:#fff;--on-ink:#fff;--lockb:#cdb9f5;--okc:#1f8a4c;--okbg:#e3f4ea;
   --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad}
 /* Харанхуй горим (2026-12-08, Paired-д бий): утасны тохиргоог дагана. Өнгө бүр хувьсагчаар. */
 @media (prefers-color-scheme: dark){
   :root{--bg:#171311;--card:#221c19;--ink:#f3ece6;--mut:#ab9f97;--line:#3b312c;--acc:#7043d8;--acc2:#cbb6ff;--soft:#302449;
+    --lift:0 12px 32px rgba(0,0,0,.22);--tab-lift:0 1px 4px rgba(0,0,0,.30);
     --field:#1b1614;--on-ink:#171311;--lockb:#60478b;--okc:#62d394;--okbg:#1d3a2a;
     --focus:#b399ff;--danger-text:#ffaaa2;--danger-line:#834741}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
-main{max-width:480px;margin:0 auto;padding:20px 18px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
 .mark{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
-.mark img{display:block;width:28px;height:28px;flex:none}
+.mark img{display:block;width:32px;height:32px;flex:none}
 .pair{font-size:14px;color:var(--mut);text-align:right;overflow-wrap:anywhere}
 h1{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:28px 0 10px}
 h2{font-size:20px;line-height:1.3;font-weight:700;margin:0 0 6px}
@@ -56,7 +58,7 @@ input,textarea{width:100%;font:inherit;color:inherit;background:var(--field);bor
 input:focus,textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--soft)}
 :where(button,a,summary,select):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.wide{width:100%;margin-top:12px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -80,10 +82,24 @@ details.past summary::-webkit-details-marker{display:none}
 details.past summary span{color:var(--mut);font-weight:400;flex:none}
 details.past .body{margin:10px 0 0}
 details.more{margin:12px 0 0}
-#v-welcome h1{margin-bottom:14px}
-.welcome-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:10px 0;list-style:none;border-block:1px solid var(--line);font-size:13px;font-weight:650;line-height:1.3;color:var(--mut);text-align:center}
-.welcome-steps li{display:grid;place-items:center;min-width:0;padding:0 6px}
-.welcome-steps li+li{border-inline-start:1px solid var(--line)}
+.welcome-intro{margin:26px 0 20px}
+.welcome-intro h1{margin:0 0 16px;font-size:clamp(30px,8.6vw,40px);font-weight:750;line-height:1.08;letter-spacing:-.035em}
+.welcome-intro h1 span{display:block;color:var(--acc2)}
+.welcome-steps{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:0;padding:0;list-style:none;font-size:12px;font-weight:600;line-height:1.4;color:var(--mut)}
+.welcome-steps li{display:flex;align-items:center;gap:9px}
+.welcome-steps li+li::before{content:"";width:5px;height:5px;border:solid var(--acc2);border-width:1px 1px 0 0;transform:rotate(45deg);flex:none}
+.welcome-entry{min-width:0}
+.welcome-entry .card{margin-top:0}
+@media (min-width:820px){
+  body:has(#v-welcome:not([hidden])){min-height:100vh;background:radial-gradient(ellipse at 20% 20%,var(--soft),transparent 64%) no-repeat,var(--bg)}
+  main:has(> #v-welcome:not([hidden])){max-width:1080px;padding-inline:32px;padding-top:26px}
+  main:has(> #v-welcome:not([hidden])) .top{padding-bottom:18px;border-bottom:1px solid var(--line)}
+  #v-welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:center;padding-block:clamp(36px,7vh,80px) 8px}
+  .welcome-intro{margin:0 0 34px}
+  .welcome-intro h1{font-size:clamp(42px,5.4vw,64px);margin-bottom:28px}
+  .welcome-steps{font-size:14px;gap:8px 12px}
+  .welcome-steps li{gap:12px}
+}
 .alt{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}
 .alt details[open]{flex-basis:100%}
 .alt summary{list-style:none;text-decoration:underline;text-underline-offset:3px}
@@ -145,6 +161,12 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .demo .ans.lock{margin-top:12px}
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
 .qhead .qnum{margin:0}
+.question-card{--question-pad:18px;padding:var(--question-pad);box-shadow:var(--lift)}
+.question-intro{margin:calc(-1 * var(--question-pad)) calc(-1 * var(--question-pad)) 16px;padding:var(--question-pad);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;background:var(--soft)}
+.question-intro .qnum{font-size:13px;text-transform:none;letter-spacing:.015em}
+.question-intro .q{margin:0;font-size:clamp(22px,5.6vw,26px);font-weight:700;line-height:1.22;letter-spacing:-.02em;overflow-wrap:anywhere}
+.question-card textarea{display:block;min-height:108px;background:var(--bg)}
+@media (min-width:820px){#v-welcome .question-card{--question-pad:24px}}
 .skpill{flex:none;font-size:14px;font-weight:800;color:var(--acc2);background:var(--soft);border-radius:20px;padding:3px 10px;white-space:pre}
 #answers{margin:4px 0 14px}
 #answers:has(.ans:not(.lock)){margin-bottom:0}
@@ -159,12 +181,12 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .skpill.meet{color:var(--ink);background:var(--bg)}
 .remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
 .remind[hidden]{display:none}
-#try .q{margin:0 0 14px}
-#b-try:disabled{background:var(--soft);color:var(--acc2);opacity:1}
+:is(#b-try,#b-ans):disabled{background:var(--soft);color:var(--acc2);opacity:1}
 #try .try-from{margin:0 0 14px}
 #try-done .ans{border-top:0;margin:0;padding:0}
 #try-done .remind{margin-top:14px}
-#try-have{margin-top:14px}
+#try-have{justify-content:center;margin-top:12px;border-top:1px solid var(--line)}
+#try-have .linkbtn{min-height:44px;text-decoration:none;font-weight:650}
 #mood h2,#about h2,#meet h2{margin:0 0 4px}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
 .mgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
@@ -243,10 +265,11 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .warn{color:var(--danger-text)}
 .hint p{margin:0 0 12px}
 /* ── табууд, тоглох, хамтдаа (2026-12-08) ── */
-.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);padding:8px 0;margin:8px 0 0}
-.tab{position:relative;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 6px}
-.tab.on{background:var(--soft);border-color:var(--focus);color:var(--acc2)}
+.tabs{position:sticky;top:env(safe-area-inset-top);z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--soft);padding:4px;margin:12px 0 0;border-radius:15px}
+.tab{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border:0;border-radius:11px;background:transparent;font:inherit;font-weight:650;font-size:13px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 3px}
+.tab.on{background:var(--card);box-shadow:var(--tab-lift);color:var(--acc2)}
 .tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
+.tab .tbadge{flex:none;min-width:17px;height:17px;padding:0 3px;margin:0;font-size:10px}
 .us-tools{display:grid;gap:8px;margin-top:16px}
 .us-tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .us-tool>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 16px;list-style:none;font-weight:700;cursor:pointer}
@@ -345,74 +368,80 @@ details.pq textarea{min-height:90px}
   <section id="v-loading"><p class="small" style="margin-top:40px">Ачаалж байна…</p></section>
 
   <section id="v-welcome" hidden>
-    <h1>Хайртайгаа өдөр бүр нэг асуулт</h1>
-    <ol class="welcome-steps" role="list" aria-label="Хэрхэн эхлэх вэ">
-      <li>Хариултаа бич</li>
-      <li>Хайртаа урь</li>
-      <li>Хариултаа хамт хар</li>
-    </ol>
-    <div id="welcome-slot">
-      <div class="card" id="try" hidden>
-        <p class="qnum" id="try-k">Эхний асуулт</p>
-        <p class="q" id="try-q"></p>
-        <p class="remind try-from" id="try-from" hidden></p>
-        <form id="f-try">
-          <p class="small">Бүртгүүлсний дараа хариулт чинь хадгалагдана. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.</p>
-          <textarea id="in-try" maxlength="500" placeholder="Хариултаа бич" aria-label="Хариулт"></textarea>
-          <button class="btn wide" type="submit" id="b-try" disabled>Хариулах</button>
-        </form>
-        <div id="try-done" hidden>
-          <div class="ans"><p class="who">Чиний хариулт</p><p class="txt" id="try-mine"></p></div>
-          <div class="links"><button class="linkbtn" type="button" id="b-try-edit">Засах</button></div>
-          <p class="remind" id="try-next"></p>
-        </div>
-        <div class="links" id="try-have"><button class="linkbtn" type="button" id="b-have">Бүртгэлтэй юу? Нэвтрэх</button></div>
-      </div>
-      <div class="card" id="auth" hidden>
-        <div id="a-social" hidden>
-          <div id="g-btn" hidden></div>
-          <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google-ээр орох</button>
-          <div class="or">эсвэл</div>
-        </div>
-        <form id="a-email">
-          <input id="in-aemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Имэйл" aria-label="Имэйл">
-          <button class="btn wide" type="submit">Үргэлжлүүлэх</button>
-        </form>
-        <form id="a-code" hidden>
-          <p class="small" id="a-code-text"></p>
-          <input id="in-acode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="6 оронтой код">
-          <button class="btn wide" type="submit">Үргэлжлүүлэх</button>
-          <div class="links"><button class="linkbtn" type="button" id="b-aresend">Код дахин илгээх</button><button class="linkbtn" type="button" id="b-aback">Өөр имэйл</button></div>
-        </form>
-        <form id="a-name" hidden>
-          <p class="small" id="a-name-text"></p>
-          <input id="in-aname" maxlength="24" autocomplete="given-name" placeholder="Чиний нэр" aria-label="Чиний нэр">
-          <button class="btn wide" type="submit" id="b-aname">Эхлэх</button>
-        </form>
-        <p class="err" id="err-auth" hidden></p>
-      </div>
+    <div class="welcome-intro">
+      <h1>Хайртайгаа <span>өдөр бүр нэг асуулт</span></h1>
+      <ol class="welcome-steps" role="list" aria-label="Хэрхэн эхлэх вэ">
+        <li>Хариултаа бич</li>
+        <li>Хайртаа урь</li>
+        <li>Хамтдаа унш</li>
+      </ol>
     </div>
-    <form id="f-create" class="card" hidden>
-      <input id="in-name" maxlength="24" autocomplete="given-name" placeholder="Чиний нэр" aria-label="Чиний нэр">
-      <button class="btn wide" type="submit">Эхлэх</button>
-      <p class="err" id="err-create" hidden></p>
-    </form>
-    <div class="alt">
-    <details class="more" id="jcode">
-      <summary>Урилгын код</summary>
-      <form class="row mt" id="f-jcode">
-        <input id="in-jcode" placeholder="Холбоос эсвэл код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Урилгын холбоос эсвэл код">
-        <button class="btn" type="submit">Нээх</button>
+    <div class="welcome-entry">
+      <div id="welcome-slot">
+        <div class="card question-card" id="try" hidden>
+          <div class="question-intro">
+            <p class="qnum" id="try-k">Эхний асуулт</p>
+            <p class="q" id="try-q"></p>
+          </div>
+          <p class="remind try-from" id="try-from" hidden></p>
+          <form id="f-try">
+            <p class="small">Бүртгүүлээд хариултаа хадгална. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.</p>
+            <textarea id="in-try" maxlength="500" placeholder="Хариултаа бич" aria-label="Хариулт"></textarea>
+            <button class="btn wide" type="submit" id="b-try" disabled>Хариулах</button>
+          </form>
+          <div id="try-done" hidden>
+            <div class="ans"><p class="who">Чиний хариулт</p><p class="txt" id="try-mine"></p></div>
+            <div class="links"><button class="linkbtn" type="button" id="b-try-edit">Засах</button></div>
+            <p class="remind" id="try-next"></p>
+          </div>
+          <div class="links" id="try-have"><button class="linkbtn" type="button" id="b-have">Бүртгэлтэй юу? Нэвтрэх</button></div>
+        </div>
+        <div class="card" id="auth" hidden>
+          <div id="a-social" hidden>
+            <div id="g-btn" hidden></div>
+            <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google-ээр орох</button>
+            <div class="or">эсвэл</div>
+          </div>
+          <form id="a-email">
+            <input id="in-aemail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Имэйл" aria-label="Имэйл">
+            <button class="btn wide" type="submit">Үргэлжлүүлэх</button>
+          </form>
+          <form id="a-code" hidden>
+            <p class="small" id="a-code-text"></p>
+            <input id="in-acode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="6 оронтой код">
+            <button class="btn wide" type="submit">Үргэлжлүүлэх</button>
+            <div class="links"><button class="linkbtn" type="button" id="b-aresend">Код дахин илгээх</button><button class="linkbtn" type="button" id="b-aback">Өөр имэйл</button></div>
+          </form>
+          <form id="a-name" hidden>
+            <p class="small" id="a-name-text"></p>
+            <input id="in-aname" maxlength="24" autocomplete="given-name" placeholder="Чиний нэр" aria-label="Чиний нэр">
+            <button class="btn wide" type="submit" id="b-aname">Эхлэх</button>
+          </form>
+          <p class="err" id="err-auth" hidden></p>
+        </div>
+      </div>
+      <form id="f-create" class="card" hidden>
+        <input id="in-name" maxlength="24" autocomplete="given-name" placeholder="Чиний нэр" aria-label="Чиний нэр">
+        <button class="btn wide" type="submit">Эхлэх</button>
+        <p class="err" id="err-create" hidden></p>
       </form>
-      <p class="err" id="err-jcode" hidden></p>
-    </details>
-    <details class="more" id="restore" hidden>
-      <summary>Өөрийн холбоосоор орох</summary>
-      <p id="restore-text">Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.</p>
-      <button class="btn ghost wide mt" type="button" id="b-paste">Хуулсан холбоосоо буулгах</button>
-      <input class="mt" id="in-restore" placeholder="Эсвэл холбоосоо энд буулга" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Өөрийн холбоос">
-      <p class="err" id="err-restore" hidden></p>
-    </details>
+      <div class="alt">
+        <details class="more" id="jcode">
+          <summary>Урилгын код</summary>
+          <form class="row mt" id="f-jcode">
+            <input id="in-jcode" placeholder="Холбоос эсвэл код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Урилгын холбоос эсвэл код">
+            <button class="btn" type="submit">Нээх</button>
+          </form>
+          <p class="err" id="err-jcode" hidden></p>
+        </details>
+        <details class="more" id="restore" hidden>
+          <summary>Өөрийн холбоосоор орох</summary>
+          <p id="restore-text">Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.</p>
+          <button class="btn ghost wide mt" type="button" id="b-paste">Хуулсан холбоосоо буулгах</button>
+          <input class="mt" id="in-restore" placeholder="Эсвэл холбоосоо энд буулга" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Өөрийн холбоос">
+          <p class="err" id="err-restore" hidden></p>
+        </details>
+      </div>
     </div>
   </section>
 
@@ -497,16 +526,18 @@ details.pq textarea{min-height:90px}
       <p class="remind" id="inv-remind" hidden></p>
     </div>
 
-    <nav class="tabs" id="tabs" hidden>
+    <nav class="tabs" id="tabs" aria-label="Үндсэн цэс" hidden>
       <button type="button" class="tab" data-tab="today">Өнөөдөр</button>
       <button type="button" class="tab" data-tab="play">Тоглох<span class="tbadge" id="tb-play" hidden></span></button>
       <button type="button" class="tab" data-tab="us">Хамтдаа<span class="tbadge" id="tb-us" hidden></span></button>
     </nav>
 
     <div id="t-today">
-    <div class="card" id="today">
-      <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><span class="skpill" id="sk-pill" hidden></span></span></div>
-      <p class="q" id="qtext"></p>
+    <div class="card question-card" id="today">
+      <div class="question-intro">
+        <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><span class="skpill" id="sk-pill" hidden></span></span></div>
+        <p class="q" id="qtext"></p>
+      </div>
       <div id="answers" hidden></div>
       <form id="f-answer">
         <label class="f" for="in-ans" hidden>Хариулт</label>
@@ -2441,7 +2472,11 @@ details.pq textarea{min-height:90px}
 
   function renderTabs() {
     $('tabs').hidden = false;
-    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    document.querySelectorAll('.tab').forEach(b => {
+      const current = b.dataset.tab === tab;
+      b.classList.toggle('on', current);
+      b.setAttribute('aria-current', current ? 'true' : 'false');
+    });
     $('t-today').hidden = tab !== 'today';
     $('t-play').hidden = tab !== 'play';
     $('t-us').hidden = tab !== 'us';
