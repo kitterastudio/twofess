@@ -10,7 +10,7 @@
 --      tf_end, tf_restart, tf_rename, tf_logout, tf_delete_account,
 --      tf_react, tf_comment, tf_more, tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
 --      tf_social_start, tf_social_finish, tf_answer_edit, tf_skip, tf_notify_set, tf_repair, tf_depth, tf_media_put,
---      tf_media_get, tf_memories, tf_memory_add, tf_memory_del, tf_invited, tf_profile, tf_mood, tf_meet, tf_visit. Бүрэн жагсаалт = файлын
+--      tf_media_get, tf_memories, tf_memory_add, tf_memory_del, tf_invited, tf_profile, tf_mood, tf_meet, tf_visit, tf_love, tf_test_fit, tf_test_guess. Бүрэн жагсаалт = файлын
 --      төгсгөлийн grant мөр (тэнд нэмээгүй функц anon-д нээгдэхгүй).
 
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
@@ -351,6 +351,10 @@ create table if not exists tf_test_a (
 );
 alter table tf_test_a add column if not exists prev jsonb;
 alter table tf_test_a add column if not exists prev_at timestamptz;
+-- 2026-12-09: «Энэ дүн чамд таарч байна уу?» (fit: 1 тийм, 2 хэсэгчлэн, 3 үгүй; дахин бөглөхөд цэвэрлэгдэнэ),
+--   хайртынхаа хамгийн хүчтэй хэлийг таасан нь (guess: хэлний дугаар 0-4). Тест зөв ажиллаж буйг удирдлага эдгээрээр хэмжинэ.
+alter table tf_test_a add column if not exists fit smallint;
+alter table tf_test_a add column if not exists guess smallint;
 
 create table if not exists tf_dates (
   member_id   bigint not null references tf_members(id),
@@ -1915,12 +1919,74 @@ begin
   end if;
   v_first := not exists (select 1 from tf_test_a where member_id = m.id and test = 'love');
   insert into tf_test_a (member_id, couple_id, test, ans) values (m.id, m.couple_id, 'love', v_ans)
-    on conflict (member_id, test) do update set prev = tf_test_a.ans, prev_at = tf_test_a.created_at, ans = excluded.ans, created_at = now();
+    on conflict (member_id, test) do update set prev = tf_test_a.ans, prev_at = tf_test_a.created_at, ans = excluded.ans, created_at = now(), fit = null;
   v_partner := tf_partner(m.id);
   if v_first and v_partner is not null then
     perform tf_note(v_partner, m.name || ' хайрын хэлний тест бөглөлөө. ' ||
       case when exists (select 1 from tf_test_a where member_id = v_partner and test = 'love')
            then 'Та хоёрын тестийн дүн гарлаа.' else 'Хүсвэл чи ч тестээ бөглөж болно.' end, 'play', 'test');
+  end if;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_love  {token}  →  {ok, mine, fit, guess, theirs, their_guess} | why: auth ──
+-- Хайрын хэлний нэмэлт (2026-12-09): дүн таарсан эсэх, хайртын хэлийг таах, Өнөөдөр табын санаа (апп хайртын хариултаас бодно).
+-- ⛔ theirs, their_guess ЗӨВХӨН өөрөө бөглөсний дараа (tf_more-ийн дүрэмтэй ижил). tf_more, tf_state-д хүрэхгүйн тулд тусдаа функц.
+create or replace function public.tf_love(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; v_partner bigint; v_ans jsonb; v_fit smallint; v_guess smallint; v_tans jsonb; v_tguess smallint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select ans, fit, guess into v_ans, v_fit, v_guess from tf_test_a where member_id = m.id and test = 'love';
+  if v_ans is null then return jsonb_build_object('ok', true, 'mine', false); end if;
+  v_partner := tf_partner(m.id);
+  if v_partner is not null then
+    select ans, guess into v_tans, v_tguess from tf_test_a where member_id = v_partner and test = 'love';
+  end if;
+  return jsonb_build_object('ok', true, 'mine', true, 'fit', v_fit, 'guess', v_guess, 'theirs', v_tans, 'their_guess', v_tguess);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_test_fit  {token, fit}  fit: 1 тийм · 2 хэсэгчлэн · 3 үгүй  →  {ok} | why: auth · bad · none ──
+create or replace function public.tf_test_fit(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; v smallint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  v := case when coalesce(p->>'fit', '') ~ '^[123]$' then (p->>'fit')::smallint end;
+  if v is null then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  update tf_test_a set fit = v where member_id = m.id and test = 'love';
+  if not found then return jsonb_build_object('ok', false, 'why', 'none'); end if;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_test_guess  {token, guess}  guess: хайртын хамгийн хүчтэй хэл 0-4  →  {ok} | why: auth · ended · bad · none ──
+-- Өөрөө бөглөсний дараа л. Анх таахад хайртад нь хонхны мэдэгдэл (tf_note), солиход дахин очихгүй.
+create or replace function public.tf_test_guess(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; v smallint; v_old smallint; v_had boolean;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if exists (select 1 from tf_couples where id = m.couple_id and ended_at is not null) then
+    return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  v := case when coalesce(p->>'guess', '') ~ '^[0-4]$' then (p->>'guess')::smallint end;
+  if v is null then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select true, guess into v_had, v_old from tf_test_a where member_id = m.id and test = 'love';
+  if v_had is null then return jsonb_build_object('ok', false, 'why', 'none'); end if;
+  update tf_test_a set guess = v where member_id = m.id and test = 'love';
+  if v_old is null then
+    perform tf_note(tf_partner(m.id), m.name || ' чиний хайрын хэлийг тааж үзлээ. «Хамтдаа» хэсэгт хараарай.', 'play', 'test');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -2282,7 +2348,8 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
   public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json), public.tf_notes_read(json),
-  public.tf_history(json) from public;
+  public.tf_history(json),
+  public.tf_love(json), public.tf_test_fit(json), public.tf_test_guess(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
@@ -2293,7 +2360,8 @@ grant execute on function public.tf_create(json), public.tf_join(json), public.t
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
   public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json), public.tf_notes_read(json),
-  public.tf_history(json) to anon;
+  public.tf_history(json),
+  public.tf_love(json), public.tf_test_fit(json), public.tf_test_guess(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,

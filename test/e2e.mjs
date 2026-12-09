@@ -314,6 +314,13 @@ try {
     }
     await A.until(A.visible('#ltest .lhead'), 'хайрын хэлний дүн гарсан');
     if (!/%/.test(await A.ev("document.querySelector('#ltest .lbars').textContent"))) throw new Error('хайрын хэлний хувь алга');
+    // Дүн таарсан эсэх (нэг даралт), хайртын хэлийг таах
+    await A.until(A.visible('#ltest .lfit .ftag'), 'хайрын хэлний «таарч байна уу» асуулт');
+    await A.click('#ltest .lfit .ftag');
+    await A.until("!document.querySelector('#ltest .lfit')", 'хайрын хэлний «таарч байна уу» хадгалагдсан');
+    await A.until(A.visible('#ltest .lguess .ftag'), 'хайртын хэлийг таах');
+    await A.click('#ltest .lguess .ftag');
+    await A.until("(document.querySelector('#ltest') || {}).textContent.includes('Чиний таамаг')", 'таамаг хадгалагдсан');
     await A.click('.us-tool:has(#badges) > summary');
     await A.until(A.visible('#badges .bdg'), 'шагнал нээгдсэн');
     await A.click('#anniv .us-setup button');

@@ -85,6 +85,9 @@ begin
   assert jsonb_array_length(r->'quiz'->'res') = 2, 'quiz results';
 
   -- ── Хайрын хэлний тест ──
+  assert not (tf_love(json_build_object('token', ta))->>'mine')::boolean, 'love none';
+  assert tf_test_fit(json_build_object('token', ta, 'fit', 1))->>'why' = 'none', 'fit before test';
+  assert tf_test_guess(json_build_object('token', ta, 'guess', 1))->>'why' = 'none', 'guess before test';
   assert tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', '[0,1]'::jsonb))->>'why' = 'bad', 'test len';
   assert tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', '[0,1,2,0,1,0,1,0,1,0,1,0,1,0,1]'::jsonb))->>'why' = 'bad', 'test value';
   assert (tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', '[0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]'::jsonb))->>'ok')::boolean, 'test save';
@@ -101,6 +104,23 @@ begin
          and r->'test'->>'prev_at' is not null and r->'test'->>'mine_at' is not null, 'test prev ' || (r->'test')::text;
   r := tf_more(json_build_object('token', tb));
   assert jsonb_array_length(r->'test'->'theirs') = 30 and r->'test'->'prev' = 'null'::jsonb, 'partner sees 30, own prev only';
+  -- Дүн таарсан эсэх, хайртын хэлийг таах (tf_love, tf_test_fit, tf_test_guess)
+  r := tf_love(json_build_object('token', ta));
+  assert (r->>'mine')::boolean and jsonb_array_length(r->'theirs') = 15 and r->'fit' = 'null'::jsonb and r->'guess' = 'null'::jsonb, 'love info ' || r::text;
+  assert tf_test_fit(json_build_object('token', ta, 'fit', 5))->>'why' = 'bad', 'fit bad';
+  assert (tf_test_fit(json_build_object('token', ta, 'fit', 1))->>'ok')::boolean, 'fit';
+  assert tf_test_guess(json_build_object('token', ta, 'guess', 9))->>'why' = 'bad', 'guess bad';
+  c0 := (select count(*) from tf_notes where member_id = mb and go = 'test');
+  assert (tf_test_guess(json_build_object('token', ta, 'guess', 2))->>'ok')::boolean, 'guess';
+  perform tf_test_guess(json_build_object('token', ta, 'guess', 3));
+  assert (select count(*) from tf_notes where member_id = mb and go = 'test') = c0 + 1, 'guess note once';
+  r := tf_love(json_build_object('token', tb));
+  assert (r->>'their_guess')::int = 3 and r->'fit' = 'null'::jsonb and jsonb_array_length(r->'theirs') = 30, 'partner sees guess ' || r::text;
+  r := tf_love(json_build_object('token', ta));
+  assert (r->>'fit')::int = 1 and (r->>'guess')::int = 3, 'own fit, guess';
+  perform tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', (select jsonb_agg(1) from generate_series(1, 30))));
+  r := tf_love(json_build_object('token', ta));
+  assert r->'fit' = 'null'::jsonb and (r->>'guess')::int = 3, 'retake clears fit, keeps guess ' || r::text;
 
   -- ── Болзооны санаа: хоёулаа сонговол тохирно, хайртынх нууц ──
   assert tf_date(json_build_object('token', ta, 'idea', 0, 'want', true))->>'why' = 'bad', 'date bad';
@@ -177,3 +197,13 @@ begin
 
   raise notice 'PLAY TESTS PASSED';
 end $$;
+
+set role anon;
+do $$ begin
+  perform tf_love('{"token":"x"}');
+  perform tf_test_fit('{"token":"x","fit":1}');
+  perform tf_test_guess('{"token":"x","guess":1}');
+  begin perform 1 from tf_test_a limit 1; raise exception 'anon test_a'; exception when insufficient_privilege then null; end;
+  raise notice 'LOVE ANON BOUNDARY OK';
+end $$;
+reset role;
