@@ -244,6 +244,26 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .streak .small{margin:2px 0 0}
 .acc-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 0 0 8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
 .avatar{flex:none;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--acc2);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1}
+/* Хонх (2026-12-09): хайртын сүүлийн үйлдлүүд */
+.top-r{display:flex;align-items:center;gap:2px;min-width:0}
+.bell-btn{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;background:none;border:0;border-radius:50%;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bell-btn[hidden]{display:none}
+.bell-btn svg{width:23px;height:23px}
+.bell-btn .bn{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1;box-shadow:0 0 0 2px var(--bg)}
+.bell-btn .bn[hidden]{display:none}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.shead h2{margin:0}
+.sx{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.nlist{margin:0 -8px}
+.nday{margin:14px 8px 4px;font-size:13px;font-weight:700;color:var(--mut)}
+.nrow{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:56px;padding:9px 8px;border:0;border-radius:12px;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nrow.new{background:var(--soft)}
+.nic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:19px;line-height:1}
+.nrow.new .nic{background:var(--card)}
+.ntx{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+.ntx .nt{display:block;margin-top:3px;font-size:13px;color:var(--mut)}
+.ndot{flex:none;width:9px;height:9px;margin-top:15px;border-radius:50%;background:var(--acc)}
+.nempty{padding:22px 8px 10px;text-align:center;color:var(--mut)}
 .avatar.big{width:54px;height:54px;font-size:23px}
 .acc-top{margin:14px 0 0}
 .linkbtn.back{text-decoration:none;font-size:15px;padding:8px 0}
@@ -371,7 +391,10 @@ details.pq textarea{min-height:90px}
 <main>
   <div class="top">
     <a class="mark" href="./" aria-label="Twofess"><img src="icon.svg" alt="">Twofess</a>
-    <button class="acc-btn" type="button" id="b-account" hidden aria-label="Миний бүртгэл"><span class="pair" id="pair"></span><span class="avatar" id="avatar" aria-hidden="true"></span></button>
+    <div class="top-r">
+      <button class="bell-btn" type="button" id="b-bell" hidden aria-label="Мэдэгдэл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bn" id="bell-n" hidden></span></button>
+      <button class="acc-btn" type="button" id="b-account" hidden aria-label="Миний бүртгэл"><span class="pair" id="pair"></span><span class="avatar" id="avatar" aria-hidden="true"></span></button>
+    </div>
   </div>
 
   <section id="v-loading"><p class="small" style="margin-top:40px">Ачаалж байна…</p></section>
@@ -726,6 +749,7 @@ details.pq textarea{min-height:90px}
     if (v !== 'lock' && v !== 'loading' && lockedNow()) v = 'lock';
     views.forEach(n => { $('v-' + n).hidden = n !== v; });
     $('b-account').hidden = v !== 'main' && v !== 'account';
+    bellView = v; renderBell();
     if (v === 'lock') setTimeout(() => { if (!$('v-lock').hidden) $('in-lock').focus(); }, 50);
   };
   let token = '';
@@ -1239,6 +1263,7 @@ details.pq textarea{min-height:90px}
       $('offer-text').textContent = s.ended ? 'Нэгдвэл шинэ хос эхэлнэ.' : 'Нэгдвэл чиний хүлээж буй урилга хаагдана.';
       $('err-offer').hidden = true;
     }
+    renderBell();
     // Хос дууссан: асуулт, хариулт, түүх харагдахгүй (Paired шиг). Шинэ хос эхлүүлэх эсвэл урилгаар нэгдэх.
     const ended = !!s.ended;
     // Имэйл холбох нь хос дууссан ч хэрэгтэй (бүртгэлээ хадгалах): «Миний бүртгэл» дээр үлдэнэ.
@@ -1380,6 +1405,7 @@ details.pq textarea{min-height:90px}
     list.textContent = '';
     (s.history || []).forEach(h => {
       const d = el('details', 'past');
+      d.dataset.pos = h.pos;
       const sum = el('summary');
       sum.appendChild(el('span', '', String(h.pos + 1)));
       sum.appendChild(document.createTextNode(qn(h.q, s.partner)));
@@ -2881,6 +2907,134 @@ details.pq textarea{min-height:90px}
     if (!blob) throw new Error('blob');
     return blob;
   }
+  // ── Хонх (2026-12-09, CEO «апп дотор хонх, сүүлд болсон зүйлс харагдана»): хайртын үйлдлүүд (tf_notes), 60 хоног.
+  // Тоо = st.bell (tf_state). Нээхэд уншсанд тооцно (tf_notes_seen upto: нээсний дараа ирсэн нь шинэ хэвээр).
+  // Мөрийг товшиход холбогдох газар руу очно (go: today · us · mem · dates · test · quiz · pack:<id> · k:<хариулт>).
+  let bellView = '', bellBusy = false;
+  function renderBell() {
+    const b = $('b-bell');
+    if (!b) return;
+    const off = bellView !== 'main' || !st || !token || !!(st.mail && !st.email);
+    b.hidden = off;
+    const n = off ? 0 : (st.bell || 0);
+    $('bell-n').hidden = !n;
+    $('bell-n').textContent = n > 9 ? '9+' : String(n || '');
+    b.setAttribute('aria-label', n ? 'Мэдэгдэл, ' + n + ' шинэ' : 'Мэдэгдэл');
+  }
+  const NOTE_IC = { answer: '💬', join: '💞', streak: '🔥', nudge: '👋', end: '💔' };
+  function noteIcon(i) {
+    const g = String(i.go || '');
+    if (i.kind === 'social') return g === 'mem' ? '📸' : g === 'us' ? '✈️' : g.startsWith('k:') ? (/сэтгэгдэл/.test(i.b) ? '💬' : '❤️') : '🌤️';
+    if (i.kind === 'play') return g === 'quiz' ? '🎯' : g === 'test' ? '💗' : g === 'dates' ? '🍷' : '🃏';
+    return NOTE_IC[i.kind] || '🔔';
+  }
+  const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  function noteTime(iso) {
+    const t = new Date(iso), now = new Date(), min = (now - t) / 60000;
+    if (!(min >= 0)) return '';
+    if (min < 1) return 'Дөнгөж сая';
+    if (min < 60) return Math.floor(min) + ' минутын өмнө';
+    const hm = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    if (dayKey(t) === dayKey(now)) return Math.floor(min / 60) + ' цагийн өмнө';
+    if (dayKey(t) === dayKey(new Date(now - 864e5))) return 'Өчигдөр ' + hm;
+    return (t.getMonth() + 1) + '-р сарын ' + t.getDate() + ', ' + hm;
+  }
+  function noteDay(iso) {
+    const t = new Date(iso), now = new Date();
+    if (dayKey(t) === dayKey(now)) return 'Өнөөдөр';
+    if (dayKey(t) === dayKey(new Date(now - 864e5))) return 'Өчигдөр';
+    return 'Өмнө нь';
+  }
+  async function openBell() {
+    if (bellBusy || !token || !st) return;
+    bellBusy = true;
+    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet nsheet');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Мэдэгдэл');
+    const head = el('div', 'shead');
+    head.appendChild(el('h2', null, 'Мэдэгдэл'));
+    const x = btn('sx', '×', () => close()); x.setAttribute('aria-label', 'Хаах');
+    head.appendChild(x);
+    sh.appendChild(head);
+    const box = el('div', 'nlist');
+    box.appendChild(el('p', 'nempty', 'Ачаалж байна…'));
+    sh.appendChild(box);
+    bg.appendChild(sh);
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    function close() { bg.remove(); document.removeEventListener('keydown', onKey); bellBusy = false; }
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    const r = await rpc('tf_notes', { token });
+    if (!bg.isConnected) return;
+    box.textContent = '';
+    if (!r.ok) {
+      box.appendChild(el('p', 'nempty', r.why === 'auth' ? 'Дахин нэвтэрнэ үү.' : 'Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоорой.'));
+      return;
+    }
+    const items = r.items || [];
+    if (!items.length) {
+      box.appendChild(el('p', 'nempty', (st.partner || 'Хайрт чинь') + ' хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.'));
+    }
+    let day = '';
+    items.forEach(i => {
+      const dl = noteDay(i.at);
+      if (dl !== day) { day = dl; box.appendChild(el('div', 'nday', dl)); }
+      const row = btn('nrow' + (i.new ? ' new' : ''), null, () => { close(); goNote(i.go); });
+      row.appendChild(el('span', 'nic', noteIcon(i)));
+      const tx = el('span', 'ntx');
+      const pn = st.partner || '';
+      if (pn && String(i.b).startsWith(pn)) { tx.appendChild(el('b', null, pn)); tx.appendChild(document.createTextNode(String(i.b).slice(pn.length))); }
+      else tx.appendChild(document.createTextNode(i.b));
+      tx.appendChild(el('span', 'nt', noteTime(i.at)));
+      row.appendChild(tx);
+      if (i.new) { const dot = el('span', 'ndot'); dot.setAttribute('aria-label', 'Шинэ'); row.appendChild(dot); }
+      box.appendChild(row);
+    });
+    if (items.some(i => i.new)) {
+      const res = await rpc('tf_notes_seen', { token, upto: items[0].id });
+      if (res.ok && st) { st.bell = 0; renderBell(); }
+    }
+  }
+  function goNote(go) {
+    if (!st || st.ended || $('tabs').hidden) return;
+    const g = String(go || 'today');
+    const k = g.startsWith('k:') ? g.slice(2) : '';
+    let t = 'today';
+    if (['us', 'mem', 'dates', 'test'].includes(g)) t = 'us';
+    else if (g === 'quiz' || g.startsWith('pack:') || /^p[a-z0-9_]+\.\d+$/.test(k)) t = 'play';
+    tab = t;
+    try { sessionStorage.setItem('tf_tab', tab); } catch (e) {}
+    if (t === 'play') { packOpen = ''; packData = null; }
+    renderTabs();
+    window.scrollTo(0, 0);
+    if (t !== 'today') { renderMore(); loadMore(); }
+    const reveal = id => {
+      const n = $(id); if (!n) return;
+      const d = n.closest('details');
+      if (d) d.open = true;
+      setTimeout(() => { const v = d || n; if (!v.hidden) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+    };
+    if (g === 'mem') reveal('memories');
+    else if (g === 'dates') reveal('dates');
+    else if (g === 'test') reveal('ltest');
+    else if (g === 'us') reveal('meet');
+    else if (g === 'quiz') reveal('quiz');
+    else if (g.startsWith('pack:')) openPack(g.slice(5));
+    else if (k) {
+      const dm = k.match(/^d(\d+)$/), pm = k.match(/^p([a-z0-9_]+)\.(\d+)$/);
+      if (dm) {
+        const pos = +dm[1];
+        if (pos === st.pos) reveal('today');
+        else {
+          openPast.add(pos);
+          const d = document.querySelector('#past-list details[data-pos="' + pos + '"]');
+          if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
+        }
+      } else if (pm) openPack(pm[1]).then(() => { openPq.add(+pm[2]); if (packOpen === pm[1]) renderPack(); });
+    } else reveal('today');
+  }
+  $('b-bell').addEventListener('click', openBell);
+
   function openAnswerShare(q, mine, mm, theirs, tm) {
     if (!st || mine == null || !q) return;
     const pn = st.partner || 'Хайрт чинь';
