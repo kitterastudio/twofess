@@ -10,15 +10,26 @@ begin
   b := tf_join(json_build_object('invite', a->>'invite', 'name', 'Дуу')); tb := b->>'token';
   ma := tf_auth(ta); mb := tf_auth(tb);
 
-  -- Нэгдэхэд урьсан хүний хонхонд мөр гарна, нэгдсэн хүнийх хоосон
+  -- Хонх хоосон байхгүй: бүртгүүлэхэд тавтай морил, нэгдэхэд урьсан хүнд мөр
   r := tf_notes(json_build_object('token', ta));
-  assert (r->>'ok')::boolean and jsonb_array_length(r->'items') = 1, 'join note ' || r::text;
+  assert (r->>'ok')::boolean and jsonb_array_length(r->'items') = 2, 'welcome + join ' || r::text;
   assert r->'items'->0->>'kind' = 'join' and r->'items'->0->>'go' = 'today' and (r->'items'->0->>'new')::boolean
          and r->'items'->0->>'b' = 'Дуу чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join note body ' || r::text;
-  assert jsonb_array_length(tf_notes(json_build_object('token', tb))->'items') = 0, 'joiner has none';
+  assert r->'items'->1->>'kind' = 'system' and r->'items'->1->>'b' like 'Twofess-д тавтай морил!%', 'creator welcome ' || r::text;
+  r := tf_notes(json_build_object('token', tb));
+  assert jsonb_array_length(r->'items') = 1 and r->'items'->0->>'kind' = 'system', 'joiner welcome only ' || r::text;
 
-  -- Хайрт хариулахад мөр нэмэгдэнэ, tf_state.bell тоолно
+  -- Өдрийн асуулт утасны мэдэгдэлгүй хүний хонхонд ч бичигдэнэ, push-д орохгүй
+  update tf_members set notify_hour = 0, daily_sent = null where id in (ma, mb);
+  assert not exists (select 1 from tf_push_daily(now()) d where d.member_id in (ma, mb)), 'no push rows without push';
+  assert (select count(*) from tf_notes where member_id in (ma, mb) and kind = 'daily' and body like 'Өнөөдрийн асуулт:%') = 2, 'daily in bell';
+  perform tf_push_daily(now());
+  assert (select count(*) from tf_notes where member_id = ma and kind = 'daily') = 1, 'daily once a day';
+
+  -- Хайрт хариулахад мөр нэмэгдэнэ, tf_state.bell тоолно; хариулахад өдрийн асуулт уншсан болно
   assert (tf_answer(json_build_object('token', tb, 'pos', 0, 'a', 'Дуугийн хариулт'))->>'ok')::boolean, 'b answers';
+  assert exists (select 1 from tf_notes where member_id = mb and kind = 'daily' and read_at is not null), 'answer reads daily';
+  update tf_notes set seen_at = now(), read_at = now() where member_id = ma and kind in ('system', 'daily');
   s := tf_state(json_build_object('token', ta));
   assert (s->>'bell')::int = 2, 'bell 2 ' || (s->>'bell');
   r := tf_notes(json_build_object('token', ta));
@@ -91,6 +102,12 @@ begin
   -- Бүртгэл устгахад өөрийн мөр устна
   assert (tf_delete_account(json_build_object('token', tb))->>'ok')::boolean, 'delete b';
   assert not exists (select 1 from tf_notes where member_id = mb), 'b notes deleted';
+  -- Урилгын сануулга мэдэгдэлгүй хүний хонхонд ч гарна (нэг удаа)
+  a := tf_create('{"name":"Ганцаар","test":true}');
+  update tf_couples set created_at = now() - interval '30 hours' where id = (select couple_id from tf_members where id = tf_auth(a->>'token'));
+  update tf_members set notify_hour = 0 where id = tf_auth(a->>'token');
+  perform tf_push_daily(now()); perform tf_push_daily(now());
+  assert (select count(*) from tf_notes where member_id = tf_auth(a->>'token') and kind = 'invite') = 1, 'invite once in bell';
   raise notice 'NOTES TESTS PASSED';
 end $$;
 

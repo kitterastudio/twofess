@@ -2927,10 +2927,10 @@ details.pq textarea{min-height:90px}
     $('bell-n').textContent = n > 9 ? '9+' : String(n || '');
     b.setAttribute('aria-label', n ? 'Мэдэгдэл, ' + n + ' шинэ' : 'Мэдэгдэл');
   }
-  const NOTE_IC = { answer: '💬', join: '💞', streak: '🔥', nudge: '👋', end: '💔' };
+  const NOTE_IC = { answer: '💬', join: '💞', streak: '🔥', nudge: '👋', end: '💔', daily: '📝', invite: '💌', system: '✨' };
   function noteIcon(i) {
     const g = String(i.go || '');
-    if (i.kind === 'social') return g === 'mem' ? '📸' : g === 'us' ? '✈️' : g.startsWith('k:') ? (/сэтгэгдэл/.test(i.b) ? '💬' : '❤️') : '🌤️';
+    if (i.kind === 'social') return g === 'mem' ? '📸' : g === 'us' ? '✈️' : /сэтгэгдэл/.test(i.b) ? '💬' : /дарлаа/.test(i.b) ? '❤️' : '🌤️';
     if (i.kind === 'play') return g === 'quiz' ? '🎯' : g === 'test' ? '💗' : g === 'dates' ? '🍷' : '🃏';
     return NOTE_IC[i.kind] || '🔔';
   }

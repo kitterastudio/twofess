@@ -590,7 +590,7 @@ create or replace function public.tf_src(x text) returns text language sql immut
 -- ── PostgREST: POST /rpc/tf_create  {name}  →  {ok, token, invite} ──────────
 create or replace function public.tf_create(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; v_name text; v_hash text; v_inv text; v_tok text; v_cid bigint; i int;
+declare p jsonb; v_name text; v_hash text; v_inv text; v_tok text; v_cid bigint; v_mid bigint; i int;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
@@ -607,7 +607,11 @@ begin
   end loop;
   insert into tf_couples (invite, cur_day, ip_hash, is_test) values (v_inv, tf_today(), v_hash, coalesce((p->>'test')::boolean, false)) returning id into v_cid;
   v_tok := tf_new_token();
-  insert into tf_members (couple_id, name, token_hash, device, src) values (v_cid, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'));
+  insert into tf_members (couple_id, name, token_hash, device, src) values (v_cid, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'))
+    returning id into v_mid;
+  -- Хонх хоосон байхгүй (2026-12-09): эхний мөр нь юу энд гарахыг тайлбарлана.
+  insert into tf_notes (member_id, kind, body, go)
+    values (v_mid, 'system', 'Twofess-д тавтай морил! Хайрт чинь нэгдсэний дараа түүний хариулт, үйлдэл энд харагдана.', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok, 'invite', v_inv);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -616,7 +620,7 @@ end $$;
 -- ── POST /rpc/tf_join  {invite, name}  →  {ok, token} | why: gone · full · limit ──
 create or replace function public.tf_join(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; v_name text; v_hash text; v_inv text; v_tok text; c record; n int;
+declare p jsonb; v_name text; v_hash text; v_inv text; v_tok text; c record; n int; v_mid bigint;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
@@ -643,8 +647,11 @@ begin
       'answered', exists (select 1 from tf_answers a where a.couple_id = c.id and a.pos = c.cur));
   end if;
   v_tok := tf_new_token();
-  insert into tf_members (couple_id, name, token_hash, device, src) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'));
-  perform tf_note((select id from tf_members where couple_id = c.id order by id limit 1),
+  insert into tf_members (couple_id, name, token_hash, device, src) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'))
+    returning id into v_mid;
+  insert into tf_notes (member_id, kind, body, go)
+    values (v_mid, 'system', 'Twofess-д тавтай морил! Хайрт чинь хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.', 'today');
+  perform tf_note((select id from tf_members where couple_id = c.id and id <> v_mid order by id limit 1),
                           v_name || ' чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok);
 exception when others then
@@ -790,9 +797,9 @@ begin
     return jsonb_build_object('ok', false, 'why', 'done');
   end if;
   insert into tf_answers (member_id, couple_id, pos, a, media_id) values (m.id, c.id, v_pos, v_a, v_media);
-  -- Хариулсан тул «хариуллаа, одоо чиний ээлж», «хүлээж байна» гэсэн мөрүүд хонхонд хуучирлаа.
+  -- Хариулсан тул «хариуллаа, одоо чиний ээлж», «хүлээж байна», «өнөөдрийн асуулт» мөрүүд хонхонд хуучирлаа.
   update tf_notes set read_at = now(), seen_at = coalesce(seen_at, now())
-   where member_id = m.id and kind in ('answer', 'nudge') and read_at is null;
+   where member_id = m.id and kind in ('answer', 'nudge', 'daily') and read_at is null;
   if (select count(*) from tf_answers where couple_id = c.id and pos = v_pos) = 2 then
     update tf_couples set done_day = tf_today() where id = c.id and done_day is null;
     -- Дараалсан өдрийн шагнал (2026-12-08): 3, 7, 14… өдөрт хоёуланд нь мэдэгдэл.
@@ -1962,14 +1969,14 @@ declare r record; c record; v_q text;
   v_day date := (v_at at time zone 'Asia/Ulaanbaatar')::date;
   v_hour int := extract(hour from v_at at time zone 'Asia/Ulaanbaatar')::int;
 begin
+  -- Хонх (2026-12-09): өдрийн асуулт ба урилгын сануулга утасны мэдэгдэлгүй хүний хонхонд ч бичигдэнэ (push = зөвхөн бүртгэлтэй, унтраагаагүй).
   for r in
-    select m.id, m.couple_id from tf_members m
+    select m.id, m.couple_id, exists (select 1 from tf_push x where x.member_id = m.id) and not ('daily' = any(m.notify_off)) as push
+      from tf_members m
      where m.notify_hour <= v_hour
        and m.daily_sent is distinct from v_day
-       and exists (select 1 from tf_push x where x.member_id = m.id)
        and (select count(*) from tf_members y where y.couple_id = m.couple_id) = 2
        and m.moved_to is null
-       and not ('daily' = any(m.notify_off))
        and not exists (select 1 from tf_couples e where e.id = m.couple_id and e.ended_at is not null)
      order by m.id
   loop
@@ -1980,10 +1987,15 @@ begin
     continue when exists (select 1 from tf_answers a where a.member_id = r.id and a.pos = c.cur);
     select q into v_q from tf_questions where pos = c.cur;
     continue when v_q is null;
-    member_id := r.id;
     -- {n} = хайртынх нь нэр (апп-тай ижил дүрэм).
     body := 'Өнөөдрийн асуулт: ' || replace(v_q, '{n}', coalesce((select y.name from tf_members y
               where y.couple_id = r.couple_id and y.id <> r.id order by y.id limit 1), 'хайрт чинь'));
+    -- Өмнөх өдрийн асуултын мөр хуучирлаа (уншсанд тооцно), өнөөдрийнх шинээр.
+    update tf_notes n set read_at = coalesce(n.read_at, now()), seen_at = coalesce(n.seen_at, now())
+     where n.member_id = r.id and n.kind = 'daily' and n.read_at is null;
+    insert into tf_notes (member_id, kind, body, go) values (r.id, 'daily', left(body, 200), 'today');
+    continue when not r.push;
+    member_id := r.id;
     return next;
   end loop;
   -- Урилгын сануулга (2026-12-09): хос үүсгээд 24 цаг (7 хоногоос дотор) хайрт нь нэгдээгүй бол НЭГ л удаа.
@@ -1993,12 +2005,13 @@ begin
        and cp.created_at < v_at - interval '24 hours' and cp.created_at > v_at - interval '7 days'
        and m.notify_hour <= v_hour and m.moved_to is null
        and (select count(*) from tf_members y where y.couple_id = cp.id) = 1
-       and exists (select 1 from tf_push x where x.member_id = m.id)
      order by m.id
   loop
     update tf_couples set invite_reminded = v_day where id = r.couple_id;
-    member_id := r.id;
     body := 'Хайрт чинь хараахан нэгдээгүй байна. Урилгын холбоосоо дахин илгээгээрэй.';
+    insert into tf_notes (member_id, kind, body, go) values (r.id, 'invite', body, 'today');
+    continue when not exists (select 1 from tf_push x where x.member_id = r.id);
+    member_id := r.id;
     return next;
   end loop;
 end $$;
