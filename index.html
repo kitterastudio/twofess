@@ -3298,6 +3298,37 @@ details.pq textarea{min-height:90px}
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && st) load(true); });
 
+  // ── Шинэ хувилбар хүргэх (2026-12-09): нүүр дэлгэцийн апп, нээлттэй таб арын горимоос буцаж ирэхэд ХУУЧИН кодоороо ажилласаар
+  // байдаг (iPhone дахин ачаалдаггүй) тул шинэчлэл хэрэглэгчид хэзээ ч хүрэхгүй байв (имэйл заавал болсныг Анужин харсангүй).
+  // Ачаалснаас хойш index.html-ийн хэшийг тэмдэглэнэ; 10+ минут нуугдаад буцаж ирэхэд эсвэл 30 минут тутам (юу ч бичээгүй үед)
+  // сервер дээрх хувилбар өөр бол хуудсыг дахин ачаална. Хариултын ноорог, бүртгэлийн алхам localStorage-д хадгалагддаг. ──
+  let buildHash = '', verHiddenAt = 0, verBusy = false;
+  async function pageHash() {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return '';
+    const t = await r.text();
+    if (t.indexOf('</html>') < 0) return '';   // таслагдсан хариу
+    let h = 0;
+    for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return t.length + ':' + h;
+  }
+  const busyTyping = () => {
+    const a = document.activeElement;
+    return !!document.querySelector('.sheet-bg') || (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !!a.value);
+  };
+  async function checkVersion(idle) {
+    if (verBusy || !buildHash || (idle && busyTyping())) return;
+    verBusy = true;
+    try { const h = await pageHash(); if (h && h !== buildHash) { location.reload(); return; } } catch (e) {}
+    verBusy = false;
+  }
+  setTimeout(() => { pageHash().then(h => { buildHash = h; }).catch(() => {}); }, 4000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { verHiddenAt = Date.now(); return; }
+    if (verHiddenAt && Date.now() - verHiddenAt > 10 * 60e3) checkVersion(false);
+  });
+  setInterval(() => { if (!document.hidden) checkVersion(true); }, 30 * 60e3);
+
   swInit();
   boot();
 })();
