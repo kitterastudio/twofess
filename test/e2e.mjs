@@ -246,6 +246,10 @@ try {
     await B.submit('#a-name');
     await B.until(`${B.text('#pair')}.includes('Тест А')`, 'хос болсон (толгойд хайртын нэр)');
     await B.until(`${B.text('#answers')}.includes('Хариулт А') && ${B.text('#answers')}.includes('Хариулт Б')`, 'хоёр хариулт');
+    // Хариулт нээгдэх мөч (аудит 2026-12-09): хоёр хүний төлөв, ярилцах санал, хуваалцах нь туслах холбоос.
+    await B.until(`${B.text('#duo')}.includes('Чи хариулсан') && ${B.text('#duo')}.includes('Тест А хариулсан')`, 'хоёр хүний төлөв');
+    await B.until(B.visible('#answers .talk'), 'ярилцах санал');
+    if (await B.ev("!!document.querySelector('#answers .shl')")) throw new Error('хуваалцах товч гол хэсэгт үлдлээ');
   });
 
   await step('Б сэтгэл санаагаа хуваалцана, А харна', async () => {
@@ -271,7 +275,7 @@ try {
   });
 
   await step('Хариултын хуваалцах карт нээгдэнэ', async () => {
-    await A.click('#answers .shl');
+    await A.click('#today-thread .shl');
     await A.until(`(() => { const i = document.querySelector('.sheet .shprev'); return !!i && i.complete && i.naturalWidth === 1080; })()`, 'зураг');
     await A.click('.sheet .btn.ghost');
   });

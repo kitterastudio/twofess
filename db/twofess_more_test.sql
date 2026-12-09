@@ -173,7 +173,9 @@ begin
   insert into tf_push (member_id, endpoint, p256dh, auth) values (mb, 'https://fcm.googleapis.com/y-inv-test', repeat('k', 60), repeat('a', 20));
   assert tf_mood(json_build_object('token', ta, 'mood', 'meh'))->>'why' = 'bad', 'bad mood';
   assert (tf_mood(json_build_object('token', ta, 'mood', 'sad'))->>'ok')::boolean, 'mood';
-  assert (select count(*) from tf_push_queue where member_id = mb and body like 'Профайл сэтгэл санаагаа хуваалцлаа: 😔%') = 1, 'mood push';
+  -- Түгжээтэй дэлгэцэд сэтгэл санааны утга гарахгүй (аудит 2026-12-09), утга нь зөвхөн хонхонд.
+  assert (select count(*) from tf_push_queue where member_id = mb and body = 'Профайл сэтгэл санаагаа хуваалцлаа.') = 1, 'mood push';
+  assert (select count(*) from tf_notes where member_id = mb and body like 'Профайл сэтгэл санаагаа хуваалцлаа: 😔%') = 1, 'mood in bell';
   assert (tf_mood(json_build_object('token', ta, 'mood', 'happy'))->>'ok')::boolean, 'mood change';
   assert (select count(*) from tf_push_queue where member_id = mb and body like 'Профайл сэтгэл санаагаа%') = 1, 'mood change no push';
   s := tf_state(json_build_object('token', tb));

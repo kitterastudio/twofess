@@ -1,9 +1,10 @@
-# Үндсэн урсгалын автомат тест (test/e2e.mjs): main-д push хийх бүрд жинхэнэ сервертэй ажиллана.
+# Үндсэн урсгалын автомат тест (test/e2e.mjs): main-д push хийх бүрд, PR бүрд жинхэнэ сервертэй ажиллана.
 # Туршилтын хос (is_test) үүсгээд төгсгөлд нь устгана. Жинхэнэ имэйл явахгүй, Google бүртгэл хэрэггүй.
 name: e2e
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read

@@ -45,6 +45,12 @@ begin
   r := tf_notes(json_build_object('token', ta));
   assert r->'items'->0->>'kind' = 'social' and r->'items'->0->>'b' like 'Дуу сэтгэл санаагаа хуваалцлаа:%', 'muted still in bell ' || r::text;
   assert not exists (select 1 from tf_push_queue where member_id = ma and body like '%сэтгэл санаа%'), 'muted no push';
+  -- Түгжээтэй дэлгэцэд хувийн агуулга гарахгүй: сэтгэл санааны утга зөвхөн хонхонд
+  perform tf_notify_set(json_build_object('token', tb, 'off', json_build_array()));
+  insert into tf_push (member_id, endpoint, p256dh, auth) values (mb, 'https://fcm.googleapis.com/notes-test-b', repeat('k', 60), repeat('a', 20));
+  assert (tf_mood(json_build_object('token', ta, 'mood', 'sad'))->>'ok')::boolean, 'a mood';
+  assert (select body from tf_push_queue where member_id = mb order by id desc limit 1) = 'Хонх сэтгэл санаагаа хуваалцлаа.', 'generic push';
+  assert (select body from tf_notes where member_id = mb order by id desc limit 1) like 'Хонх сэтгэл санаагаа хуваалцлаа: %Гунигтай', 'detail in bell';
   -- Унтраагаагүй төрөл утсанд ч очно
   assert (tf_answer(json_build_object('token', ta, 'pos', 0, 'a', 'Хонхны хариулт'))->>'ok')::boolean, 'a answers';
   assert exists (select 1 from tf_notes where member_id = ma and kind = 'answer' and read_at is not null and seen_at is not null), 'answering reads your-turn note';

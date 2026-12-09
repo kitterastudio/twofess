@@ -56,7 +56,7 @@ label.f{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
 input,textarea{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px;outline:none}
 :where(input,textarea)::placeholder{color:var(--mut);opacity:1}
 input:focus,textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--soft)}
-:where(button,a,summary,select):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+:where(button,a,summary,select,[role=button]):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .btn:disabled{opacity:.45;cursor:default}
@@ -178,6 +178,23 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .ans.lock:not(.done) .lk{color:var(--mut);font-weight:400}
 #acc-hint .btn{white-space:nowrap}
 .pills{display:flex;gap:6px;flex:none}
+/* Хоёр хүний төлөв (аудит 2026-12-09): хэн хариулсан, хэн хүлээгдэж буй нь нэг харахад */
+.duo{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.duo[hidden]{display:none}
+.duo span{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:3px 8px;border-radius:14px;background:var(--card);font-size:13px;font-weight:650;color:var(--mut)}
+.duo span.ok{color:var(--okc)}
+.duo span.turn{color:var(--acc2)}
+.mopts{display:inline-flex;gap:8px;flex-wrap:wrap}
+.mopts[hidden]{display:none}
+.pnext .step{margin:0 0 6px}
+.pnext .ptx{margin:0 0 12px;font-weight:650;line-height:1.35}
+.mitem .mact{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}
+.mitem.done .mact{text-decoration:none}
+#us-match .mitem{flex-wrap:wrap}
+#us-match .mitem>span:first-child{flex:1 1 150px}
+.talk{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.talk .tk{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--acc2)}
+.talk .tq{margin:0 0 10px;font-weight:650;line-height:1.35}
 .skpill.meet{color:var(--ink);background:var(--bg)}
 .remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
 .remind[hidden]{display:none}
@@ -208,7 +225,7 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .sheet h2{margin:0 0 10px}
 .sheet .shprev{display:block;width:auto;max-width:100%;max-height:48vh;margin:0 auto 10px;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
 .sheet .tgl{font-size:14px}
-.mrow{display:flex;gap:8px;margin:8px 0 0}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
 .mrow[hidden],.mprev[hidden]{display:none}
 .mbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--field);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
 .mprev{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0}
@@ -228,6 +245,9 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0}
 .fnote .small{margin:0}
 .fnote .linkbtn{flex:none;min-height:36px}
+.dstate{margin:8px 0 0;color:var(--mut)}
+.dstate.off{color:var(--acc2);font-weight:650}
+.fbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 12px;flex:none;max-width:55%}
 #f-lockset input{flex:1 1 120px;width:auto;min-width:0;letter-spacing:.3em}
 #in-lock{text-align:center;letter-spacing:.5em;font-size:22px}
 .tgls{margin:14px 0 0;border-top:1px solid var(--line);padding:12px 0 0}
@@ -421,7 +441,7 @@ details.pq textarea{min-height:90px}
           </div>
           <p class="remind try-from" id="try-from" hidden></p>
           <form id="f-try">
-            <p class="small">Бүртгүүлээд хариултаа хадгална. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.</p>
+            <p class="small">Хариултаа бичээд бүртгэлээ үүсгэнэ, дараа нь хайртаа урина. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.</p>
             <textarea id="in-try" maxlength="500" placeholder="Хариултаа бич" aria-label="Хариулт"></textarea>
             <button class="btn wide" type="submit" id="b-try" disabled>Хариулах</button>
           </form>
@@ -573,18 +593,23 @@ details.pq textarea{min-height:90px}
       <div class="question-intro">
         <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><span class="skpill" id="sk-pill" hidden></span></span></div>
         <p class="q" id="qtext"></p>
+        <div class="duo" id="duo" hidden></div>
       </div>
       <div id="answers" hidden></div>
       <form id="f-answer">
         <label class="f" for="in-ans" hidden>Хариулт</label>
         <textarea id="in-ans" maxlength="500" placeholder="Хариултаа бич"></textarea>
         <div class="mrow" id="ans-media">
-          <label class="mbtn" id="b-photo"><input type="file" accept="image/*" id="in-photo" hidden>📷 Зураг</label>
-          <button class="mbtn" type="button" id="b-voice">🎤 Дуу бичих</button>
+          <button class="mbtn" type="button" id="b-attach" aria-expanded="false" aria-controls="ans-mopts">📎 Хавсаргах</button>
+          <span class="mopts" id="ans-mopts" hidden>
+            <label class="mbtn" id="b-photo"><input type="file" accept="image/*" id="in-photo" hidden>📷 Зураг</label>
+            <button class="mbtn" type="button" id="b-voice">🎤 Дуу бичих</button>
+          </span>
         </div>
         <div class="mprev" id="ans-mprev" hidden></div>
         <button class="btn wide" type="submit" id="b-ans" disabled>Хариулах</button>
-        <div class="fnote"><p class="small" id="fnote-t">Хайрт чинь хариулахаас өмнө засаж болно.</p><button class="linkbtn" type="button" id="b-skip" hidden>Өөр асуулт</button></div>
+        <p class="small dstate" id="draft-st" role="status" hidden></p>
+        <div class="fnote"><p class="small" id="fnote-t">Хайрт чинь хариулахаас өмнө засаж болно.</p><span class="fbtns"><button class="linkbtn" type="button" id="b-skip" hidden>Өөр асуулт</button><button class="linkbtn" type="button" id="b-pass" hidden>Энэ удаа өнжье</button></span></div>
         <p class="err" id="err-ans" hidden></p>
       </form>
       <div id="today-thread"></div>
@@ -617,6 +642,7 @@ details.pq textarea{min-height:90px}
 
     <div id="t-play" hidden>
       <div id="play-main">
+        <div class="card pnext" id="play-next" hidden></div>
         <div class="card" id="quiz"></div>
         <div class="card" id="packs"></div>
       </div>
@@ -627,9 +653,10 @@ details.pq textarea{min-height:90px}
       <div id="us-agenda">
         <div class="card" id="anniv"></div>
         <div class="card" id="meet" hidden></div>
+        <div class="card" id="us-match" hidden></div>
       </div>
       <div class="us-tools">
-        <details class="us-tool"><summary>Дурсамж</summary><div class="us-panel" id="memories"></div></details>
+        <details class="us-tool" id="mem-tool"><summary>Дурсамж</summary><div class="us-panel" id="memories"></div></details>
         <details class="us-tool"><summary><span>Болзооны санаа<span class="tbadge" id="tb-us-date" hidden></span></span></summary><div class="us-panel" id="dates"></div></details>
         <details class="us-tool"><summary><span>Хайрын хэлний тест<span class="tbadge" id="tb-us-test" hidden></span></span></summary><div class="us-panel" id="ltest"></div></details>
         <details class="us-tool"><summary>Шагнал</summary><div class="us-panel" id="badges"></div></details>
@@ -1052,9 +1079,18 @@ details.pq textarea{min-height:90px}
     $('in-ans').readOnly = answerBusy;
     $('b-ans').disabled = busy || !!rec || (!$('in-ans').value.trim() && !ansMedia);
     $('b-skip').disabled = busy || !!rec;
+    $('b-pass').disabled = busy || !!rec;
     $('in-photo').disabled = busy;
     $('b-voice').disabled = busy;
+    // Ноорог ба илгээсэн төлөв (аудит 2026-12-09): бичсэн нь утсанд хадгалагдсан ч илгээгдээгүйг ил хэлнэ.
+    const ds = $('draft-st'), has = !!$('in-ans').value.trim(), off = navigator.onLine === false;
+    ds.hidden = !has && !off;
+    ds.classList.toggle('off', off);
+    ds.textContent = off ? '📴 Сүлжээ алга. Бичсэн чинь энэ утсанд хадгалагдана, сүлжээ орж ирэхэд «Хариулах» дараарай.'
+      : '💾 Ноорог энэ утсанд хадгалагдсан, хараахан илгээгээгүй.';
   }
+  window.addEventListener('online', () => updateAnswerControls());
+  window.addEventListener('offline', () => updateAnswerControls());
   function clearAnswerMedia() {
     if (ansMedia) URL.revokeObjectURL(ansMedia.url);
     ansMedia = null;
@@ -1082,6 +1118,14 @@ details.pq textarea{min-height:90px}
     else { const au = el('audio'); au.controls = true; au.src = ansMedia.url; pv.appendChild(au); }
     pv.appendChild(btn('linkbtn', 'Хасах', () => { if (!answerBusy) clearAnswerMedia(); }));
   }
+  fileLabelKeys($('b-photo'), $('in-photo'));
+  // «📎 Хавсаргах» (аудит 2026-12-09): зураг, дууг нэг товчны ард. Ихэнх хүн зөвхөн бичдэг тул маягт цэвэр харагдана.
+  $('b-attach').addEventListener('click', () => {
+    const o = $('ans-mopts'), open = o.hidden;
+    o.hidden = !open;
+    $('b-attach').setAttribute('aria-expanded', String(open));
+    if (open) $('b-photo').focus();
+  });
   $('in-photo').addEventListener('change', async e => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -1253,6 +1297,7 @@ details.pq textarea{min-height:90px}
     return d;
   }
 
+  let histKey = '', histOld = [], histNext = null;
   function render(draft) {
     if (askName() && !st.ended) return renderName();
     show(inAccount ? 'account' : 'main');
@@ -1316,14 +1361,16 @@ details.pq textarea{min-height:90px}
 
     // «Өөр асуулт» (Agapé шиг): хэн ч хариулаагүй, өдөрт нэг удаа. Тоо, эрхийг сервер шалгана (tf_skip).
     $('b-skip').hidden = answered || !!s.theirs_done || !s.q || !!s.last || s.skip_ok === false;
-    $('fnote-t').textContent = (s.partner || 'Хайрт чинь') + ' хариулахаас өмнө засаж болно.';
+    // «Энэ удаа өнжье» (аудит 2026-12-09): хувийн сонголт, шалтгаан асуухгүй. Өнжвөл хайртынх нээгдэхгүй (сервер хаана).
+    $('b-pass').hidden = answered || !s.q || !s.partner;
+    $('fnote-t').textContent = s.theirs_done ? 'Хариулмагц хоёулангийн хариулт нээгдэнэ.' : (s.partner || 'Хайрт чинь') + ' хариулахаас өмнө засаж болно.';
     const box = $('answers');
     box.textContent = '';
     const peek = !answered && !!s.partner && !!s.theirs_done && !!s.q;
     box.hidden = !answered && !peek;
     if (answered) {
       // Хайрт нь хариулаагүй бол өөрийн хариултаа засаж болно (Paired шиг). Хайртынхаа хариултыг харсны дараа засахгүй.
-      const canEdit = s.theirs == null;
+      const canEdit = s.theirs == null && !s.mine_pass;
       if (!canEdit) ansEdit = null;
       if (canEdit && ansEdit != null) box.appendChild(editBlock(s));
       else {
@@ -1333,19 +1380,45 @@ details.pq textarea{min-height:90px}
       }
       if (s.theirs != null) {
         box.appendChild(ansBlock(partner, s.theirs, s.theirs_media));
-        box.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(s.q, s.mine, s.mine_media, s.theirs, s.theirs_media)));
-      } else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
+        // Хариулт нээгдэх мөч (аудит 2026-12-09): дараагийн гол алхам = ярилцах. Хуваалцах нь доор туслах холбоос.
+        if (s.x) {
+          const tk = el('div', 'talk');
+          tk.appendChild(el('p', 'tk', '💬 Ярилцах'));
+          tk.appendChild(el('p', 'tq', TALK[(s.day || 0) % TALK.length]));
+          tk.appendChild(btn('btn ghost', 'Хариу бичих', () => {
+            const i = document.querySelector('#today-thread input[data-ck]');
+            if (i) { i.scrollIntoView({ behavior: 'smooth', block: 'center' }); i.focus({ preventScroll: true }); }
+          }));
+          box.appendChild(tk);
+        }
+      } else if (s.mine_pass && s.partner) box.appendChild(lockBlock(partner, 'Чи өнжсөн тул энэ асуултын хариулт нээгдэхгүй.', false));
+      else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
     } else if (peek) box.appendChild(lockBlock(partner, 'Хариулчихсан. Чи хариулбал нээгдэнэ.', true));
     // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
     const tt = $('today-thread');
     tt.textContent = '';
     if (s.x) tt.appendChild(threadBox(s.k, s.x, partner, () => load(true)));
+    if (answered && s.theirs != null && !s.mine_pass && !s.theirs_pass)
+      tt.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(s.q, s.mine, s.mine_media, s.theirs, s.theirs_media)));
+
+    // Хоёр хүний төлөв (аудит 2026-12-09): «Чи · Хайрт чинь» нэг мөрөнд.
+    const duo = $('duo');
+    duo.textContent = '';
+    if (s.q) {
+      const chip = (cls, t) => duo.appendChild(el('span', cls, t));
+      chip(s.mine_pass ? '' : answered ? 'ok' : 'turn', s.mine_pass ? '🙈 Чи өнжсөн' : answered ? '✓ Чи хариулсан' : '✏️ Чиний ээлж');
+      if (!s.partner) chip('', '⏳ Хайрт чинь нэгдээгүй');
+      else if (s.theirs_pass) chip('', '🙈 ' + s.partner + ' өнжсөн');
+      else if (s.theirs_done || s.theirs != null) chip('ok', '✓ ' + s.partner + ' хариулсан');
+      else chip('', '⏳ ' + s.partner + ' хүлээгдэж байна');
+    }
+    duo.hidden = !s.q;
 
     let msg = '';
     if (!s.partner) msg = answered ? 'Хайрт чинь нэгдээд хариулсны дараа хоёулаа хариултаа харна.' : 'Хайрт чинь нэгдээгүй байна. Чи түрүүлж хариулж болно.';
     else if (!answered && s.theirs_done) msg = '';
     else if (!answered) msg = s.partner + ' хараахан хариулаагүй байна.';
-    else if (s.theirs == null) msg = '';
+    else if (s.theirs == null && !(s.mine_pass && s.theirs_done)) msg = '';
     else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт ' + untilText(ubNextMs()) + ' нээгдэнэ.';
     // Хоёулаа хариулсан: үлдсэн цагийг минут тутам шинэчилж, шөнө дунд болмогц шинэ асуултыг татна.
     clearInterval(nextT);
@@ -1401,13 +1474,18 @@ details.pq textarea{min-height:90px}
     renderMood(s);
     renderAbout(s);
     renderSeason(s);
-    const mp = $('meet-pill');
-    mp.hidden = !s.partner || !s.meet;
-    if (s.meet) { const dn = daysTo(s.meet); mp.textContent = dn === 0 ? '✈️ Өнөөдөр' : '✈️ ' + dn; mp.title = 'Дараагийн уулзалт хүртэл ' + dn + ' өдөр'; }
+    // Уулзалтын тоолуур «Хамтдаа»-д (аудит 2026-12-09): асуултын толгойд зөвхөн дараалал.
+    $('meet-pill').hidden = true;
 
     const list = $('past-list');
     list.textContent = '';
-    (s.history || []).forEach(h => {
+    // Сервер сүүлийн 30-ыг өгнө, цаашхыг «Цааш үзэх»-ээр (tf_history) хэсэгчлэн (аудит 2026-12-09). Өөр хос/бүртгэл бол цэвэрлэнэ.
+    const hk = token + '|' + (s.since || '');
+    if (histKey !== hk) { histKey = hk; histOld = []; histNext = null; }
+    const hist = (s.history || []).slice();
+    histOld.forEach(h => { if (!hist.some(x => x.pos === h.pos)) hist.push(h); });
+    hist.sort((a, b) => b.pos - a.pos);
+    hist.forEach(h => {
       const d = el('details', 'past');
       d.dataset.pos = h.pos;
       const sum = el('summary');
@@ -1416,19 +1494,28 @@ details.pq textarea{min-height:90px}
       d.appendChild(sum);
       const body = el('div', 'body');
       body.appendChild(ansBlock('Чи', h.mine, h.mm));
-      body.appendChild(ansBlock(partner, h.theirs, h.tm));
-      body.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(h.q, h.mine, h.mm, h.theirs, h.tm)));
+      if (h.theirs != null) body.appendChild(ansBlock(partner, h.theirs, h.tm));
+      else body.appendChild(lockBlock(partner, 'Чи өнжсөн тул энэ хариулт нээгдэхгүй.', false));
+      if (!h.pass) body.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(h.q, h.mine, h.mm, h.theirs, h.tm)));
       if (h.x) body.appendChild(threadBox('d' + h.pos, h.x, partner, () => load(true)));
       d.appendChild(body);
       if (openPast.has(h.pos)) d.open = true;
       d.addEventListener('toggle', () => { if (d.open) openPast.add(h.pos); else openPast.delete(h.pos); });
       list.appendChild(d);
     });
-    $('past').hidden = !(s.history || []).length;
+    const canMore = histNext == null ? !!s.hist_more : histNext;
+    if (hist.length && canMore) list.appendChild(btn('btn ghost wide mt', 'Цааш үзэх', async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Ачаалж байна…';
+      const r = await rpc('tf_history', { token, before: hist[hist.length - 1].pos });
+      if (!r.ok) { toast(WHY[r.why] || WHY.err); b.disabled = false; b.textContent = 'Цааш үзэх'; return; }
+      histOld = histOld.concat(r.items || []); histNext = !!r.more;
+      render();
+    }));
+    $('past').hidden = !hist.length;
 
     // Хайрт нь хариулахыг хүлээж байх үед дэлгэц нээлттэй бол хагас минут тутам шалгана.
     clearInterval(poll);
-    const waiting = !s.partner || (answered && s.theirs == null) || (!answered && !s.theirs_done);
+    const waiting = !s.partner || (answered && s.theirs == null && !(s.mine_pass && s.theirs_done)) || (!answered && !s.theirs_done);
     if (waiting) poll = setInterval(() => { if (!document.hidden && token) load(true, true); }, 30000);
 
     renderEmail();
@@ -2161,6 +2248,23 @@ details.pq textarea{min-height:90px}
     } finally { answerBusy = false; updateAnswerControls(); }
   });
 
+  $('b-pass').addEventListener('click', async () => {
+    if (!st || rec || mediaPending || answerBusy) return;
+    if (!confirm('Энэ асуултыг өнжвөл хайртынхаа хариултыг харахгүй, дараа нь хариулж болохгүй. Шалтгаан асуухгүй. Өнжих үү?')) return;
+    const key = draftKey(st);
+    answerBusy = true;
+    updateAnswerControls();
+    $('err-ans').hidden = true;
+    try {
+      const r = await rpc('tf_answer', { token, pos: st.pos, pass: true });
+      if (!st || draftKey(st) !== key) return;
+      if (!r.ok) { err('err-ans', r.why); return await load(true); }
+      $('in-ans').value = ''; draftSet(''); clearAnswerMedia();
+      await load(true);
+      toast('Өнжлөө. Маргааш шинэ асуулт.');
+    } finally { answerBusy = false; updateAnswerControls(); }
+  });
+
   // Урилга илгээсэн/хуулсныг удирдлагын шилжилтийн самбарт тэмдэглэнэ (нэг удаа).
   let invitedSent = false;
   function invited() { if (invitedSent || !token) return; invitedSent = true; rpc('tf_invited', { token }); }
@@ -2461,6 +2565,9 @@ details.pq textarea{min-height:90px}
   function hintKind() {
     if (!st || st.ended) return '';
     if (st.mail && !st.email) return 'email';
+    // Мэдэгдлийн санал анхны «үнэ цэнийн мөч»-ийн дараа (аудит 2026-12-09): хоёулангийн хариулт ядаж нэг удаа нээгдсэн байх.
+    const revealed = (st.answered || 0) > 0 || (st.mine != null && st.theirs != null);
+    if (!revealed) return '';
     const m = notifyMode();
     return m === 'off' || m === 'ios-add' || m === 'inapp' ? 'n-' + m : '';
   }
@@ -2471,9 +2578,12 @@ details.pq textarea{min-height:90px}
     try { const v = JSON.parse(localStorage.getItem('tf_hint') || 'null'); snoozed = !!v && v.k === k && Date.now() - v.at < HINT_SNOOZE; } catch (e) {}
     card.hidden = !k || snoozed;
     if (card.hidden) return;
+    // Мэдэгдлийн санал асуултын картын яг доор (хариулт нээгдсэн мөчид харагдана), имэйлийнх доод хэсэгт хэвээр.
+    const after = k.startsWith('n-') ? $('today') : $('about');
+    if (card.previousElementSibling !== after) after.after(card);
     const T = {
       email: ['Имэйлээ холбовол утас солих, аппаа устгахад ч хосоо алдахгүй.', 'Имэйл холбох'],
-      'n-off': ['Асуулт ирэхэд, хайрт чинь хариулахад утсанд чинь мэдэгдье.', 'Мэдэгдэл асаах'],
+      'n-off': ['Маргааш ' + (st.partner || 'хайрт чинь') + ' хариулмагц шууд мэдмээр байна уу? Асуулт ирэхэд, хариулахад утсанд чинь мэдэгдье.', 'Мэдэгдэл асаах'],
       'n-ios-add': ['iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм.', 'Яаж нэмэх вэ'],
       'n-inapp': ['Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Мэдэгдэл авах бол энгийн хөтчөөр нээ.', 'Яаж нээх вэ']
     }[k];
@@ -2509,6 +2619,16 @@ details.pq textarea{min-height:90px}
   const openPast = new Set(), openPq = new Set();
   const cdraft = {};
   const EMO = ['❤️', '😂', '🥹', '😮', '🔥'];
+  // Хоёулангийн хариулт нээгдсэний дараах ярианы асуулт (асуултын дугаараар ээлжилнэ).
+  const TALK = [
+    'Хайртынхаа хариултаас юу шинээр мэдэв?',
+    'Та хоёрын хариулт хаана ижил, хаана өөр байна?',
+    'Энэ тухай өнөө орой нүүр тулан ярилцах уу?',
+    'Хайртынхаа хариултаас аль хэсэг нь хамгийн их таалагдав?',
+    'Үүнтэй холбоотой нэг дурсамжаа хуваалцаач.',
+    'Энэ сэдвээр хайртаасаа дахиад нэг юм асуух бол юу гэж асуух вэ?',
+    'Хайртынхаа хариултыг уншаад юу мэдэрсэн бэ?'
+  ];
 
   function renderTabs() {
     $('tabs').hidden = false;
@@ -2553,7 +2673,7 @@ details.pq textarea{min-height:90px}
   function renderMore() {
     if (!st || st.ended) return;
     const f = keepFocus();
-    if (tab === 'play') { if (packOpen) renderPack(); else { renderQuiz(); renderPacks(); } }
+    if (tab === 'play') { if (packOpen) renderPack(); else { renderPlayNext(); renderQuiz(); renderPacks(); } }
     if (tab === 'us') {
       const agenda = $('us-agenda'), first = $(st.meet ? 'meet' : 'anniv');
       if (agenda.firstElementChild !== first) agenda.prepend(first);
@@ -2954,6 +3074,35 @@ details.pq textarea{min-height:90px}
     if (!blob) throw new Error('blob');
     return blob;
   }
+  // ── Доороос гарах цонх (аудит 2026-12-09, WCAG 2.4.3): нээхэд курсор дотогш орж, Tab цонхноос гарахгүй,
+  // хаахад нээсэн товч руу буцна. Цонх бүр нээгдсэний дараа sheetFocus, хаахдаа sheetBack дуудна.
+  const FOCUSABLE = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]):not([hidden]), textarea, select, [tabindex]:not([tabindex="-1"])';
+  function sheetFocus(bg, sh) {
+    bg._back = document.activeElement;
+    sh.tabIndex = -1;
+    const first = sh.querySelector(FOCUSABLE);
+    (first || sh).focus({ preventScroll: true });
+    bg.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const f = [...sh.querySelectorAll(FOCUSABLE)].filter(n => n.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); return; }
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+  }
+  function sheetBack(bg) {
+    const b = bg && bg._back;
+    if (b && b.isConnected && typeof b.focus === 'function') b.focus({ preventScroll: true });
+  }
+  // Файл сонгох шошгыг (📷 Зураг) гарын Tab, Enter, Space-ээр ажиллуулна (шошго өөрөө фокус авдаггүй).
+  function fileLabelKeys(l, input) {
+    l.tabIndex = 0; l.setAttribute('role', 'button');
+    l.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+    });
+  }
+
   // ── Хонх (2026-12-09, CEO «апп дотор хонх, сүүлд болсон зүйлс харагдана»): хайртын үйлдлүүд (tf_notes), 60 хоног.
   // Тоо = st.bell (tf_state, нээгээгүй мөр). Нээхэд тоо арилна (tf_notes_seen upto: нээсний дараа ирсэн нь тоологдсоор),
   // мөр тод хэвээр товштол (tf_notes_read id) эсвэл «Бүгдийг уншсан» (all). Хариулахад «чиний ээлж» мөр өөрөө уншсан болно.
@@ -3020,10 +3169,11 @@ details.pq textarea{min-height:90px}
     sh.appendChild(box);
     bg.appendChild(sh);
     const onKey = e => { if (e.key === 'Escape') close(); };
-    function close() { bg.remove(); document.removeEventListener('keydown', onKey); bellBusy = false; }
+    function close() { bg.remove(); document.removeEventListener('keydown', onKey); bellBusy = false; sheetBack(bg); }
     bg.addEventListener('click', e => { if (e.target === bg) close(); });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(bg);
+    sheetFocus(bg, sh);
     const r = await rpc('tf_notes', { token });
     if (!bg.isConnected) return;
     box.textContent = '';
@@ -3113,6 +3263,10 @@ details.pq textarea{min-height:90px}
     const l = el('label', 'tgl'); const cb = el('input'); cb.type = 'checkbox';
     l.appendChild(cb); l.appendChild(el('span', null, 'Хайртынхаа хариултыг оруулах'));
     sh.appendChild(l);
+    // Аудит (2026-12-09): зураг өгөгдмөлөөр нэргүй («Би», «Хайрт минь»), асуулт доторх нэр ч «хайрт минь» болно.
+    const ln = el('label', 'tgl'); const cbn = el('input'); cbn.type = 'checkbox';
+    ln.appendChild(cbn); ln.appendChild(el('span', null, 'Нэрээ харуулах'));
+    sh.appendChild(ln);
     sh.appendChild(el('p', 'small', 'Хариулт хувийн зүйл. ' + pn + ' зөвшөөрвөл л оруулаарай.'));
     const row = el('div', 'row mt');
     const sb = btn('btn', 'Хуваалцах', async () => {
@@ -3127,26 +3281,30 @@ details.pq textarea{min-height:90px}
     let blob = null, url = null, seq = 0;
     const draw = async () => {
       const my = ++seq; sb.disabled = true;
-      const items = [{ who: st.me, text: txt(mine, mm) }];
-      if (cb.checked && theirs != null) items.push({ who: pn, text: txt(theirs, tm) });
+      const named = cbn.checked;
+      const items = [{ who: named ? st.me : 'Би', text: txt(mine, mm) }];
+      if (cb.checked && theirs != null) items.push({ who: named ? pn : 'Хайрт минь', text: txt(theirs, tm) });
+      const qtext = named ? qn(q, st.partner) : String(q || '').replace(/\{n\}/g, (m, i) => (i === 0 ? 'Хайрт минь' : 'хайрт минь'));
       try {
-        const b = await answerCardBlob(qn(q, st.partner), items);
+        const b = await answerCardBlob(qtext, items);
         if (my !== seq) return;
         blob = b; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; sb.disabled = false;
       } catch (e) { if (my === seq) toast('Зураг үүсгэж чадсангүй'); }
     };
     const onKey = e => { if (e.key === 'Escape') close(); };
-    function close() { bg.remove(); if (url) URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); }
+    function close() { bg.remove(); if (url) URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); sheetBack(bg); }
     bg.addEventListener('click', e => { if (e.target === bg) close(); });
     cb.addEventListener('change', draw);
+    cbn.addEventListener('change', draw);
     document.addEventListener('keydown', onKey);
     document.body.appendChild(bg);
+    sheetFocus(bg, sh);
     draw();
   }
   $('b-sk-share').addEventListener('click', e => shareCard('streak', st && st.streak, e.currentTarget));
 
   // ── Дурсамжийн цагийн хэлхээ (2026-12-09, Paired Timeline, Agapé-д бий): огноо, гарчиг, тэмдэглэл, зураг ──
-  let mem = null, memAt = 0, memBusy = false, memForm = false, memPhoto = null;
+  let mem = null, memAt = 0, memBusy = false, memForm = false, memPhoto = null, memPre = null;
   async function memLoad(force) {
     if (memBusy || (!force && mem && Date.now() - memAt < 60000)) return;
     memBusy = true;
@@ -3166,8 +3324,10 @@ details.pq textarea{min-height:90px}
       const f = el('form', 'memf');
       const d = el('input'); d.type = 'date'; d.max = ubToday(); d.min = '1950-01-01'; d.value = ubToday(); d.setAttribute('aria-label', 'Огноо');
       const t = el('input'); t.maxLength = 120; t.placeholder = 'Юу болсон бэ? Жишээ нь: Анхны аялал'; t.setAttribute('aria-label', 'Гарчиг');
+      if (memPre) { t.value = memPre.title || ''; memPre = null; }
       const n = el('textarea'); n.maxLength = 1000; n.placeholder = 'Тэмдэглэл (заавал биш)'; n.setAttribute('aria-label', 'Тэмдэглэл');
       const pl = el('label', 'mbtn'); const pi = el('input'); pi.type = 'file'; pi.accept = 'image/*'; pi.hidden = true;
+      fileLabelKeys(pl, pi);
       pl.appendChild(pi); pl.appendChild(document.createTextNode('📷 Зураг нэмэх'));
       const pv = el('div', 'mprev'); pv.hidden = true;
       pi.addEventListener('change', async () => {
@@ -3184,7 +3344,7 @@ details.pq textarea{min-height:90px}
       const sb = el('button', 'btn', 'Хадгалах'); sb.type = 'submit';
       f.append(d, t, n, pl, pv);
       const row = el('div', 'row mt'); row.appendChild(sb);
-      row.appendChild(btn('btn ghost', 'Болих', () => { memForm = false; memPhoto = null; renderMemories(); }));
+      row.appendChild(btn('btn ghost', 'Болих', () => { memForm = false; memPhoto = null; memPre = null; renderMemories(); }));
       f.appendChild(row);
       f.addEventListener('submit', async e => {
         e.preventDefault();
@@ -3659,7 +3819,7 @@ details.pq textarea{min-height:90px}
     box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
     if (!tie) box.appendChild(el('p', 'small', 'Дараа нь ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
-    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа.'));
+    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа. Оношилгоо биш, яриа эхлүүлэх санаа: хайртдаа хэлээд, юу нь таарч, юу нь өөр байгааг ярилцаарай.'));
     if (t.prev && t.prev.length) {
       if (t.prev.length !== t.mine.length) {
         box.appendChild(el('p', 'small', 'Өмнөх дүн ' + t.prev.length + ' асуулттай хувилбарынх.'));
@@ -3746,23 +3906,9 @@ details.pq textarea{min-height:90px}
     const unseen = DI.some(d => !(D.mine || []).includes(d[0]) && !dSkip.includes(d[0]));
     const db = $('tb-us-date');
     db.hidden = !(more.partner && wait && unseen); db.textContent = wait > 9 ? '9+' : String(wait);
-    if (matches.length) {
-      box.appendChild(el('p', 'step', '💞 Хоёулангийн сонголт'));
-      const ml = el('div', 'mlist');
-      matches.forEach(d => {
-        const done = (D.done || []).includes(d[0]);
-        const r = el('div', 'mitem' + (done ? ' done' : ''));
-        r.appendChild(el('span', null, d[1] + ' ' + d[2]));
-        r.appendChild(btn('btn ghost', done ? 'Хийсэн ✓' : 'Хийлээ', async e => {
-          e.currentTarget.disabled = true;
-          const x = await rpc('tf_date_done', { token, idea: d[0], done: !done });
-          if (!x.ok) toast(WHY[x.why] || WHY.err);
-          loadMore();
-        }));
-        ml.appendChild(r);
-      });
-      box.appendChild(ml);
-    }
+    // Хоёулаа сонгосон болзоо «Хамтдаа»-ийн дээд хэсэгт тусдаа карт (аудит 2026-12-09): Удахгүй → Хоёулаа сонгосон → Дурсамж.
+    renderUsMatch(matches, D);
+    if (matches.length) box.appendChild(el('p', 'small', '💞 Хоёулаа сонгосон ' + matches.length + ' болзоо дээд хэсэгт байна.'));
     const tags = el('div', 'tags');
     DTAG.forEach(([k, t]) => tags.appendChild(btn('ftag' + (dTag === k ? ' on' : ''), t, () => { dTag = k; renderDates(); })));
     box.appendChild(tags);
@@ -3810,6 +3956,62 @@ details.pq textarea{min-height:90px}
     }
   }
 
+  function renderUsMatch(matches, D) {
+    const box = $('us-match');
+    box.hidden = !matches.length;
+    if (!matches.length) return;
+    box.textContent = '';
+    box.appendChild(el('h2', null, '💞 Хоёулаа сонгосон'));
+    const ml = el('div', 'mlist');
+    // Хийгээгүй нь эхэнд: хийх ажил дээр, дуусгасан нь доор.
+    matches.slice().sort((a, b) => (D.done || []).includes(a[0]) - (D.done || []).includes(b[0])).forEach(d => {
+      const done = (D.done || []).includes(d[0]);
+      const r = el('div', 'mitem' + (done ? ' done' : ''));
+      r.appendChild(el('span', null, d[1] + ' ' + d[2]));
+      const act = el('span', 'mact');
+      const setDone = v => async e => {
+        e.currentTarget.disabled = true;
+        const x = await rpc('tf_date_done', { token, idea: d[0], done: v });
+        if (!x.ok) toast(WHY[x.why] || WHY.err);
+        loadMore();
+      };
+      if (!done) act.appendChild(btn('btn ghost', 'Хийлээ', setDone(true)));
+      else {
+        // Хийсэн болзоо нэг товшилтоор дурсамж болно: гарчиг нь бөглөгдсөн маягт нээгдэнэ.
+        act.appendChild(btn('btn', '📷 Дурсамж болгох', () => {
+          memPre = { title: d[2] }; memForm = true;
+          const tool = $('mem-tool'); tool.open = true;
+          $('memories').textContent = ''; renderMemories();
+          tool.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }));
+        act.appendChild(btn('linkbtn', 'Буцаах', setDone(false)));
+      }
+      r.appendChild(act);
+      ml.appendChild(r);
+    });
+    box.appendChild(ml);
+  }
+
+  // «Тоглох»-ийн дээд талд ганц «үргэлжлүүлэх» мөр (аудит 2026-12-09): хамгийн чухал дараагийн алхам.
+  function renderPlayNext() {
+    const box = $('play-next');
+    if (!more) { box.hidden = true; return; }
+    const pn = more.partner || 'Хайрт чинь', q = more.quiz || {}, packs = more.packs || [];
+    let txt = '', go = null, label = 'Үргэлжлүүлэх';
+    const waitPack = packs.filter(k => k.wait > 0).sort((a, b) => b.wait - a.wait)[0];
+    const midPack = packs.filter(k => k.mine > 0 && k.mine < k.n).sort((a, b) => b.mine / b.n - a.mine / a.n)[0];
+    if (waitPack) { txt = pn + ' «' + waitPack.t + '» багцад ' + waitPack.wait + ' асуултад хариулаад чамайг хүлээж байна.'; go = () => openPack(waitPack.id); }
+    else if (q.wait && q.next && q.left) { txt = pn + ' «Хэр сайн мэдэх вэ?»-д хариулаад чамайг хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
+    else if (midPack) { txt = '«' + midPack.t + '» багцаа үргэлжлүүл: ' + midPack.mine + '/' + midPack.n + ' асуулт.'; go = () => openPack(midPack.id); }
+    else if (q.next && q.left) { txt = 'Өнөөдрийн «Хэр сайн мэдэх вэ?» ' + q.left + ' асуулт хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
+    box.hidden = !go;
+    if (!go) return;
+    box.textContent = '';
+    box.appendChild(el('p', 'step', '▶ Дараагийнх'));
+    box.appendChild(el('p', 'ptx', txt));
+    box.appendChild(btn('btn wide', label, go));
+  }
+
   // ── Шагнал: серверийн тоонуудаас (дараалал, хариулт, тоглоом) ──
   function renderBadges() {
     const box = $('badges');
@@ -3849,6 +4051,12 @@ details.pq textarea{min-height:90px}
   // сервер дээрх хувилбар өөр бол хуудсыг дахин ачаална. Хариултын ноорог, бүртгэлийн алхам localStorage-д хадгалагддаг. ──
   let buildHash = '', verHiddenAt = 0, verBusy = false;
   async function pageHash() {
+    // Хөнгөн шалгалт (аудит 2026-12-09): эхлээд зөвхөн толгой (HEAD), ETag эсвэл огноо байвал 240KB хуудсыг татахгүй.
+    try {
+      const hd = await fetch(location.pathname + '?v=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+      const tag = hd.ok && (hd.headers.get('etag') || hd.headers.get('last-modified'));
+      if (tag) return 'h:' + tag;
+    } catch (e) {}
     const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return '';
     const t = await r.text();
@@ -3868,7 +4076,8 @@ details.pq textarea{min-height:90px}
     verBusy = true;
     try {
       const h = await pageHash();
-      if (h && h !== buildHash && !document.hidden && !busyUpdating()) location.reload();
+      // Хоёр өөр аргаар (толгой / бүтэн хуудас) авсан утгыг харьцуулахгүй: сүлжээ түр тасарвал худал шинэчлэлт болохгүй.
+      if (h && h.startsWith('h:') === buildHash.startsWith('h:') && h !== buildHash && !document.hidden && !busyUpdating()) location.reload();
     } catch (e) {} finally { verBusy = false; }
   }
   setTimeout(() => { pageHash().then(h => { buildHash = h; }).catch(() => {}); }, 4000);
