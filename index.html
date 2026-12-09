@@ -849,14 +849,17 @@ details.pq textarea{min-height:90px}
     if (!r.ok) {
       if (r.why === 'auth') {
         clearInterval(poll); clearInterval(nextT); resetPlay();
-        token = ''; save(''); st = null; inAccount = false;
+        clearAnswerMedia();
+        token = ''; save(''); st = null; inAccount = false; confirmedPush = null;
         if (pendInv) { history.replaceState(null, '', location.pathname + '?j=' + pendInv); pendInv = ''; }   // урилга алдагдахгүй
         return boot();
       }
       if (!st) show('neterr');
       return;
     }
-    const keepDraft = st && st.pos === r.pos ? $('in-ans').value : '';
+    const sameQuestion = st && !r.ended && draftKey(st) === draftKey(r);
+    const keepDraft = sameQuestion ? $('in-ans').value : '';
+    if ((!sameQuestion || r.mine != null) && (ansMedia || rec)) clearAnswerMedia();
     st = r;
     const tried = await applyTry();
     if (tried === 'reload') return load(quiet, fromPoll);
@@ -939,60 +942,96 @@ details.pq textarea{min-height:90px}
       throw new Error('big');
     } finally { URL.revokeObjectURL(url); }
   }
-  async function mediaUpload(m) {
-    const r = await rpc('tf_media_put', { token, kind: m.kind, mime: m.mime, b64: await b64OfBlob(m.blob) });
+  async function mediaUpload(m, session = token) {
+    const r = await rpc('tf_media_put', { token: session, kind: m.kind, mime: m.mime, b64: await b64OfBlob(m.blob) });
     return r.ok ? r.id : (toast(r.why === 'big' ? 'Файл хэт том байна' : r.why === 'limit' ? 'Өнөөдөр хэт олон файл илгээлээ' : WHY[r.why] || WHY.err), 0);
   }
   // Хариултын ноорог медиа (илгээх хүртэл зөвхөн утсанд)
-  let ansMedia = null, rec = null;
+  let ansMedia = null, rec = null, mediaPending = false, answerBusy = false;
+  const currentAnswer = key => !!st && !st.ended && st.mine == null && draftKey(st) === key;
+  function updateAnswerControls() {
+    const busy = answerBusy || mediaPending;
+    $('in-ans').readOnly = answerBusy;
+    $('b-ans').disabled = busy || !!rec || (!$('in-ans').value.trim() && !ansMedia);
+    $('b-skip').disabled = busy || !!rec;
+    $('in-photo').disabled = busy;
+    $('b-voice').disabled = busy;
+  }
+  function clearAnswerMedia() {
+    if (ansMedia) URL.revokeObjectURL(ansMedia.url);
+    ansMedia = null;
+    if (rec) {
+      const recording = rec;
+      rec = null;
+      if (recording.mr.state !== 'inactive') recording.mr.stop();
+    }
+    renderAnsMedia();
+  }
   function renderAnsMedia() {
     const pv = $('ans-mprev');
     pv.textContent = '';
     pv.hidden = !ansMedia && !rec;
     $('ans-media').hidden = !!ansMedia || !!rec;
-    $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia;
+    updateAnswerControls();
     if (rec) {
       const t = el('span', 'recdot', '⏺ ' + rec.sec + ' сек');
       pv.appendChild(t);
-      pv.appendChild(btn('btn ghost', 'Зогсоох', () => rec && rec.mr.stop()));
+      pv.appendChild(btn('btn ghost', 'Зогсоох', () => { if (rec?.mr.state === 'recording') rec.mr.stop(); }));
       return;
     }
     if (!ansMedia) return;
     if (ansMedia.kind === 'photo') { const im = el('img'); im.src = ansMedia.url; pv.appendChild(im); }
     else { const au = el('audio'); au.controls = true; au.src = ansMedia.url; pv.appendChild(au); }
-    pv.appendChild(btn('linkbtn', 'Хасах', () => { URL.revokeObjectURL(ansMedia.url); ansMedia = null; renderAnsMedia(); }));
+    pv.appendChild(btn('linkbtn', 'Хасах', () => { if (!answerBusy) clearAnswerMedia(); }));
   }
   $('in-photo').addEventListener('change', async e => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
-    if (!f) return;
-    $('b-ans').disabled = true;   // зураг бэлэн болтол илгээхгүй
-    try { const b = await shrinkPhoto(f); ansMedia = { kind: 'photo', mime: 'image/jpeg', blob: b, url: URL.createObjectURL(b) }; }
+    if (!f || !st || mediaPending || answerBusy || rec || ansMedia) return;
+    const key = draftKey(st);
+    mediaPending = true;
+    updateAnswerControls();
+    try {
+      const blob = await shrinkPhoto(f);
+      if (currentAnswer(key)) ansMedia = { kind: 'photo', mime: 'image/jpeg', blob, url: URL.createObjectURL(blob) };
+    }
     catch (x) { toast('Зургийг нээж чадсангүй'); }
-    renderAnsMedia();
+    finally { mediaPending = false; renderAnsMedia(); }
   });
   $('b-voice').addEventListener('click', async () => {
-    if (rec) return;
+    if (!st || rec || mediaPending || answerBusy || ansMedia) return;
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Энэ хөтөч дуу бичихийг дэмждэггүй');
+    const key = draftKey(st);
+    mediaPending = true;
+    updateAnswerControls();
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (x) { return toast('Микрофоны зөвшөөрөл өгөөгүй байна'); }
-    const types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
-    const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
-    const mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mt ? { mimeType: mt } : {}));
-    const parts = [];
-    rec = { mr, sec: 0 };
-    mr.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
-    mr.onstop = () => {
-      clearInterval(rec.t); stream.getTracks().forEach(t => t.stop());
-      const mime = (mr.mimeType || mt || 'audio/webm').toLowerCase();
-      const b = new Blob(parts, { type: mime });
-      rec = null;
-      if (b.size > 100) ansMedia = { kind: 'voice', mime, blob: b, url: URL.createObjectURL(b) };
-      renderAnsMedia();
-    };
-    rec.t = setInterval(() => { if (!rec) return; rec.sec++; if (rec.sec >= 60) rec.mr.stop(); else renderAnsMedia(); }, 1000);
-    mr.start();
-    renderAnsMedia();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!currentAnswer(key)) { stream.getTracks().forEach(track => track.stop()); return; }
+      const types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+      const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      const mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mt ? { mimeType: mt } : {}));
+      const parts = [], recording = { mr, sec: 0 };
+      mr.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
+      mr.onstop = () => {
+        clearInterval(recording.t); stream.getTracks().forEach(track => track.stop());
+        if (rec !== recording) return;
+        rec = null;
+        const mime = (mr.mimeType || mt || 'audio/webm').toLowerCase();
+        const blob = new Blob(parts, { type: mime });
+        if (currentAnswer(key) && blob.size > 100) ansMedia = { kind: 'voice', mime, blob, url: URL.createObjectURL(blob) };
+        renderAnsMedia();
+      };
+      mr.start();
+      rec = recording;
+      recording.t = setInterval(() => {
+        if (mr.state !== 'recording') return;
+        if (++recording.sec >= 60) mr.stop(); else renderAnsMedia();
+      }, 1000);
+    } catch (x) {
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      toast(stream ? 'Дуу бичиж эхэлж чадсангүй' : 'Микрофонд хандаж чадсангүй');
+    } finally { mediaPending = false; renderAnsMedia(); }
   });
 
   // Хайртынх нээгдээгүй хариулт (Paired, Agapé шиг): хариулчихсан бол бүдгэрсэн түгжээтэй карт, хүлээж байвал хоосон карт.
@@ -1173,7 +1212,7 @@ details.pq textarea{min-height:90px}
     $('f-answer').hidden = answered || !s.q;
     if (!answered) {
       $('in-ans').value = draft || draftGet(s);
-      $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia;
+      updateAnswerControls();
     }
 
     // «Өөр асуулт» (Agapé шиг): хэн ч хариулаагүй, өдөрт нэг удаа. Тоо, эрхийг сервер шалгана (tf_skip).
@@ -1311,7 +1350,8 @@ details.pq textarea{min-height:90px}
   const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const IOS_VER = (() => { const m = UA.match(/OS (\d+)_(\d+)/) || UA.match(/Version\/(\d+)\.(\d+)/); return m ? +m[1] + +m[2] / 100 : 0; })();
-  let swReg = null, mySub = null, synced = false, nBusy = false, iosHelp = false;
+  const PUSH_OFF = 'tf_push_off_local';
+  let swReg = null, mySub = null, confirmedPush = null, nBusy = false, iosHelp = false;
 
   const hh = h => String(h).padStart(2, '0') + ':00';
   function b64u(s) {
@@ -1325,7 +1365,8 @@ details.pq textarea{min-height:90px}
     if (IOS && !STANDALONE) return IOS_VER && IOS_VER < 16.04 ? 'old' : 'ios-add';
     if (!PUSH_OK) return IOS ? 'old' : 'none';
     if (Notification.permission === 'denied') return 'denied';
-    return mySub && Notification.permission === 'granted' ? 'on' : 'off';
+    return mySub && confirmedPush?.subscription === mySub && confirmedPush.session === token &&
+      Notification.permission === 'granted' ? 'on' : 'off';
   }
   function hourSel(cur) {
     const s = el('select');
@@ -1354,7 +1395,8 @@ details.pq textarea{min-height:90px}
       const sel = hourSel(hour);
       sel.addEventListener('change', async () => {
         const r = await rpc('tf_push_save', { token, hour: +sel.value });
-        if (r.ok) { st.hour = r.hour; toast('Асуулт ' + hh(r.hour) + '-д ирнэ'); renderNotify(); } else toast(WHY[r.why] || WHY.err);
+        if (r.ok) { st.hour = r.hour; toast('Асуулт ' + hh(r.hour) + '-д ирнэ'); renderNotify(); }
+        else { sel.value = hour; toast(WHY[r.why] || WHY.err); }
       });
       row.appendChild(sel);
       row.appendChild(btn('btn ghost', 'Унтраах', pushOff));
@@ -1435,7 +1477,8 @@ details.pq textarea{min-height:90px}
     return box;
   }
   async function pushOn(hour, b) {
-    if (nBusy) return;
+    if (nBusy || !token) return;
+    const session = token;
     nBusy = true; if (b) b.disabled = true;
     try {
       // Зөвшөөрлийг товч дармагц ЭХЭНД асууна: iPhone дарсан мөчөөс хойш хүлээлгэвэл цонх гаргахгүй.
@@ -1443,31 +1486,48 @@ details.pq textarea{min-height:90px}
       if (perm !== 'granted') return;
       if (!swReg) swReg = await navigator.serviceWorker.register('sw.js');
       await navigator.serviceWorker.ready;
-      mySub = (await swReg.pushManager.getSubscription()) ||
+      const subscription = (await swReg.pushManager.getSubscription()) ||
         await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
-      const r = await rpc('tf_push_save', Object.assign({ token, hour }, subJson(mySub)));
+      if (session !== token) return;
+      mySub = subscription;
+      const r = await rpc('tf_push_save', { token: session, hour, ...subJson(subscription) });
+      if (session !== token || mySub !== subscription) return;
       if (!r.ok) { toast(WHY[r.why] || WHY.err); return; }
-      st.hour = r.hour; st.push = true; synced = true;
+      confirmedPush = { session, subscription };
+      try { localStorage.removeItem(PUSH_OFF); } catch (e) {}
+      if (st) { st.hour = r.hour; st.push = true; }
       toast('Мэдэгдэл асаалаа');
     } catch (e) {
       toast('Мэдэгдэл асааж чадсангүй. Дахин оролдоорой.');
     } finally { nBusy = false; renderNotify(); }
   }
   async function pushOff() {
-    if (mySub) {
-      await rpc('tf_push_off', Object.assign({ token }, { endpoint: subJson(mySub).endpoint }));
-      try { await mySub.unsubscribe(); } catch (e) {}
-    }
-    mySub = null; synced = false;
-    toast('Мэдэгдэл унтарлаа');
-    renderNotify();
+    if (nBusy || !mySub) return;
+    const session = token, subscription = mySub;
+    nBusy = true;
+    try {
+      const r = await rpc('tf_push_off', { token: session, endpoint: subJson(subscription).endpoint });
+      if (session !== token || mySub !== subscription) return;
+      if (!r.ok) { toast('Мэдэгдлийг унтрааж чадсангүй. Дахин оролдоорой.'); return; }
+      try { localStorage.setItem(PUSH_OFF, '1'); } catch (e) {}
+      mySub = null; confirmedPush = null;
+      try { await subscription.unsubscribe(); } catch (e) {}
+      toast('Мэдэгдэл унтарлаа');
+    } finally { nBusy = false; renderNotify(); }
   }
   // Утас мэдэгдлийн хаягаа сольж болдог: нээх бүрд нэг удаа серверт шинэчилнэ.
   async function syncPush() {
-    if (synced || !mySub || !token || !st || !PUSH_OK || Notification.permission !== 'granted') return;
-    synced = true;
-    const r = await rpc('tf_push_save', Object.assign({ token }, subJson(mySub)));
-    if (!r.ok) synced = false;
+    if (nBusy || !mySub || !token || !st || notifyMode() !== 'off' || Notification.permission !== 'granted') return;
+    try { if (localStorage.getItem(PUSH_OFF)) return; } catch (e) {}
+    const session = token, subscription = mySub;
+    nBusy = true;
+    try {
+      const r = await rpc('tf_push_save', { token: session, ...subJson(subscription) });
+      if (r.ok && session === token && mySub === subscription) {
+        confirmedPush = { session, subscription };
+        renderNotify();
+      }
+    } finally { nBusy = false; }
   }
   async function swInit() {
     if (!('serviceWorker' in navigator)) return;
@@ -1950,47 +2010,55 @@ details.pq textarea{min-height:90px}
       return true;
     } catch (e) { return false; }
   }
-  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia; draftSet($('in-ans').value); });
+  $('in-ans').addEventListener('input', () => { updateAnswerControls(); draftSet($('in-ans').value); });
 
   $('f-answer').addEventListener('submit', async e => {
     e.preventDefault();
     const a = $('in-ans').value.trim();
-    if ((!a && !ansMedia) || !st || rec) return;
-    $('b-ans').disabled = true;
+    if ((!a && !ansMedia) || !st || rec || mediaPending || answerBusy) return;
+    const key = draftKey(st), media = ansMedia;
+    answerBusy = true;
+    updateAnswerControls();
     $('err-ans').hidden = true;
     const body = { token, pos: st.pos, a };
-    if (ansMedia) {
-      const id = ansMedia.id || await mediaUpload(ansMedia);
-      if (!id) { $('b-ans').disabled = false; return; }
-      ansMedia.id = id; body.media = id;
-    }
-    const r = await rpc('tf_answer', body);
-    if (r.ok || r.why === 'done') { if (ansMedia) { URL.revokeObjectURL(ansMedia.url); ansMedia = null; renderAnsMedia(); } }
-    // «done» = өмнөх оролдлого серверт хадгалагдсан ч хариу нь алдагдсан: амжилт гэж үзнэ.
-    if (r.ok || r.why === 'done') { $('in-ans').value = ''; draftSet(''); return load(true); }
-    if (!r.ok) {
-      $('b-ans').disabled = false;
+    try {
+      if (media) {
+        const id = media.id || await mediaUpload(media, body.token);
+        if (!id || !currentAnswer(key) || ansMedia !== media) return;
+        media.id = id; body.media = id;
+      }
+      const r = await rpc('tf_answer', body);
+      if (!st || draftKey(st) !== key) return;
+      if (r.ok || r.why === 'done') {
+        $('in-ans').value = ''; draftSet(''); clearAnswerMedia();
+        return await load(true);
+      }
       err('err-ans', r.why);
-      if (r.why === 'late' || r.why === 'done' || r.why === 'ended') setTimeout(() => load(true), 1200);
-      return;
+      if (r.why === 'late' || r.why === 'ended') await load(true);
+    } catch (error) {
+      if (currentAnswer(key)) showErr('err-ans', 'Хавсралт илгээгдсэнгүй. Дахин оролдоорой.');
+    } finally {
+      answerBusy = false;
+      updateAnswerControls();
     }
-    $('in-ans').value = '';
-    draftSet('');
-    load(true);
   });
 
-  $('b-skip').addEventListener('click', async e => {
-    if (!st) return;
-    const b = e.currentTarget;
-    b.disabled = true;
+  $('b-skip').addEventListener('click', async () => {
+    if (!st || rec || mediaPending || answerBusy) return;
+    if (($('in-ans').value.trim() || ansMedia) &&
+        !confirm('Асуулт сольбол энэ асуултад бэлдсэн ноорог, хавсралт арилна. Солих уу?')) return;
+    const key = draftKey(st);
+    answerBusy = true;
+    updateAnswerControls();
     $('err-ans').hidden = true;
-    const r = await rpc('tf_skip', { token, pos: st.pos });
-    b.disabled = false;
-    if (!r.ok) { err('err-ans', r.why); return load(true); }
-    $('in-ans').value = '';
-    draftSet('');
-    await load(true);
-    toast('Асуулт солигдлоо');
+    try {
+      const r = await rpc('tf_skip', { token, pos: st.pos });
+      if (!st || draftKey(st) !== key) return;
+      if (!r.ok) { err('err-ans', r.why); return await load(true); }
+      $('in-ans').value = ''; draftSet(''); clearAnswerMedia();
+      await load(true);
+      toast('Асуулт солигдлоо');
+    } finally { answerBusy = false; updateAnswerControls(); }
   });
 
   // Урилга илгээсэн/хуулсныг удирдлагын шилжилтийн самбарт тэмдэглэнэ (нэг удаа).
@@ -2058,7 +2126,7 @@ details.pq textarea{min-height:90px}
   });
   async function restart(inv, errId) {
     const r = await rpc('tf_restart', inv ? { token, invite: inv } : { token });
-    if (r.ok) resetPlay();   // хуучин хосын тоглоомын өгөгдөл шинэ хост гарахгүй
+    if (r.ok) { resetPlay(); clearAnswerMedia(); draftSet(''); }
     if (!r.ok) {
       if (inv && (r.why === 'full' || r.why === 'gone' || r.why === 'own' || r.why === 'active')) { pendInv = ''; offer = null; toast(WHY[r.why]); return load(true); }
       return err(errId, r.why);
@@ -2250,9 +2318,10 @@ details.pq textarea{min-height:90px}
   function signedOut(msg) {
     clearInterval(poll); clearInterval(nextT);
     resetPlay();
+    clearAnswerMedia();
     try { localStorage.removeItem(LOCK); localStorage.removeItem(LOCK + '_f'); } catch (e) {}
     unlocked = false;
-    token = ''; save(''); st = null; mySub = null; synced = false;
+    token = ''; save(''); st = null; mySub = null; confirmedPush = null;
     inAccount = false; pendInv = ''; offer = null; emailEdit = false;
     pend('tf_epend', null);
     resetConfirms();
@@ -3333,7 +3402,7 @@ details.pq textarea{min-height:90px}
   document.addEventListener('visibilitychange', () => { if (!document.hidden && token && st) load(true); });
 
   // ── Шинэ хувилбар хүргэх (2026-12-09): нүүр дэлгэцийн апп, нээлттэй таб арын горимоос буцаж ирэхэд ХУУЧИН кодоороо ажилласаар
-  // байдаг (iPhone дахин ачаалдаггүй) тул шинэчлэл хэрэглэгчид хэзээ ч хүрэхгүй байв (имэйл заавал болсныг Анужин харсангүй).
+  // байдаг тул шинэчлэл хэрэглэгчдэд хүрэхгүй тохиолдол гардаг.
   // Ачаалснаас хойш index.html-ийн хэшийг тэмдэглэнэ; 10+ минут нуугдаад буцаж ирэхэд эсвэл 30 минут тутам (юу ч бичээгүй үед)
   // сервер дээрх хувилбар өөр бол хуудсыг дахин ачаална. Хариултын ноорог, бүртгэлийн алхам localStorage-д хадгалагддаг. ──
   let buildHash = '', verHiddenAt = 0, verBusy = false;
@@ -3346,22 +3415,26 @@ details.pq textarea{min-height:90px}
     for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
     return t.length + ':' + h;
   }
-  const busyTyping = () => {
+  const busyUpdating = () => {
     const a = document.activeElement;
-    return !!document.querySelector('.sheet-bg') || (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !!a.value);
+    return answerBusy || mediaPending || !!rec || !!ansMedia || memForm || aBusy || eBusy ||
+      !!document.querySelector('.sheet-bg') || (!!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !!a.value) ||
+      (!token && !$('f-try').hidden && !!$('in-try').value.trim());
   };
-  async function checkVersion(idle) {
-    if (verBusy || !buildHash || (idle && busyTyping())) return;
+  async function checkVersion() {
+    if (verBusy || !buildHash || document.hidden || busyUpdating()) return;
     verBusy = true;
-    try { const h = await pageHash(); if (h && h !== buildHash) { location.reload(); return; } } catch (e) {}
-    verBusy = false;
+    try {
+      const h = await pageHash();
+      if (h && h !== buildHash && !document.hidden && !busyUpdating()) location.reload();
+    } catch (e) {} finally { verBusy = false; }
   }
   setTimeout(() => { pageHash().then(h => { buildHash = h; }).catch(() => {}); }, 4000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { verHiddenAt = Date.now(); return; }
-    if (verHiddenAt && Date.now() - verHiddenAt > 10 * 60e3) checkVersion(false);
+    if (verHiddenAt && Date.now() - verHiddenAt > 10 * 60e3) checkVersion();
   });
-  setInterval(() => { if (!document.hidden) checkVersion(true); }, 30 * 60e3);
+  setInterval(checkVersion, 30 * 60e3);
 
   swInit();
   boot();
