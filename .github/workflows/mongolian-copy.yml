@@ -1,0 +1,31 @@
+name: Монгол бичвэр
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - index.html
+      - sw.js
+      - manifest.webmanifest
+      - 'db/*.sql'
+      - test/mongolian-copy.mjs
+      - .github/workflows/mongolian-copy.yml
+
+permissions:
+  contents: read
+
+jobs:
+  mongolian-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Шинээр нэмсэн бичвэрийг шалгах
+        env:
+          COPY_BASE: ${{ github.event.pull_request.base.sha }}
+        run: node test/mongolian-copy.mjs --base "$COPY_BASE"
