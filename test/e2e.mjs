@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Twofess-ийн үндсэн урсгалын автомат тест (2026-12-09).
-//   Имэйлээр бүртгүүлэх → хайртаа урих → хайрт нь холбоосоор нэгдэх → хоёулаа хариулах → хариулт нээгдэх → сэтгэл санаа →
-//   Google-ээр нэвтрэх (Google руу шилжих, буцаж ирэх, нэр батлах).
+//   Бүртгүүлэхээс өмнө эхний асуултад хариулах → имэйлээр бүртгүүлэх (хариулт өөрөө илгээгдэнэ) → хайртаа урих → хайрт нь
+//   холбоосоор орж, хариулаад бүртгүүлэх → хоёулаа хариултаа харах → сэтгэл санаа → хуваалцах карт →
+//   «Бүртгэлтэй юу? Нэвтрэх» → Google-ээр нэвтрэх (Google руу шилжих, буцаж ирэх, нэр батлах).
 // Хөтөч = Chrome (headless), Chrome DevTools Protocol-оор. Нэмэлт сан СУУЛГАХГҮЙ: Node 22+ (WebSocket, fetch).
 // Сервер = ЖИНХЭНЭ api.kittera.com. Үүссэн хос «туршилт» (is_test) бөгөөд төгсгөлд бүртгэлүүд устгагдана.
 // Хуурамчаар солих зүйл (жинхэнэ имэйл явуулахгүй, Google бүртгэлгүй ажиллахын тулд):
@@ -177,8 +178,16 @@ try {
   const A = await user('А'), B = await user('Б'), G = await user('Google');
   let code = '';
 
-  await step('А имэйлээр бүртгүүлнэ', async () => {
+  await step('А бүртгүүлэхээс өмнө эхний асуултад хариулна', async () => {
     await A.go(APP);
+    await A.until(A.visible('#welcome-slot #try #f-try'), 'нүүр хуудасны асуулт');
+    if (await A.ev(A.visible('#a-email'))) throw new Error('хариулахаас өмнө бүртгэл гарлаа');
+    await A.type('#in-try', 'Хариулт А');
+    await A.submit('#f-try');
+    await A.until(`${A.text('#try-mine')}.includes('Хариулт А')`, 'хадгалсан хариулт');
+  });
+
+  await step('А имэйлээр бүртгүүлнэ, хариулт нь өөрөө илгээгдэнэ', async () => {
     await A.until(A.visible('#welcome-slot #a-email'), 'нүүр хуудасны имэйлийн маягт');
     await A.type('#in-aemail', 'e2e-a@example.com');
     await A.submit('#a-email');
@@ -188,6 +197,7 @@ try {
     await A.type('#in-aname', 'Тест А');
     await A.submit('#a-name');
     await A.until(A.visible('#invite'), 'хайртаа урих карт');
+    await A.until(`${A.text('#answers')}.includes('Хариулт А')`, 'бүртгүүлэхээс өмнөх хариулт хадгалагдсан');
   });
 
   await step('А хайртаа урина (холбоосыг хуулна)', async () => {
@@ -200,14 +210,15 @@ try {
     if (!A.rpc.includes('tf_invited')) throw new Error('tf_invited дуудагдсангүй');
   });
 
-  await step('А түрүүлж хариулна', async () => {
-    await A.type('#in-ans', 'Хариулт А');
-    await A.submit('#f-answer');
-    await A.until(`${A.text('#answers')}.includes('Хариулт А')`, 'өөрийн хариулт');
+  await step('Б урилгын холбоосоор орж, А хариулсныг хараад хариулна', async () => {
+    await B.go(APP + '?j=' + code);
+    await B.until(`${B.text('#join-slot #try-from')}.includes('Тест А хариулчихсан')`, 'урилгын хуудасны асуулт');
+    if ((await B.ev('document.body.innerText')).includes('Хариулт А')) throw new Error('урилгын хуудсанд А-гийн хариулт харагдлаа');
+    await B.type('#in-try', 'Хариулт Б');
+    await B.submit('#f-try');
   });
 
-  await step('Б урилгын холбоосоор нэгдэнэ', async () => {
-    await B.go(APP + '?j=' + code);
+  await step('Б бүртгүүлээд нэгдэнэ, хоёулаа хариултаа харна', async () => {
     await B.until(B.visible('#join-slot #a-email'), 'урилгын хуудасны имэйлийн маягт');
     await B.type('#in-aemail', 'e2e-b@example.com');
     await B.submit('#a-email');
@@ -217,13 +228,6 @@ try {
     await B.type('#in-aname', 'Тест Б');
     await B.submit('#a-name');
     await B.until(`${B.text('#pair')}.includes('Тест А')`, 'хос болсон (толгойд хайртын нэр)');
-  });
-
-  await step('Б: А-гийн хариулт хаалттай, хариулбал нээгдэнэ', async () => {
-    await B.until(`${B.text('#answers')}.includes('Чи хариулбал нээгдэнэ')`, 'хаалттай хариулт');
-    if ((await B.ev(B.text('#answers'))).includes('Хариулт А')) throw new Error('хариулахаас өмнө хайртын хариулт харагдлаа');
-    await B.type('#in-ans', 'Хариулт Б');
-    await B.submit('#f-answer');
     await B.until(`${B.text('#answers')}.includes('Хариулт А') && ${B.text('#answers')}.includes('Хариулт Б')`, 'хоёр хариулт');
   });
 
@@ -244,7 +248,9 @@ try {
 
   await step('Google: Google руу зөв шилжинэ, буцаж ирээд нэвтэрнэ', async () => {
     await G.go(APP);
-    await G.until(G.visible('#welcome-slot #a-email'), 'нүүр хуудас');
+    await G.until(G.visible('#b-have'), 'нүүр хуудасны «Нэвтрэх»');
+    await G.click('#b-have');
+    await G.until(G.visible('#welcome-slot #a-email'), 'нэвтрэх маягт');
     const on = await G.ev(`(() => { const b = document.querySelector('#b-google'); return !!b && !!(b.offsetWidth || b.offsetHeight); })()`);
     if (!on) { log('Google товч харагдахгүй (tf_config.google_client хоосон): алгаслаа'); return; }
     await G.click('#b-google');

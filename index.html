@@ -153,6 +153,11 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .skpill.meet{color:var(--ink);background:var(--bg)}
 .remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
 .remind[hidden]{display:none}
+#try .q{margin:0 0 14px}
+#try .try-from{margin:0 0 14px}
+#try-done .ans{border-top:0;margin:0;padding:0}
+#try-done .remind{margin-top:14px}
+#try-have{margin-top:14px}
 #mood h2,#about h2,#meet h2{margin:0 0 4px}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
 .mgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
@@ -322,6 +327,21 @@ details.pq textarea{min-height:90px}
   <section id="v-welcome" hidden>
     <h1>Хайртайгаа өдөр бүр нэг асуулт</h1>
     <div id="welcome-slot">
+      <div class="card" id="try" hidden>
+        <p class="qnum" id="try-k">Эхний асуулт</p>
+        <p class="q" id="try-q"></p>
+        <p class="remind try-from" id="try-from" hidden></p>
+        <form id="f-try">
+          <textarea id="in-try" maxlength="500" placeholder="Хариултаа бич" aria-label="Хариулт"></textarea>
+          <button class="btn wide" type="submit" id="b-try" disabled>Хариулах</button>
+        </form>
+        <div id="try-done" hidden>
+          <div class="ans"><p class="who">Чиний хариулт</p><p class="txt" id="try-mine"></p></div>
+          <div class="links"><button class="linkbtn" type="button" id="b-try-edit">Засах</button></div>
+          <p class="remind" id="try-next"></p>
+        </div>
+        <div class="links" id="try-have"><button class="linkbtn" type="button" id="b-have">Бүртгэлтэй юу? Нэвтрэх</button></div>
+      </div>
       <div class="card" id="auth" hidden>
         <div id="a-social" hidden>
           <div id="g-btn" hidden></div>
@@ -757,9 +777,12 @@ details.pq textarea{min-height:90px}
       const r = await rpc('tf_join', { invite: j });
       if (r.ok) {
         $('join-title').textContent = (r.from || 'Хайрт чинь') + ' чамайг урьж байна';
+        tryInfo = r.q ? { q: r.q, pos: +r.pos || 0, inv: j, from: r.from || '', answered: !!r.answered } : null;
         show('join');
         placeAuth('join');
-        (MAIL ? focusAuth : () => $('in-jname').focus())();
+        visit('join');
+        if (!MAIL) $('in-jname').focus();
+        else if (!$('auth').hidden) focusAuth();
       } else if (r.why === 'full') {
         $('jb-title').textContent = 'Энэ урилга ашиглагдсан';
         $('jb-text').textContent = 'Энэ холбоосоор хоёр хүн аль хэдийн холбогдсон. Чи тэдний нэг бол доорх товчоор имэйлээрээ нэвтэр.';
@@ -773,8 +796,10 @@ details.pq textarea{min-height:90px}
       }
       return;
     }
+    tryInfo = Q0 ? { q: Q0, pos: 0, inv: '' } : null;
     show('welcome');
     placeAuth('welcome');
+    visit('home');
   }
 
   $('f-create').addEventListener('submit', async e => {
@@ -831,6 +856,7 @@ details.pq textarea{min-height:90px}
     }
     const keepDraft = st && st.pos === r.pos ? $('in-ans').value : '';
     st = r;
+    if (tryGet() && await applyTry()) return load(quiet, fromPoll);
     await checkOffer();
     pollTyping = !!fromPoll && typingMore();
     render(keepDraft);
@@ -1486,6 +1512,8 @@ details.pq textarea{min-height:90px}
   $('b-jb-restore').addEventListener('click', async () => {
     history.replaceState(null, '', location.pathname);
     await mailInfo();
+    tryInfo = Q0 ? { q: Q0, pos: 0, inv: '' } : null;
+    trySkip = true;   // «Би энэ хосын нэг нь»: бүртгэлтэй хүн, шууд нэвтрэнэ
     show('welcome');
     placeAuth('welcome');
     if (MAIL) focusAuth(); else $('in-name').focus();
@@ -1495,7 +1523,7 @@ details.pq textarea{min-height:90px}
   // Нэг урсгал: имэйл → код → (шинэ хүн бол) нэр → хос үүсгэх, урилгатай бол нэгдэх. Бүртгэлтэй имэйл шууд өөрийн хосоо нээнэ.
   // Нууц үг байхгүй. Имэйлээ шалгахаар гарахад апп хаагдаж болох тул хүлээлтийг 15 минут хадгална (tf_apend).
   // tf_config.mail унтарсан үед л хуучин «зөвхөн нэр» зам (f-create, f-join) гарна.
-  let MAIL = null, aBusy = false, eBusy = false, emailEdit = false, authWhere = 'welcome';
+  let MAIL = null, Q0 = '', aBusy = false, eBusy = false, emailEdit = false, authWhere = 'welcome';
   const PEND_MS = 15 * 60 * 1000;
   const digits = s => String(s || '').replace(/\D/g, '');
   const looksEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
@@ -1511,13 +1539,16 @@ details.pq textarea{min-height:90px}
     if (MAIL === null) {
       const r = await rpc('tf_info', {});
       MAIL = r.ok ? !!r.mail : true;
+      Q0 = r.ok ? r.q0 || '' : '';
       GOOGLE = r.ok && /^[a-z0-9.-]+\.apps\.googleusercontent\.com$/.test(r.google || '') ? r.google : '';
     }
     return MAIL;
   }
   function placeAuth(where) {
     authWhere = where;
-    $(where === 'join' ? 'join-slot' : 'welcome-slot').appendChild($('auth'));
+    const slot = $(where === 'join' ? 'join-slot' : 'welcome-slot');
+    slot.appendChild($('try'));
+    slot.appendChild($('auth'));
     $('auth').hidden = !MAIL;
     $('f-create').hidden = !!MAIL;
     $('f-join').hidden = !!MAIL;
@@ -1526,6 +1557,72 @@ details.pq textarea{min-height:90px}
     $('b-aname').textContent = where === 'join' ? 'Нэгдэх' : 'Эхлэх';
     $('err-auth').hidden = true;
     authShow();
+    renderTry();
+  }
+
+  // ── Бүртгүүлэхээс өмнө хариулах (2026-12-09): нэвтрээгүй хүн эхний асуултад (урилгаар орсон бол тэр хосын одоогийн
+  // асуултад) хариулна, бүртгэлийг дараа нь асууна. Хариулт ЗӨВХӨН энэ утсанд (tf_try) хадгалагдаж, бүртгүүлмэгц load() дотор
+  // tf_answer-аар илгээгдэнэ (applyTry). Хүн бүртгэлтэй бол «Нэвтрэх»-ээр шууд нэвтэрнэ. Алхмыг tf_visit тоолно (удирдлага). ──
+  const TRY = 'tf_try';
+  let tryInfo = null, tryEdit = false, trySkip = false;
+  function tryGet() { try { const v = JSON.parse(localStorage.getItem(TRY) || 'null'); return v && Date.now() - v.at < 3 * 864e5 ? v : null; } catch (e) { return null; } }
+  function trySet(v) { try { if (v) localStorage.setItem(TRY, JSON.stringify(Object.assign({}, v, { at: Date.now() }))); else localStorage.removeItem(TRY); } catch (e) {} }
+  function visit(kind) {
+    try { if (localStorage.getItem('tf_v_' + kind)) return; localStorage.setItem('tf_v_' + kind, '1'); } catch (e) {}
+    rpc('tf_visit', { device: DEV, kind, src: SRC });
+  }
+  function renderTry() {
+    const info = tryInfo, on = !!MAIL && !!info && !!info.q;
+    $('try').hidden = !on;
+    if (!on) return;
+    const t = tryGet(), p = pendGet('tf_apend');
+    const mine = t && t.pos === info.pos && (t.inv || '') === (info.inv || '') ? t : null;
+    $('try-q').textContent = info.q;
+    $('try-k').textContent = info.inv ? 'Өнөөдрийн асуулт' : 'Эхний асуулт';
+    $('try-from').hidden = !info.inv;
+    if (info.inv) $('try-from').textContent = '🔒 ' + (info.from || 'Хайрт чинь') +
+      (info.answered ? ' хариулчихсан. Чи хариулбал хоёулаа хариултаа харна.' : ' энэ асуултад чамтай хамт хариулахыг хүсэж байна.');
+    const done = !!mine && !tryEdit;
+    $('f-try').hidden = done;
+    $('try-done').hidden = !done;
+    if (done) {
+      $('try-mine').textContent = mine.a;
+      $('try-next').textContent = info.inv ? 'Одоо бүртгүүлээд нэгд. Тэгмэгц хоёулаа хариултаа харна.'
+        : 'Одоо бүртгүүл. Хариулт чинь хадгалагдаж, хайртаа урих холбоос гарна.';
+    }
+    $('b-try').disabled = !$('in-try').value.trim();
+    const showAuth = done || !!p || trySkip;
+    $('auth').hidden = !showAuth;
+    $('try-have').hidden = showAuth;
+    if (authWhere === 'join') $('join-lead').textContent = 'Та хоёр өдөр бүр нэг асуултад нууцаар хариулж, хоёулаа хариулсны дараа хариултаа харна.';
+  }
+  $('in-try').addEventListener('input', () => { $('b-try').disabled = !$('in-try').value.trim(); });
+  $('f-try').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = $('in-try').value.trim();
+    if (!a || !tryInfo) return;
+    trySet({ a, pos: tryInfo.pos, inv: tryInfo.inv || '', from: tryInfo.from || '' });
+    visit(tryInfo.inv ? 'joinans' : 'try');
+    tryEdit = false;
+    $('in-try').blur();
+    renderTry();
+    $('try-done').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  $('b-try-edit').addEventListener('click', () => {
+    const t = tryGet();
+    tryEdit = true; $('in-try').value = t ? t.a : '';
+    renderTry(); $('in-try').focus();
+  });
+  $('b-have').addEventListener('click', () => { trySkip = true; renderTry(); focusAuth(); });
+  // Бүртгүүлсний дараа: хадгалсан хариултыг ЗӨВХӨН зөв хос, зөв асуултад илгээнэ (бүртгэлтэй хүний өөр хост биш).
+  async function applyTry() {
+    const t = tryGet();
+    trySet(null);
+    if (!t || !st || st.ended || !st.q || st.mine != null || st.pos !== t.pos) return false;
+    if (t.inv ? !st.partner || (t.from && st.partner !== t.from) : !!st.partner) return false;
+    const r = await rpc('tf_answer', { token, pos: t.pos, a: t.a });
+    if (r.ok) toast('Хариулт чинь хадгалагдлаа');
+    return !!r.ok;
   }
   function authShow() {
     const p = pendGet('tf_apend');

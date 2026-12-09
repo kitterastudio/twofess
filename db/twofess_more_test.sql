@@ -196,6 +196,31 @@ begin
   raise notice 'PROFILE MOOD MEET OK';
 end $$;
 
+-- Бүртгүүлэхээс өмнө хариулах (2026-12-09): эхний асуулт, урилгын асуулт, зочны алхам
+do $$
+declare a jsonb; r jsonb; n int;
+begin
+  r := tf_info('{}');
+  assert r->>'q0' = (select replace(q, '{n}', 'хайрт чинь') from tf_questions where pos = 0), 'q0 ' || r::text;
+  a := tf_create('{"name":"Урилга","test":true}');
+  r := tf_join(json_build_object('invite', a->>'invite'));
+  assert (r->>'check')::boolean and (r->>'pos')::int = 0 and r->>'q' is not null and not (r->>'answered')::boolean, 'join check ' || r::text;
+  assert r->'a' is null and r->'answer' is null, 'no answer leak';
+  perform tf_answer(json_build_object('token', a->>'token', 'pos', 0, 'a', 'нууц хариулт'));
+  r := tf_join(json_build_object('invite', a->>'invite'));
+  assert (r->>'answered')::boolean and position('нууц хариулт' in r::text) = 0, 'answered, no leak ' || r::text;
+  -- Зочны алхам: төрөл бүр нэг удаа, буруу утгыг хүлээхгүй
+  assert tf_visit('{"device":"e2etestdev01","kind":"nope"}')->>'why' = 'bad', 'bad kind';
+  assert tf_visit('{"device":"Ab!","kind":"home"}')->>'why' = 'bad', 'bad device';
+  assert (tf_visit('{"device":"e2etestdev01","kind":"home","src":"facebook"}')->>'ok')::boolean, 'visit home';
+  assert (tf_visit('{"device":"e2etestdev01","kind":"home","src":"direct"}')->>'ok')::boolean, 'visit home again';
+  select count(*) into n from tf_visits where device = 'e2etestdev01';
+  assert n = 1 and (select src from tf_visits where device = 'e2etestdev01') = 'facebook', 'visit once ' || n;
+  assert (tf_visit('{"device":"e2etestdev01","kind":"try"}')->>'ok')::boolean, 'visit try';
+  assert (select count(*) from tf_visits where device = 'e2etestdev01') = 2, 'try recorded';
+  raise notice 'TRY BEFORE SIGNUP OK';
+end $$;
+
 set role anon;
 do $$ begin
   assert tf_notify_set('{"token":"x","off":[]}')->>'why' = 'auth', 'anon notify auth';
@@ -209,6 +234,7 @@ do $$ begin
   assert tf_mood('{"token":"x","mood":"sad"}')->>'why' = 'auth', 'anon mood';
   assert tf_meet('{"token":"x"}')->>'why' = 'auth', 'anon meet';
   begin perform 1 from tf_moods; raise exception 'anon read moods'; exception when insufficient_privilege then null; end;
+  begin perform 1 from tf_visits; raise exception 'anon read visits'; exception when insufficient_privilege then null; end;
   begin perform 1 from tf_media; raise exception 'anon read media'; exception when insufficient_privilege then null; end;
   begin perform tf_repair_plan(1); raise exception 'anon repair plan'; exception when insufficient_privilege then null; end;
   raise notice 'MORE ANON BOUNDARY OK';

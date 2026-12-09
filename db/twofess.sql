@@ -10,7 +10,7 @@
 --      tf_end, tf_restart, tf_rename, tf_logout, tf_delete_account,
 --      tf_react, tf_comment, tf_more, tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
 --      tf_social_start, tf_social_finish, tf_answer_edit, tf_skip, tf_notify_set, tf_repair, tf_depth, tf_media_put,
---      tf_media_get, tf_memories, tf_memory_add, tf_memory_del, tf_invited, tf_profile, tf_mood, tf_meet. Бүрэн жагсаалт = файлын
+--      tf_media_get, tf_memories, tf_memory_add, tf_memory_del, tf_invited, tf_profile, tf_mood, tf_meet, tf_visit. Бүрэн жагсаалт = файлын
 --      төгсгөлийн grant мөр (тэнд нэмээгүй функц anon-д нээгдэхгүй).
 
 --      Хүн бүр өөрийн нууц токентой (утсанд хадгална), DB-д токены sha256 л хадгалагдана.
@@ -237,7 +237,17 @@ create table if not exists tf_moods (
   primary key (member_id, day)
 );
 -- Улирлын багц (2026-12-09): 'MM-DD..MM-DD' хугацаанд эсвэл 'anniv' = хосын ой ойртоход апп дээр онцлогдоно.
-alter table tf_packs add column if not exists season text;           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
+alter table tf_packs add column if not exists season text;
+-- Бүртгүүлэхээс өмнөх алхам (2026-12-09): нэвтрээгүй хүн нүүр/урилгын хуудсанд орсон (home, join), асуултад хариулсан (try,
+-- joinans). Утасны санамсаргүй дугаар (tf_members.device-тэй ижил) бүрд төрөл бүрийн ЭХНИЙ удаа л. Нэр, IP, хариулт хадгалахгүй.
+-- Удирдлагын шилжилтийн самбарт «сайтад орсон → хариулсан → бүртгүүлсэн» (бүртгэл = ижил device-тэй tf_members).
+create table if not exists tf_visits (
+  device     text not null,
+  kind       text not null check (kind in ('home', 'try', 'join', 'joinans')),
+  src        text not null default '',
+  at         timestamptz not null default now(),
+  primary key (device, kind)
+);           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
 alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
@@ -587,9 +597,14 @@ begin
   select count(*) into n from tf_members where couple_id = c.id;
   if n >= 2 then return jsonb_build_object('ok', false, 'why', 'full'); end if;
   if v_name = '' then
-    -- Нэр бичихээс өмнө урилга хүчинтэй эсэхийг шалгаж, урьсан хүний нэрийг буцаана.
+    -- Нэр бичихээс өмнө урилга хүчинтэй эсэхийг шалгаж, урьсан хүний нэр, одоогийн асуултыг ({n} = урьсан хүн) буцаана:
+    -- урилгаар орсон хүн бүртгүүлэхээсээ өмнө хариулна (2026-12-09). Урьсан хүний ХАРИУЛТ биш, хариулсан эсэх л.
     return jsonb_build_object('ok', true, 'check', true,
-      'from', (select name from tf_members where couple_id = c.id order by id limit 1));
+      'from', (select name from tf_members where couple_id = c.id order by id limit 1),
+      'pos', c.cur,
+      'q', (select replace(q.q, '{n}', coalesce((select name from tf_members where couple_id = c.id order by id limit 1), 'хайрт чинь'))
+              from tf_questions q where q.pos = c.cur),
+      'answered', exists (select 1 from tf_answers a where a.couple_id = c.id and a.pos = c.cur));
   end if;
   v_tok := tf_new_token();
   insert into tf_members (couple_id, name, token_hash, device, src) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'));
@@ -1375,10 +1390,35 @@ exception when others then
 end $$;
 
 -- ── POST /rpc/tf_info  {}  →  {ok, mail}: нүүр хуудас имэйлээр нэвтрэх хэсгийг харуулах эсэх ──────
+-- q0 = шинэ хосын эхний асуулт: нэвтрээгүй хүн бүртгүүлэхээсээ өмнө хариулна (2026-12-09).
 create or replace function public.tf_info(payload json)
 returns jsonb language sql security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('ok', true, 'mail', tf_mail_on(),
-    'google', coalesce((select value from tf_config where key = 'google_client'), '')) $$;
+    'google', coalesce((select value from tf_config where key = 'google_client'), ''),
+    'q0', (select replace(q, '{n}', 'хайрт чинь') from tf_questions where pos = 0)) $$;
+
+-- ── POST /rpc/tf_visit  {device, kind, src}  →  {ok} ── нэвтрээгүй хүний алхам (удирдлагын шилжилтийн самбарт).
+-- Хөтөчийн автомат тест (HeadlessChrome), ботыг тоолохгүй. Нэг IP-ээс цагт 120.
+create or replace function public.tf_visit(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_dev text; v_kind text; v_hash text; v_ua text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_dev := tf_dev(p->>'device'); v_kind := coalesce(p->>'kind', '');
+  if v_dev = '' or v_kind not in ('home', 'try', 'join', 'joinans') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  begin v_ua := coalesce(nullif(current_setting('request.headers', true), '')::jsonb->>'user-agent', '');
+  exception when others then v_ua := ''; end;
+  if v_ua ~* '(headless|bot|crawl|spider|preview|lighthouse)' then return jsonb_build_object('ok', true); end if;
+  v_hash := tf_ip_hash();
+  if v_hash <> '' and (select count(*) from tf_hits where ip_hash = v_hash and kind = 'visit' and at > now() - interval '1 hour') >= 120 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  insert into tf_hits (ip_hash, kind) values (v_hash, 'visit');
+  insert into tf_visits (device, kind, src) values (v_dev, v_kind, tf_src(p->>'src')) on conflict (device, kind) do nothing;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
 
 -- ── POST /rpc/tf_email_start  {token, email}  →  {ok, hint} | why: auth · off · email · same · limit · busy ──
 -- Имэйл холбох код илгээнэ. Хязгаар: нэг хүн цагт 5, нэг имэйл рүү цагт 5, нэг IP-ээс цагт 20, бүгдээрээ өдөрт mail_day.
@@ -2077,7 +2117,7 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
-  public.tf_mood(json), public.tf_meet(json) from public;
+  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
@@ -2087,11 +2127,11 @@ grant execute on function public.tf_create(json), public.tf_join(json), public.t
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
-  public.tf_mood(json), public.tf_meet(json) to anon;
+  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
-  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social, tf_streak_fix, tf_media, tf_memories, tf_moods from public, anon, authenticated;
+  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social, tf_streak_fix, tf_media, tf_memories, tf_moods, tf_visits from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
   tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq, tf_social_id_seq, tf_media_id_seq, tf_memories_id_seq
   from public, anon, authenticated;
