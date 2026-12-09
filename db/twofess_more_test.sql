@@ -129,6 +129,73 @@ begin
   raise notice 'MEDIA AND MEMORIES OK';
 end $$;
 
+-- Урилга, хосын тухай, сэтгэл санаа, уулзалт, урилгын сануулга (2026-12-09)
+do $$
+declare a jsonb; b jsonb; ta text; tb text; ma bigint; mb bigint; cid bigint; r jsonb; s jsonb; n int; c2 jsonb; c2id bigint; m2 bigint;
+begin
+  a := tf_create('{"name":"Профайл","test":true}'); ta := a->>'token'; ma := tf_auth(ta);
+  select couple_id into cid from tf_members where id = ma;
+  -- Урилга илгээсэн цаг нэг л удаа тавигдана
+  assert (tf_invited(json_build_object('token', ta))->>'ok')::boolean, 'invited';
+  assert (select invite_sent_at is not null from tf_couples where id = cid), 'invite_sent_at set';
+  s := tf_state(json_build_object('token', ta));
+  assert (s->>'alone_h')::int = 0, 'alone hours ' || s::text;
+  -- Урилгын сануулга: 24 цагийн дараа нэг л удаа, мэдэгдэл асаасан бол
+  update tf_couples set created_at = now() - interval '25 hours' where id = cid;
+  update tf_members set notify_hour = 0 where id = ma;
+  insert into tf_push (member_id, endpoint, p256dh, auth) values (ma, 'https://fcm.googleapis.com/x-inv-test', repeat('k', 60), repeat('a', 20));
+  select count(*) into n from tf_push_daily(now()) d where d.member_id = ma and d.body like 'Хайрт чинь хараахан нэгдээгүй%';
+  assert n = 1, 'invite reminder once ' || n;
+  select count(*) into n from tf_push_daily(now()) d where d.member_id = ma;
+  assert n = 0, 'invite reminder not repeated ' || n;
+  -- Хосын тухай: анх «1 жил хүрэхгүй» гэвэл гүн «Дунд», дараа нь солиход гүн хөдлөхгүй
+  assert tf_profile(json_build_object('token', ta, 'together', 'xx'))->>'why' = 'bad', 'bad together';
+  assert tf_profile(json_build_object('token', ta))->>'why' = 'bad', 'empty profile';
+  r := tf_profile(json_build_object('token', ta, 'together', 'lt1'));
+  assert (r->>'ok')::boolean and (r->>'depth')::int = 2, 'lt1 depth 2 ' || r::text;
+  r := tf_profile(json_build_object('token', ta, 'together', '10p', 'living', 'far'));
+  assert (r->>'depth')::int = 2, 'depth kept ' || r::text;
+  s := tf_state(json_build_object('token', ta));
+  assert s->>'together' = '10p' and s->>'living' = 'far', 'profile in state ' || s::text;
+  -- Хамт амьдардаг хосын асуулт тусдаа амьдардаг хост очихгүй
+  update tf_couples set depth = 3, cur = 83 where id = cid;
+  assert tf_next_pos(cid) = 85, 'far skips cohab q ' || tf_next_pos(cid);
+  perform tf_profile(json_build_object('token', ta, 'living', 'together'));
+  assert tf_next_pos(cid) = 84, 'together gets cohab q ' || tf_next_pos(cid);
+  update tf_couples set cur = 0 where id = cid;
+  -- Гараар тавьсан гүнийг «1 жил хүрэхгүй» хөндөхгүй
+  c2 := tf_create('{"name":"Гүн","test":true}'); m2 := tf_auth(c2->>'token');
+  select couple_id into c2id from tf_members where id = m2;
+  perform tf_depth(json_build_object('token', c2->>'token', 'depth', 1));
+  assert (tf_profile(json_build_object('token', c2->>'token', 'together', 'lt1'))->>'depth')::int = 1, 'manual depth kept';
+  -- Сэтгэл санаа: хайрт нь өдрийн анхных дээр л мэдэгдэл авна
+  b := tf_join(json_build_object('invite', a->>'invite', 'name', 'Хайрт')); tb := b->>'token'; mb := tf_auth(tb);
+  insert into tf_push (member_id, endpoint, p256dh, auth) values (mb, 'https://fcm.googleapis.com/y-inv-test', repeat('k', 60), repeat('a', 20));
+  assert tf_mood(json_build_object('token', ta, 'mood', 'meh'))->>'why' = 'bad', 'bad mood';
+  assert (tf_mood(json_build_object('token', ta, 'mood', 'sad'))->>'ok')::boolean, 'mood';
+  assert (select count(*) from tf_push_queue where member_id = mb and body like 'Профайл сэтгэл санаагаа хуваалцлаа: 😔%') = 1, 'mood push';
+  assert (tf_mood(json_build_object('token', ta, 'mood', 'happy'))->>'ok')::boolean, 'mood change';
+  assert (select count(*) from tf_push_queue where member_id = mb and body like 'Профайл сэтгэл санаагаа%') = 1, 'mood change no push';
+  s := tf_state(json_build_object('token', tb));
+  assert s->>'mood_them' = 'happy' and s->'mood_me' = 'null'::jsonb and s->'alone_h' = 'null'::jsonb, 'mood state ' || s::text;
+  -- Уулзалт: өнгөрсөн, 2 жилээс хол огноо болохгүй; арилгаж болно
+  assert tf_meet(json_build_object('token', ta, 'day', tf_today() - 1))->>'why' = 'bad', 'past meet';
+  assert tf_meet(json_build_object('token', ta, 'day', tf_today() + 800))->>'why' = 'bad', 'far meet';
+  r := tf_meet(json_build_object('token', ta, 'day', tf_today() + 12));
+  assert (r->>'ok')::boolean and r->>'meet' = to_char(tf_today() + 12, 'YYYY-MM-DD'), 'meet ' || r::text;
+  assert tf_state(json_build_object('token', tb))->>'meet' = to_char(tf_today() + 12, 'YYYY-MM-DD'), 'partner sees meet';
+  assert (select count(*) from tf_push_queue where member_id = mb and body like 'Профайл дараагийн уулзалтын%') = 1, 'meet push';
+  update tf_couples set meet_on = tf_today() - 1 where id = cid;
+  assert tf_state(json_build_object('token', tb))->'meet' = 'null'::jsonb, 'past meet hidden';
+  assert (tf_meet(json_build_object('token', ta, 'day', null))->>'ok')::boolean, 'clear meet';
+  -- Баярын багц улирлын тэмдэгтэй
+  assert (select season from tf_packs where id = 'ann') = 'anniv' and (select count(*) from tf_pack_q where pack = 'tsagaan') = 12, 'holiday packs';
+  -- Бүртгэл устгахад сэтгэл санаа устна
+  perform tf_delete_account(json_build_object('token', ta));
+  assert not exists (select 1 from tf_moods where member_id = ma), 'moods deleted';
+  raise notice 'PROFILE MOOD MEET OK';
+end $$;
+
 set role anon;
 do $$ begin
   assert tf_notify_set('{"token":"x","off":[]}')->>'why' = 'auth', 'anon notify auth';
@@ -137,6 +204,11 @@ do $$ begin
   assert tf_media_put('{"token":"x","kind":"photo"}')->>'why' = 'auth', 'anon media put';
   assert tf_media_get('{"token":"x","id":1}')->>'why' = 'auth', 'anon media get';
   assert tf_memories('{"token":"x"}')->>'why' = 'auth', 'anon memories';
+  assert tf_invited('{"token":"x"}')->>'why' = 'auth', 'anon invited';
+  assert tf_profile('{"token":"x","living":"far"}')->>'why' = 'auth', 'anon profile';
+  assert tf_mood('{"token":"x","mood":"sad"}')->>'why' = 'auth', 'anon mood';
+  assert tf_meet('{"token":"x"}')->>'why' = 'auth', 'anon meet';
+  begin perform 1 from tf_moods; raise exception 'anon read moods'; exception when insufficient_privilege then null; end;
   begin perform 1 from tf_media; raise exception 'anon read media'; exception when insufficient_privilege then null; end;
   begin perform tf_repair_plan(1); raise exception 'anon repair plan'; exception when insufficient_privilege then null; end;
   raise notice 'MORE ANON BOUNDARY OK';

@@ -149,6 +149,31 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .ans.lock .lk{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;font-weight:600;color:var(--acc2)}
 .ans.lock:not(.done) .lk{color:var(--mut);font-weight:400}
 #acc-hint .btn{white-space:nowrap}
+.pills{display:flex;gap:6px;flex:none}
+.skpill.meet{color:var(--ink);background:var(--bg)}
+.remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
+.remind[hidden]{display:none}
+#mood h2,#about h2,#meet h2{margin:0 0 4px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
+.mgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
+.mgrid button span{font-size:26px;line-height:1.1}
+.mgrid button.on{border-color:var(--acc);background:var(--soft);color:var(--ink)}
+.mnow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 0}
+.mchip{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.mchip b{font-size:24px;line-height:1}
+.mchip i{font-style:normal;color:var(--mut);font-size:13px}
+.mtip{margin:10px 0 0;font-size:14px;color:var(--acc2)}
+.aq{font-weight:700;margin:14px 0 0}
+.seg.s4{grid-template-columns:repeat(2,1fr)}
+.seg.s3l button{font-size:13px}
+#acc-about{border-top:1px solid var(--line);margin:12px 0 0;padding:12px 0 0}
+#acc-about:empty{display:none}
+#acc-about .aq{margin:8px 0 0;font-weight:600;font-size:14px}
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(20,14,30,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px}
+.sheet .shprev{display:block;width:auto;max-width:100%;max-height:48vh;margin:0 auto 10px;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
+.sheet .tgl{font-size:14px}
 .mrow{display:flex;gap:8px;margin:8px 0 0}
 .mrow[hidden],.mprev[hidden]{display:none}
 .mbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--field);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
@@ -423,6 +448,7 @@ details.pq textarea{min-height:90px}
         <button class="btn ghost" type="button" id="b-copy-inv">Хуулах</button>
       </div>
       <span class="link" id="inv-link"></span>
+      <p class="remind" id="inv-remind" hidden></p>
     </div>
 
     <nav class="tabs" id="tabs" hidden>
@@ -433,7 +459,7 @@ details.pq textarea{min-height:90px}
 
     <div id="t-today">
     <div class="card" id="today">
-      <div class="qhead"><p class="qnum" id="qnum"></p><span class="skpill" id="sk-pill" hidden></span></div>
+      <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><span class="skpill" id="sk-pill" hidden></span></span></div>
       <p class="q" id="qtext"></p>
       <div id="answers" hidden></div>
       <form id="f-answer">
@@ -453,12 +479,17 @@ details.pq textarea{min-height:90px}
       <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
     </div>
 
+    <div class="card" id="mood" hidden></div>
+    <div class="card hint" id="season" hidden></div>
+
     <div class="card streak" id="streak" hidden>
       <span class="flame" aria-hidden="true">🔥</span>
       <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p><button class="linkbtn" type="button" id="b-sk-share" hidden>Хуваалцах</button></div>
       <span class="shield" id="sk-shield" hidden></span>
       <div class="sk-extra" id="sk-extra"></div>
     </div>
+
+    <div class="card" id="about" hidden></div>
 
     <div class="card hint" id="acc-hint" hidden>
       <p id="hint-text"></p>
@@ -481,6 +512,7 @@ details.pq textarea{min-height:90px}
 
     <div id="t-us" hidden>
       <div class="card" id="anniv"></div>
+      <div class="card" id="meet" hidden></div>
       <div class="card" id="memories"></div>
       <div class="card" id="ltest"></div>
       <div class="card" id="dates"></div>
@@ -528,6 +560,7 @@ details.pq textarea{min-height:90px}
       <h2>Хос</h2>
       <dl class="kv" id="acc-kv"></dl>
       <div id="acc-depth"></div>
+      <div id="acc-about"></div>
     </div>
 
     <div class="card" id="lock-box">
@@ -1097,6 +1130,9 @@ details.pq textarea{min-height:90px}
 
     $('invite').hidden = !s.invite;
     if (s.invite) $('inv-link').textContent = inviteUrl(s.invite);
+    // Урилга хүлээж буй хүнд сануулга (2026-12-09): хос үүсгээд 24 цаг болсон бол. Push-ийг сервер нэг л удаа явуулна.
+    $('inv-remind').hidden = !s.invite || (s.alone_h || 0) < 24;
+    $('inv-remind').textContent = 'Хайрт чинь хараахан нэгдээгүй байна. Холбоосоо дахин илгээгээд, нээсэн эсэхийг нь асуугаарай.';
 
     $('qnum').textContent = 'Асуулт ' + s.day;
     $('qtext').textContent = s.q ? qn(s.q, s.partner) : 'Асуулт олдсонгүй.';
@@ -1126,8 +1162,10 @@ details.pq textarea{min-height:90px}
         if (canEdit) mb.appendChild(btn('linkbtn', 'Засах', () => { ansEdit = s.mine; render(); const t = document.querySelector('[data-ck="edit"]'); if (t) t.focus(); }));
         box.appendChild(mb);
       }
-      if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs, s.theirs_media));
-      else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
+      if (s.theirs != null) {
+        box.appendChild(ansBlock(partner, s.theirs, s.theirs_media));
+        box.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(s.q, s.mine, s.mine_media, s.theirs, s.theirs_media)));
+      } else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
     } else if (peek) box.appendChild(lockBlock(partner, 'Хариулчихсан. Чи хариулбал нээгдэнэ.', true));
     // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
     const tt = $('today-thread');
@@ -1191,6 +1229,13 @@ details.pq textarea{min-height:90px}
         : s.partner_push ? 'Сануулах' : 'Мессежээр сануулах';
     }
 
+    renderMood(s);
+    renderAbout(s);
+    renderSeason(s);
+    const mp = $('meet-pill');
+    mp.hidden = !s.partner || !s.meet;
+    if (s.meet) { const dn = daysTo(s.meet); mp.textContent = dn === 0 ? '✈️ Өнөөдөр' : '✈️ ' + dn; mp.title = 'Дараагийн уулзалт хүртэл ' + dn + ' өдөр'; }
+
     const list = $('past-list');
     list.textContent = '';
     (s.history || []).forEach(h => {
@@ -1202,6 +1247,7 @@ details.pq textarea{min-height:90px}
       const body = el('div', 'body');
       body.appendChild(ansBlock('Чи', h.mine, h.mm));
       body.appendChild(ansBlock(partner, h.theirs, h.tm));
+      body.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', () => openAnswerShare(h.q, h.mine, h.mm, h.theirs, h.tm)));
       if (h.x) body.appendChild(threadBox('d' + h.pos, h.x, partner, () => load(true)));
       d.appendChild(body);
       if (openPast.has(h.pos)) d.open = true;
@@ -1815,8 +1861,12 @@ details.pq textarea{min-height:90px}
     toast('Асуулт солигдлоо');
   });
 
+  // Урилга илгээсэн/хуулсныг удирдлагын шилжилтийн самбарт тэмдэглэнэ (нэг удаа).
+  let invitedSent = false;
+  function invited() { if (invitedSent || !token) return; invitedSent = true; rpc('tf_invited', { token }); }
   $('b-share').addEventListener('click', async () => {
     if (!st || !st.invite) return;
+    invited();
     const url = inviteUrl(st.invite);
     const text = 'Хоёулаа өдөр бүр нэг асуултад хариулъя. Хариултууд хоёулаа хариулсны дараа нээгдэнэ.';
     if (navigator.share) {
@@ -1824,7 +1874,7 @@ details.pq textarea{min-height:90px}
     }
     copy(url, 'Холбоосыг хууллаа');
   });
-  $('b-copy-inv').addEventListener('click', () => { if (st && st.invite) copy(inviteUrl(st.invite), 'Холбоосыг хууллаа'); });
+  $('b-copy-inv').addEventListener('click', () => { if (st && st.invite) { invited(); copy(inviteUrl(st.invite), 'Холбоосыг хууллаа'); } });
   $('b-copy-me').addEventListener('click', () => { if (token) copy(meUrl(), 'Өөрийн холбоосыг хууллаа'); });
 
   // ── хайртаа сануулах (2026-12-08) ──
@@ -2014,6 +2064,7 @@ details.pq textarea{min-height:90px}
       });
       dp.appendChild(sg);
     }
+    renderAccAbout(s);
     $('logout-text').textContent = s.email ? 'Дахин орохдоо имэйлээрээ (' + s.email + ') нэвтэрнэ. Хос, хариултууд чинь хадгалагдана.'
       : 'Хос, хариултууд чинь хадгалагдана.';
   }
@@ -2196,7 +2247,7 @@ details.pq textarea{min-height:90px}
     if (!st || st.ended) return;
     const f = keepFocus();
     if (tab === 'play') { if (packOpen) renderPack(); else { renderQuiz(); renderPacks(); } }
-    if (tab === 'us') { renderAnniv(); renderMemories(); renderTest(); renderDates(); renderBadges(); }
+    if (tab === 'us') { renderAnniv(); renderMeet(); renderMemories(); renderTest(); renderDates(); renderBadges(); }
     restoreFocus(f);
   }
   const loadingP = box => { box.textContent = ''; box.appendChild(el('p', 'small', 'Ачаалж байна…')); };
@@ -2331,7 +2382,8 @@ details.pq textarea{min-height:90px}
     box.appendChild(el('h2', null, 'Асуултын багц'));
     box.appendChild(el('p', 'small', 'Сэдвээ сонгоод хүссэн асуултдаа хариул. Хоёулаа хариулсны дараа нээгдэнэ.'));
     const list = el('div', 'plist');
-    (more.packs || []).forEach(k => {
+    const today = ubToday(), on = k => seasonOn(k, today) ? 1 : 0;
+    (more.packs || []).slice().sort((a, b) => on(b) - on(a)).forEach(k => {
       const b = el('button', 'pitem'); b.type = 'button';
       b.appendChild(el('span', 'pe', k.e));
       const t = el('span', 'pt');
@@ -2339,6 +2391,7 @@ details.pq textarea{min-height:90px}
       t.appendChild(el('span', null, k.d + ' · хоёулаа ' + k.both + '/' + k.n));
       const bar = el('span', 'pbar'); const i = el('i'); i.style.width = (k.n ? Math.round(k.both / k.n * 100) : 0) + '%'; bar.appendChild(i);
       t.appendChild(bar);
+      if (on(k)) t.appendChild(el('span', 'chip hot', 'Баяр ойртлоо'));
       if (k.wait) t.appendChild(el('span', 'chip hot', (more.partner || 'Хайрт чинь') + ' ' + k.wait + ' асуултад хариулсан'));
       b.appendChild(t);
       b.addEventListener('click', () => openPack(k.id));
@@ -2457,18 +2510,134 @@ details.pq textarea{min-height:90px}
       g.globalAlpha = 1; g.font = F(700, 52); g.fillText('twofess.kittera.com', W / 2, 1790);
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       if (!blob) throw new Error('blob');
-      const file = new File([blob], 'twofess.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'Twofess' }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
-      } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        toast('Зургийг татлаа. Сторидоо оруулаарай');
-      }
+      await shareBlob(blob);
     } catch (e) { toast('Зураг үүсгэж чадсангүй'); }
     if (b) b.disabled = false;
+  }
+  // Утсанд «Хуваалцах» цонх (Instagram, Facebook сторид шууд), дэмжихгүй хөтөчид зургийг татна.
+  async function shareBlob(blob) {
+    const file = new File([blob], 'twofess.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Twofess' }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Зургийг татлаа. Сторидоо оруулаарай');
+    }
+  }
+
+  // ── Хариултын хуваалцах карт (2026-12-09): асуулт + миний хариулт, хүсвэл хайртынх. Хариулт хувийн тул хуваалцахаас
+  // өмнө зургийг харуулж, хайртын хариулт өгөгдмөлөөр ОРОХГҮЙ (сонгож байж орно). ──
+  const PH = { '📷 Зураг': '📷 Зургаар хариулсан', '🎤 Дуу хоолой': '🎤 Дуу хоолойгоор хариулсан' };
+  function wrapLines(g, text, maxW, maxLines) {
+    const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
+    const lines = []; let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (g.measureText(t).width <= maxW) { cur = t; continue; }
+      if (cur) lines.push(cur);
+      cur = w;
+      while (g.measureText(cur).width > maxW && cur.length > 1) {
+        let i = cur.length; while (i > 1 && g.measureText(cur.slice(0, i)).width > maxW) i--;
+        lines.push(cur.slice(0, i)); cur = cur.slice(i);
+      }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines) return lines;
+    const keep = lines.slice(0, maxLines);
+    let last = keep[maxLines - 1];
+    while (last.length > 1 && g.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    keep[maxLines - 1] = last.replace(/\s+$/, '') + '…';
+    return keep;
+  }
+  function rrect(g, x, y, w, h, r) {
+    g.beginPath();
+    if (g.roundRect) g.roundRect(x, y, w, h, r);
+    else { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  }
+  async function answerCardBlob(q, items) {
+    const W = 1080, H = 1920, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#8a5cff'); bg.addColorStop(1, '#5527d6');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    try { await document.fonts.load('800 60px Golos', 'Өөдөр'); await document.fonts.load('500 44px Golos', 'Өөдөр'); } catch (e) {}
+    const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
+    const icon = new Image(); icon.src = 'icon.svg';
+    try { await icon.decode(); g.drawImage(icon, W / 2 - 70, 150, 140, 140); } catch (e) {}
+    g.textAlign = 'center'; g.fillStyle = '#fff';
+    g.font = F(800, 48); g.fillText('Twofess', W / 2, 350);
+    // Багтаах дүрэм: асуулт 4 мөр, хоёр хариулттай бол тус бүр 5, ганц бол 10 мөр (ихийг «…»-аар таслана).
+    g.font = F(800, 60); const ql = wrapLines(g, q, W - 200, 4);
+    g.font = F(500, 44);
+    const blocks = items.map(it => ({ who: it.who, lines: wrapLines(g, it.text, W - 260, items.length > 1 ? 5 : 10) }));
+    const QLH = 74, ALH = 58, PT = 36, WH = 52, PB = 24, GAP = 32;
+    const bh = b => PT + WH + b.lines.length * ALH + PB;
+    const total = ql.length * QLH + 60 + blocks.reduce((t, b) => t + bh(b) + GAP, -GAP);
+    let y = Math.max(410, 410 + (1280 - total) / 2);
+    g.fillStyle = '#fff'; g.font = F(800, 60);
+    ql.forEach((l, i) => g.fillText(l, W / 2, y + 56 + i * QLH));
+    y += ql.length * QLH + 60;
+    blocks.forEach(b => {
+      const h = bh(b);
+      g.fillStyle = 'rgba(255,255,255,.96)'; rrect(g, 90, y, W - 180, h, 34); g.fill();
+      g.textAlign = 'left';
+      g.fillStyle = '#7c4dff'; g.font = F(700, 36); g.fillText(b.who, 130, y + PT + 34);
+      g.fillStyle = '#1f1a17'; g.font = F(500, 44);
+      b.lines.forEach((l, i) => g.fillText(l, 130, y + PT + WH + 42 + i * ALH));
+      y += h + GAP;
+    });
+    g.textAlign = 'center'; g.fillStyle = '#fff';
+    g.globalAlpha = .85; g.font = F(500, 40); g.fillText('Өдөр бүр нэг асуулт, хоёулаа хариулна', W / 2, 1740);
+    g.globalAlpha = 1; g.font = F(700, 48); g.fillText('twofess.kittera.com', W / 2, 1815);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('blob');
+    return blob;
+  }
+  function openAnswerShare(q, mine, mm, theirs, tm) {
+    if (!st || mine == null || !q) return;
+    const pn = st.partner || 'Хайрт чинь';
+    const txt = (a, m) => (m && PH[a]) || a;
+    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Хариулт хуваалцах');
+    sh.appendChild(el('h2', null, 'Зураг болгож хуваалцах'));
+    const img = el('img', 'shprev'); img.alt = 'Хуваалцах зураг';
+    sh.appendChild(img);
+    const l = el('label', 'tgl'); const cb = el('input'); cb.type = 'checkbox';
+    l.appendChild(cb); l.appendChild(el('span', null, 'Хайртынхаа хариултыг оруулах'));
+    sh.appendChild(l);
+    sh.appendChild(el('p', 'small', 'Хариулт хувийн зүйл. ' + pn + ' зөвшөөрвөл л оруулаарай.'));
+    const row = el('div', 'row mt');
+    const sb = btn('btn', 'Хуваалцах', async () => {
+      if (!blob) return;
+      try { await shareBlob(blob); close(); } catch (e) { toast('Хуваалцаж чадсангүй'); }
+    });
+    sb.disabled = true;
+    row.appendChild(sb);
+    row.appendChild(btn('btn ghost', 'Болих', () => close()));
+    sh.appendChild(row);
+    bg.appendChild(sh);
+    let blob = null, url = null, seq = 0;
+    const draw = async () => {
+      const my = ++seq; sb.disabled = true;
+      const items = [{ who: st.me, text: txt(mine, mm) }];
+      if (cb.checked && theirs != null) items.push({ who: pn, text: txt(theirs, tm) });
+      try {
+        const b = await answerCardBlob(qn(q, st.partner), items);
+        if (my !== seq) return;
+        blob = b; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b); img.src = url; sb.disabled = false;
+      } catch (e) { if (my === seq) toast('Зураг үүсгэж чадсангүй'); }
+    };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    function close() { bg.remove(); if (url) URL.revokeObjectURL(url); document.removeEventListener('keydown', onKey); }
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    cb.addEventListener('change', draw);
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    draw();
   }
   $('b-sk-share').addEventListener('click', e => shareCard('streak', st && st.streak, e.currentTarget));
 
@@ -2550,6 +2719,222 @@ details.pq textarea{min-height:90px}
       });
       box.appendChild(tl);
     } else if (!memForm) box.appendChild(el('p', 'small mt', 'Анхны дурсамжаа нэм: анх уулзсан өдөр, анхны аялал, ой…'));
+  }
+
+  // ── Өдрийн сэтгэл санаа (2026-12-09, Paired, Couple Joy-д бий): нэг товчоор, хайрт нь шууд харна (tf_mood) ──
+  const MOODS = [['happy', '😊', 'Сайхан'], ['love', '🥰', 'Хайртай'], ['calm', '😌', 'Тайван'], ['tired', '😴', 'Ядарсан'],
+    ['sad', '😔', 'Гунигтай'], ['worried', '😟', 'Санаа зовсон'], ['angry', '😤', 'Бухимдсан'], ['sick', '🤒', 'Өвчтэй']];
+  const MOOD_TIP = {
+    tired: '{n} ядарсан байна. Өнөөдөр түүнд амрах завшаан өгөөрэй.',
+    sad: '{n} гунигтай байна. Нэг дулаан үг бичээрэй.',
+    worried: '{n} санаа зовж байна. Юу болсныг асуугаад сонсоорой.',
+    angry: '{n} бухимдсан байна. Өнөөдөр түүнд тэвчээртэй хандаарай.',
+    sick: '{n} өвчтэй байна. Юу хэрэгтэй байгааг асуугаарай.'
+  };
+  const moodOf = k => MOODS.find(x => x[0] === k);
+  let moodEdit = false, moodBusy = false;
+  function renderMood(s) {
+    const box = $('mood');
+    box.hidden = !s.partner;
+    if (!s.partner) return;
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Өнөөдөр ямар байна?'));
+    const mine = moodOf(s.mood_me), theirs = moodOf(s.mood_them);
+    const chip = (who, m) => {
+      const c = el('span', 'mchip');
+      c.appendChild(el('b', null, m[1])); c.appendChild(el('span', null, who)); c.appendChild(el('i', null, m[2]));
+      return c;
+    };
+    if (mine && !moodEdit) {
+      const row = el('div', 'mnow');
+      row.appendChild(chip('Чи', mine));
+      if (theirs) row.appendChild(chip(s.partner, theirs));
+      row.appendChild(btn('linkbtn', 'Солих', () => { moodEdit = true; renderMood(st); }));
+      box.appendChild(row);
+      if (!theirs) box.appendChild(el('p', 'small mt', s.partner + ' өнөөдөр хараахан хуваалцаагүй байна.'));
+    } else {
+      if (theirs) { const row = el('div', 'mnow'); row.appendChild(chip(s.partner, theirs)); box.appendChild(row); }
+      else box.appendChild(el('p', 'small', 'Нэг товчоор хуваалц. ' + s.partner + ' шууд харна.'));
+      const g = el('div', 'mgrid');
+      MOODS.forEach(m => {
+        const b = btn(s.mood_me === m[0] ? 'on' : '', '', async () => {
+          if (moodBusy) return;
+          moodBusy = true;
+          g.querySelectorAll('button').forEach(x => { x.disabled = true; });
+          const r = await rpc('tf_mood', { token, mood: m[0] });
+          moodBusy = false;
+          if (!r.ok) toast(WHY[r.why] || WHY.err);
+          else { st.mood_me = m[0]; moodEdit = false; }
+          renderMood(st);
+        });
+        b.appendChild(el('span', null, m[1])); b.appendChild(document.createTextNode(m[2]));
+        b.setAttribute('aria-label', m[2]);
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+      if (moodEdit) box.appendChild(btn('linkbtn mt', 'Болих', () => { moodEdit = false; renderMood(st); }));
+    }
+    if (theirs && MOOD_TIP[theirs[0]]) box.appendChild(el('p', 'mtip', MOOD_TIP[theirs[0]].replace('{n}', s.partner)));
+  }
+
+  // ── Хосын тухай (2026-12-09): хэр удаан хамт, хамт амьдардаг эсэх, ой. Асуулт сонголт (тусдаа амьдардаг хост гэрийн
+  // ажлын асуулт ирэхгүй, шинэ хост эхлээд хөнгөн асуулт), холын зайд уулзалтын тоолуур. Сервер хадгална (tf_profile). ──
+  const TOGETHER = [['lt1', '1 жил хүрэхгүй'], ['1to3', '1-3 жил'], ['3to10', '3-10 жил'], ['10p', '10-аас дээш жил']];
+  const LIVING = [['together', 'Хамт'], ['near', 'Тусдаа, ойрхон'], ['far', 'Хол зайтай']];
+  const ABOUT_LATER = 'tf_about_later';
+  let aboutPick = {};
+  function aboutSeg(opts, cur, cls, onPick) {
+    const sg = el('div', 'seg ' + cls);
+    opts.forEach(([v, t]) => sg.appendChild(btn(cur === v ? 'on' : '', t, () => onPick(v, sg))));
+    return sg;
+  }
+  function renderAbout(s) {
+    const box = $('about');
+    let later = '';
+    try { later = localStorage.getItem(ABOUT_LATER) || ''; } catch (e) {}
+    box.hidden = !s.partner || (!!s.together && !!s.living) || later === ubToday();
+    if (box.hidden) return;
+    const a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && box.contains(a)) return;   // огноо бичиж байхад шинэчлэл дарахгүй
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Та хоёрын тухай'));
+    box.appendChild(el('p', 'small', 'Асуултыг та хоёрт тохируулна. ' + s.partner + ' ч харна, хэн нь ч сольж болно.'));
+    const t = aboutPick.t || s.together, l = aboutPick.l || s.living;
+    box.appendChild(el('p', 'aq', 'Хэр удаан хамт байгаа вэ?'));
+    box.appendChild(aboutSeg(TOGETHER, t, 's4', v => { aboutPick.t = v; renderAbout(st); }));
+    box.appendChild(el('p', 'aq', 'Хамт амьдардаг уу?'));
+    box.appendChild(aboutSeg(LIVING, l, 's3l', v => { aboutPick.l = v; renderAbout(st); }));
+    let inp = null;
+    if (!s.anniv) {
+      box.appendChild(el('p', 'aq', 'Хамт байж эхэлсэн өдөр'));
+      inp = el('input'); inp.type = 'date'; inp.max = ubToday(); inp.min = '1950-01-01'; inp.value = aboutPick.d || '';
+      inp.setAttribute('aria-label', 'Хамт байж эхэлсэн өдөр');
+      inp.addEventListener('input', () => { aboutPick.d = inp.value; });
+      box.appendChild(inp);
+      box.appendChild(el('p', 'small', 'Заавал биш. Хамт байсан өдөр, ойгоо харна.'));
+    }
+    const row = el('div', 'row mt');
+    const sb = btn('btn', 'Хадгалах', async () => {
+      if (!t || !l) return toast(!t ? 'Хэр удаан хамт байгаагаа сонго' : 'Хамт амьдардаг эсэхээ сонго');
+      sb.disabled = true;
+      const before = +(st.depth || 3);
+      const r = await rpc('tf_profile', { token, together: t, living: l });
+      if (r.ok && inp && inp.value) { const r2 = await rpc('tf_anniv', { token, day: inp.value }); if (!r2.ok) toast('Огноог хадгалж чадсангүй'); }
+      sb.disabled = false;
+      if (!r.ok) return toast(WHY[r.why] || WHY.err);
+      aboutPick = {};
+      toast(+r.depth < before ? 'Хадгаллаа. Эхлээд хөнгөн, дунд асуултаас эхэлнэ.'
+        : l === 'far' ? 'Хадгаллаа. «Хамтдаа» хэсэгт дараагийн уулзалтаа тэмдэглээрэй.' : 'Хадгаллаа');
+      load(true);
+    });
+    row.appendChild(sb);
+    row.appendChild(btn('btn ghost', 'Дараа', () => { try { localStorage.setItem(ABOUT_LATER, ubToday()); } catch (e) {} box.hidden = true; }));
+    box.appendChild(row);
+  }
+  function renderAccAbout(s) {
+    const box = $('acc-about');
+    box.textContent = '';
+    if (s.ended || !s.partner) return;
+    box.appendChild(el('p', 'dp-h', 'Та хоёрын тухай'));
+    const save = async (k, v, sg) => {
+      sg.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      const r = await rpc('tf_profile', { token, [k]: v });
+      toast(r.ok ? 'Хадгаллаа' : WHY[r.why] || WHY.err);
+      load(true);
+    };
+    box.appendChild(el('p', 'aq', 'Хэр удаан хамт байгаа вэ?'));
+    box.appendChild(aboutSeg(TOGETHER, s.together, 's4', (v, sg) => { if (v !== st.together) save('together', v, sg); }));
+    box.appendChild(el('p', 'aq', 'Хамт амьдардаг уу?'));
+    box.appendChild(aboutSeg(LIVING, s.living, 's3l', (v, sg) => { if (v !== st.living) save('living', v, sg); }));
+    box.appendChild(el('p', 'small', 'Тусдаа амьдардаг бол гэрийн ажлын тухай асуулт ирэхгүй.'));
+  }
+
+  // ── Дараагийн уулзалт хүртэл (2026-12-09, холын зайн хосуудад): хоёулаа харна (tf_meet). Өдөр өнгөрвөл сервер нууна. ──
+  let meetEdit = false;
+  const daysTo = iso => dnum(iso) - dnum(ubToday());
+  function renderMeet() {
+    const box = $('meet'), s = st, m = s.meet;
+    box.hidden = !s.partner || (!m && !meetEdit && s.living === 'together');
+    if (box.hidden) return;
+    const a = document.activeElement;
+    if (a && a.tagName === 'INPUT' && box.contains(a)) return;
+    box.textContent = '';
+    box.appendChild(el('h2', null, 'Дараагийн уулзалт'));
+    if (m && !meetEdit) {
+      const n = daysTo(m);
+      box.appendChild(el('p', 'big', n === 0 ? 'Өнөөдөр 🎉' : n + ' өдөр'));
+      box.appendChild(el('p', 'small', n === 0 ? 'Өнөөдөр уулзана. Сайхан өнгөрүүлээрэй.' : 'үлдлээ · ' + fmtDay(m)));
+      const lr = el('div', 'links');
+      lr.appendChild(btn('linkbtn', 'Огноо солих', () => { meetEdit = true; renderMeet(); }));
+      lr.appendChild(btn('linkbtn', 'Арилгах', async e => {
+        e.currentTarget.disabled = true;
+        const r = await rpc('tf_meet', { token, day: null });
+        if (!r.ok) toast(WHY[r.why] || WHY.err); else st.meet = null;
+        load(true);
+      }));
+      box.appendChild(lr);
+      return;
+    }
+    if (!meetEdit && s.living !== 'far') {
+      box.appendChild(el('p', 'small', 'Хол байгаа бол дараагийн уулзалт хүртэл хэдэн өдөр үлдсэнийг хоёулаа харна.'));
+      box.appendChild(btn('btn ghost mt', 'Огноо тэмдэглэх', () => { meetEdit = true; renderMeet(); }));
+      return;
+    }
+    box.appendChild(el('p', 'small', 'Хэзээ уулзах вэ? ' + s.partner + ' ч харна.'));
+    const f = el('form', 'drow');
+    const inp = el('input'); inp.type = 'date'; inp.min = ubToday(); inp.max = isoOf(dnum(ubToday()) + 730); inp.value = m || '';
+    inp.setAttribute('aria-label', 'Уулзах өдөр');
+    const sb = el('button', 'btn', 'Хадгалах'); sb.type = 'submit';
+    f.appendChild(inp); f.appendChild(sb);
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!inp.value) return;
+      sb.disabled = true;
+      const r = await rpc('tf_meet', { token, day: inp.value });
+      sb.disabled = false;
+      if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрөөс хойш 2 жилийн доторх өдөр сонго' : WHY[r.why] || WHY.err);
+      st.meet = r.meet; meetEdit = false; inp.blur();
+      load(true);
+    });
+    box.appendChild(f);
+    if (meetEdit) box.appendChild(btn('linkbtn', 'Болих', () => { meetEdit = false; renderMeet(); }));
+  }
+
+  // ── Баярын багц (2026-12-09): Цагаан сар, 2-р сарын 14, хосын ой. Хугацаа нь болсон бол өнөөдрийн дэлгэц дээр нэг удаа ──
+  function seasonOn(k, today) {
+    if (!k || !k.s) return false;
+    if (k.s === 'anniv') {
+      const a = st && st.anniv;
+      if (!a) return false;
+      const y = +today.slice(0, 4), ay = +a.slice(0, 4);
+      // Ойноос 14 өдрийн өмнөөс 3 өдрийн дараа хүртэл (оны заагийг ч тооцно), анхны жилээс хойш.
+      return [y - 1, y, y + 1].some(yy => { const d = dnum(today) - dnum(yy + a.slice(4)); return yy > ay && d >= -14 && d <= 3; });
+    }
+    const m = /^(\d\d-\d\d)\.\.(\d\d-\d\d)$/.exec(k.s);
+    if (!m) return false;
+    const md = today.slice(5);
+    return m[1] <= m[2] ? md >= m[1] && md <= m[2] : md >= m[1] || md <= m[2];
+  }
+  const SEASON_TXT = { tsagaan: 'Цагаан сар ойртож байна', feb14: '2-р сарын 14 ойртож байна', ann: 'Та хоёрын ой ойртож байна' };
+  const seasonKey = k => 'tf_season_' + k.id + '_' + ubToday().slice(0, 4);
+  function seasonSeen(k) { try { return !!localStorage.getItem(seasonKey(k)); } catch (e) { return false; } }
+  function seasonSeenSet(k) { try { localStorage.setItem(seasonKey(k), '1'); } catch (e) {} }
+  function renderSeason(s) {
+    const box = $('season'), today = ubToday();
+    const k = s.partner ? (s.seasons || []).find(x => seasonOn(x, today) && !seasonSeen(x)) : null;
+    box.hidden = !k;
+    if (!k) return;
+    box.textContent = '';
+    box.appendChild(el('p', null, k.e + ' ' + (SEASON_TXT[k.id] || k.t) + '. «' + k.t + '» асуултын багц та хоёрыг хүлээж байна.'));
+    const row = el('div', 'row');
+    row.appendChild(btn('btn', 'Нээх', () => {
+      seasonSeenSet(k); box.hidden = true;
+      tab = 'play';
+      try { sessionStorage.setItem('tf_tab', tab); } catch (e) {}
+      renderTabs(); window.scrollTo(0, 0); openPack(k.id); loadMore();
+    }));
+    row.appendChild(btn('btn ghost', 'Дараа', () => { seasonSeenSet(k); box.hidden = true; }));
+    box.appendChild(row);
   }
 
   function renderAnniv() {
