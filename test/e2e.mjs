@@ -85,7 +85,7 @@ async function user(label) {
   const { browserContextId } = await send('Target.createBrowserContext');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
-  const u = { label, S, rpc: [], google: null, tokens: [] };
+  const u = { label, S, rpc: [], google: null, tokens: [], failNextAnswer: false };
   await send('Page.enable', {}, S);
   await send('Runtime.enable', {}, S);
   await send('Network.enable', {}, S);
@@ -97,6 +97,7 @@ async function user(label) {
     { urlPattern: '*/rpc/tf_email_login_verify', requestStage: 'Request' },
     { urlPattern: '*/rpc/tf_social_start', requestStage: 'Request' },
     { urlPattern: '*/rpc/tf_social_finish', requestStage: 'Request' },
+    { urlPattern: '*/rpc/tf_answer', requestStage: 'Request' },
     { urlPattern: '*/rpc/tf_state', requestStage: 'Response' },
     { urlPattern: 'https://accounts.google.com/*', requestStage: 'Request' }
   ] }, S);
@@ -111,6 +112,10 @@ async function user(label) {
       // CORS-ийн урьдчилсан (OPTIONS) хүсэлтийг жинхэнэ сервер хариулна.
       if (p.request.method === 'OPTIONS') return send('Fetch.continueRequest', { requestId: rid }, S);
       if (url.startsWith('https://accounts.google.com/')) { u.google = url; return send('Fetch.failRequest', { requestId: rid, errorReason: 'Aborted' }, S); }
+      if (url.endsWith('/rpc/tf_answer') && u.failNextAnswer) {
+        u.failNextAnswer = false;
+        return send('Fetch.failRequest', { requestId: rid, errorReason: 'Failed' }, S);
+      }
       if (url.endsWith('/rpc/tf_state') && p.responseStatusCode) {
         const r = await send('Fetch.getResponseBody', { requestId: rid }, S);
         const j = JSON.parse(r.base64Encoded ? Buffer.from(r.body, 'base64').toString() : r.body);
@@ -187,7 +192,7 @@ try {
     await A.until(`${A.text('#try-mine')}.includes('Хариулт А')`, 'хадгалсан хариулт');
   });
 
-  await step('А имэйлээр бүртгүүлнэ, хариулт нь өөрөө илгээгдэнэ', async () => {
+  await step('Холболт тасарсан ч А-гийн эхний хариулт ноорогт үлдэнэ', async () => {
     await A.until(A.visible('#welcome-slot #a-email'), 'нүүр хуудасны имэйлийн маягт');
     await A.type('#in-aemail', 'e2e-a@example.com');
     await A.submit('#a-email');
@@ -195,9 +200,12 @@ try {
     await A.type('#in-acode', '123456');
     await A.until(A.visible('#a-name'), 'нэр асуух талбар');
     await A.type('#in-aname', 'Тест А');
+    A.failNextAnswer = true;
     await A.submit('#a-name');
     await A.until(A.visible('#invite'), 'хайртаа урих карт');
-    await A.until(`${A.text('#answers')}.includes('Хариулт А')`, 'бүртгүүлэхээс өмнөх хариулт хадгалагдсан');
+    await A.until(`${A.text('#err-ans')}.includes('Нооргийг хадгаллаа')`, 'ноорог хадгалсны тайлбар');
+    await A.go(APP);
+    await A.until(`document.querySelector('#in-ans').value === 'Хариулт А'`, 'дахин нээхэд хадгалагдсан ноорог');
   });
 
   await step('А хайртаа урина (холбоосыг хуулна)', async () => {
@@ -210,12 +218,18 @@ try {
     if (!A.rpc.includes('tf_invited')) throw new Error('tf_invited дуудагдсангүй');
   });
 
-  await step('Б урилгын холбоосоор орж, А хариулсныг хараад хариулна', async () => {
+  await step('Урилгын хуудсанд А хариулсан эсэхийг зөв тайлбарлана', async () => {
     await B.go(APP + '?j=' + code);
-    await B.until(`${B.text('#join-slot #try-from')}.includes('Тест А хариулчихсан')`, 'урилгын хуудасны асуулт');
-    if ((await B.ev('document.body.innerText')).includes('Хариулт А')) throw new Error('урилгын хуудсанд А-гийн хариулт харагдлаа');
+    await B.until(`${B.text('#join-slot #try-from')}.includes('чамтай хамт хариулахыг хүсэж байна')`, 'А хараахан хариулаагүй үеийн урилга');
     await B.type('#in-try', 'Хариулт Б');
     await B.submit('#f-try');
+    await B.until(`${B.text('#try-next')}.includes('Хайрт чинь хариулсны дараа')`, 'А хариулахыг хүлээх тайлбар');
+    await A.submit('#f-answer');
+    await A.until(`${A.text('#answers')}.includes('Хариулт А')`, 'ноорог дахин илгээгдсэн');
+    await B.go(APP + '?j=' + code);
+    await B.until(`${B.text('#join-slot #try-from')}.includes('Тест А хариулчихсан')`, 'А хариулсны дараах урилга');
+    await B.until(`${B.text('#try-next')}.includes('Тэгээд хоёулаа хариултаа харна')`, 'хариултууд нээгдэх тайлбар');
+    if ((await B.ev('document.body.innerText')).includes('Хариулт А')) throw new Error('урилгын хуудсанд А-гийн хариулт харагдлаа');
   });
 
   await step('Б бүртгүүлээд нэгдэнэ, хоёулаа хариултаа харна', async () => {
