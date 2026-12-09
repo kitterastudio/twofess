@@ -122,6 +122,7 @@ details.more p.err{color:var(--acc2)}
 .fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0}
 .fnote .small{margin:0}
 .fnote .linkbtn{flex:none;min-height:36px}
+#b-sk-share{margin-top:2px}
 #answers .ans > .linkbtn{margin-top:4px}
 #answers textarea{min-height:96px}
 #b-hint-later{flex:0 0 auto}
@@ -379,7 +380,7 @@ details.pq textarea{min-height:90px}
 
     <div class="card streak" id="streak" hidden>
       <span class="flame" aria-hidden="true">🔥</span>
-      <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p></div>
+      <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p><button class="linkbtn" type="button" id="b-sk-share" hidden>Хуваалцах</button></div>
       <span class="shield" id="sk-shield" hidden></span>
     </div>
 
@@ -898,6 +899,7 @@ details.pq textarea{min-height:90px}
     $('streak').hidden = !s.partner;
     $('streak').classList.toggle('off', !n);
     // Асуултын дээр жижиг 🔥 тоо: дэлгэрэнгүй нь доорх картад. Гол үйлдэл (асуулт) эхэнд харагдана.
+    $('b-sk-share').hidden = !s.partner || n < 2;
     $('sk-pill').hidden = !s.partner || !n;
     $('sk-pill').textContent = '🔥 ' + n + (fz ? '  🛡️ ' + fz : '');
     $('sk-pill').title = n + ' өдөр дараалан' + (fz ? ', хамгаалалт ' + fz : '');
@@ -2036,6 +2038,52 @@ details.pq textarea{min-height:90px}
   const dnum = iso => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5);
   const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
   let annivEdit = false;
+  // ── Сошиалд хуваалцах карт (2026-12-08, Couple Joy-д бий): сторигийн хэмжээтэй (1080×1920) зураг утсан дээр зурна.
+  // Сервер рүү юу ч явахгүй. Хуваалцах цэс дэмждэггүй хөтөчид зургийг татна. Нэрийг хүн өөрөө хуваалцахаар сонгоно.
+  async function shareCard(kind, n, b) {
+    if (!st || !n) return;
+    if (b) b.disabled = true;
+    try {
+      const W = 1080, H = 1920, c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#8a5cff'); bg.addColorStop(1, '#5527d6');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      try { await document.fonts.load('800 120px Golos', 'Өөдөр'); await document.fonts.load('600 48px Golos', 'Өөдөр'); } catch (e) {}
+      const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
+      const icon = new Image(); icon.src = 'icon.svg';
+      try { await icon.decode(); g.drawImage(icon, W / 2 - 140, 250, 280, 280); } catch (e) {}
+      g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.font = F(800, 64); g.fillText('Twofess', W / 2, 620);
+      const big = String(n);
+      g.font = F(900, big.length > 3 ? 300 : 380); g.fillText(big, W / 2, 1060);
+      g.font = F(700, 84);
+      g.fillText(kind === 'streak' ? '🔥 өдөр дараалан' : '❤️ өдөр хамтдаа', W / 2, 1200);
+      const who = st.me + ' ба ' + st.partner;
+      let fs = 64; g.font = F(600, fs);
+      while (g.measureText(who).width > W - 160 && fs > 36) { fs -= 4; g.font = F(600, fs); }
+      g.globalAlpha = .92; g.fillText(who, W / 2, 1350);
+      g.globalAlpha = .85; g.font = F(500, 46);
+      g.fillText(kind === 'streak' ? 'Өдөр бүр нэг асуултад хоёулаа хариулдаг' : 'Өдөр бүр нэг асуулт, хоёулаа хариулна', W / 2, 1700);
+      g.globalAlpha = 1; g.font = F(700, 52); g.fillText('twofess.kittera.com', W / 2, 1790);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('blob');
+      const file = new File([blob], 'twofess.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Twofess' }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast('Зургийг татлаа. Сторидоо оруулаарай');
+      }
+    } catch (e) { toast('Зураг үүсгэж чадсангүй'); }
+    if (b) b.disabled = false;
+  }
+  $('b-sk-share').addEventListener('click', e => shareCard('streak', st && st.streak, e.currentTarget));
+
   function renderAnniv() {
     const box = $('anniv');
     box.textContent = '';
@@ -2052,7 +2100,10 @@ details.pq textarea{min-height:90px}
       if (years > 0) box.appendChild(el('p', null, left === 0 ? '🎉 Өнөөдөр та хоёрын ' + years + ' жилийн ой!' : years + ' жилийн ой ' + left + ' өдрийн дараа (' + fmtDay(next) + ')'));
       const m = (Math.floor(days / 100) + 1) * 100;
       box.appendChild(el('p', 'small', m + ' дахь өдөр: ' + fmtDay(isoOf(dnum(a) + m)) + ' (' + (m - days) + ' өдрийн дараа)'));
-      box.appendChild(btn('linkbtn', 'Огноо солих', () => { annivEdit = true; renderAnniv(); }));
+      const lr = el('div', 'links');
+      if (st.partner && days > 0) lr.appendChild(btn('linkbtn', 'Хуваалцах', e => shareCard('days', days, e.currentTarget)));
+      lr.appendChild(btn('linkbtn', 'Огноо солих', () => { annivEdit = true; renderAnniv(); }));
+      box.appendChild(lr);
       return;
     }
     box.appendChild(el('p', 'small', 'Хэзээнээс хамт байгаа вэ? Хоёулаа хамт байгаа өдрөө, ойгоо харна.'));
