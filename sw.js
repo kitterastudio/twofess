@@ -7,7 +7,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Twofess', {
-    body: d.body || 'Twofess-д шинэ зүйл байна.',
+    body: d.body || 'Шинэ мэдэгдлээ нээгээд хараарай.',
     icon: 'icon-192.png',
     badge: 'icon-192.png',
     tag: d.tag || 'twofess',
