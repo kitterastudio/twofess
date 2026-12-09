@@ -247,6 +247,18 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .tab{position:relative;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 6px}
 .tab.on{background:var(--soft);border-color:var(--focus);color:var(--acc2)}
 .tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
+.us-tools{display:grid;gap:8px;margin-top:16px}
+.us-tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.us-tool>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 16px;list-style:none;font-weight:700;cursor:pointer}
+.us-tool>summary::-webkit-details-marker{display:none}
+.us-tool>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:rotate(45deg)}
+.us-tool[open]>summary::after{transform:rotate(225deg)}
+.us-panel{margin:0 16px;padding:12px 0 16px;border-top:1px solid var(--line)}
+.us-panel>:last-child{margin-bottom:0}
+#us-agenda h3{margin:0 0 6px;font-size:17px}
+.us-setup{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#us-agenda .us-setup h3{flex:1 1 110px;min-width:0;margin:0}
+.us-setup .linkbtn{min-height:44px}
 .sk-body{flex:1;min-width:0}
 .shield{flex:none;font-size:14px;font-weight:800;background:var(--soft);color:var(--acc2);border-radius:10px;padding:4px 9px;white-space:nowrap}
 .thread{border-top:1px solid var(--line);margin:14px 0 0;padding:12px 0 0}
@@ -544,12 +556,16 @@ details.pq textarea{min-height:90px}
     </div>
 
     <div id="t-us" hidden>
-      <div class="card" id="anniv"></div>
-      <div class="card" id="meet" hidden></div>
-      <div class="card" id="memories"></div>
-      <div class="card" id="ltest"></div>
-      <div class="card" id="dates"></div>
-      <div class="card" id="badges"></div>
+      <div id="us-agenda">
+        <div class="card" id="anniv"></div>
+        <div class="card" id="meet" hidden></div>
+      </div>
+      <div class="us-tools">
+        <details class="us-tool"><summary>Дурсамж</summary><div class="us-panel" id="memories"></div></details>
+        <details class="us-tool"><summary>Болзооны санаа</summary><div class="us-panel" id="dates"></div></details>
+        <details class="us-tool"><summary><span>Хайрын хэлний тест<span class="tbadge" id="tb-us-test" hidden></span></span></summary><div class="us-panel" id="ltest"></div></details>
+        <details class="us-tool"><summary>Шагнал</summary><div class="us-panel" id="badges"></div></details>
+      </div>
     </div>
 
   </section>
@@ -2324,6 +2340,7 @@ details.pq textarea{min-height:90px}
   // Өмнөх хүний/хосын тоглоом, тест, багцын өгөгдөл дэлгэцэнд үлдэхгүй (2026-12-08 засвар).
   function resetPlay() {
     more = null; packData = null; packOpen = ''; tab = 'today';
+    document.querySelectorAll('.us-tool[open]').forEach(tool => { tool.open = false; });
     Object.keys(cdraft).forEach(k => delete cdraft[k]);
     try { sessionStorage.removeItem('tf_tab'); } catch (e) {}
   }
@@ -2431,6 +2448,7 @@ details.pq textarea{min-height:90px}
     const badge = (id, n) => { $(id).hidden = !n; $(id).textContent = n > 9 ? '9+' : String(n || ''); };
     badge('tb-play', (td.quiz || 0) + (td.pack || 0));
     badge('tb-us', td.test || 0);
+    badge('tb-us-test', td.test || 0);
   }
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     if (!st || st.ended) return;
@@ -2460,7 +2478,11 @@ details.pq textarea{min-height:90px}
     if (!st || st.ended) return;
     const f = keepFocus();
     if (tab === 'play') { if (packOpen) renderPack(); else { renderQuiz(); renderPacks(); } }
-    if (tab === 'us') { renderAnniv(); renderMeet(); renderMemories(); renderTest(); renderDates(); renderBadges(); }
+    if (tab === 'us') {
+      const agenda = $('us-agenda'), first = $(st.meet ? 'meet' : 'anniv');
+      if (agenda.firstElementChild !== first) agenda.prepend(first);
+      renderAnniv(); renderMeet(); renderMemories(); renderTest(); renderDates(); renderBadges();
+    }
     restoreFocus(f);
   }
   const loadingP = box => { box.textContent = ''; box.appendChild(el('p', 'small', 'Ачаалж байна…')); };
@@ -2868,7 +2890,6 @@ details.pq textarea{min-height:90px}
     if (!box) return;
     if (!memForm || !box.querySelector('form')) box.textContent = '';
     else return;
-    box.appendChild(el('h2', null, 'Дурсамж'));
     box.appendChild(el('p', 'small', 'Хамтдаа өнгөрүүлсэн мөчөө огноо, зурагтайгаар хадгал. Хоёулаа харна.'));
     if (!mem) { box.appendChild(el('p', 'small', 'Ачаалж байна…')); memLoad(); return; }
     memLoad();
@@ -3072,11 +3093,12 @@ details.pq textarea{min-height:90px}
     const a = document.activeElement;
     if (a && a.tagName === 'INPUT' && box.contains(a)) return;
     box.textContent = '';
-    box.appendChild(el('h2', null, 'Дараагийн уулзалт'));
+    const title = el('h3', null, 'Дараагийн уулзалт');
     if (m && !meetEdit) {
+      box.appendChild(title);
       const n = daysTo(m);
       box.appendChild(el('p', 'big', n === 0 ? 'Өнөөдөр 🎉' : n + ' өдөр'));
-      box.appendChild(el('p', 'small', n === 0 ? 'Өнөөдөр уулзана. Сайхан өнгөрүүлээрэй.' : 'үлдлээ · ' + fmtDay(m)));
+      if (n > 0) box.appendChild(el('p', 'small', 'үлдлээ · ' + fmtDay(m)));
       const lr = el('div', 'links');
       lr.appendChild(btn('linkbtn', 'Огноо солих', () => { meetEdit = true; renderMeet(); }));
       lr.appendChild(btn('linkbtn', 'Арилгах', async e => {
@@ -3088,11 +3110,15 @@ details.pq textarea{min-height:90px}
       box.appendChild(lr);
       return;
     }
-    if (!meetEdit && s.living !== 'far') {
-      box.appendChild(el('p', 'small', 'Хол байгаа бол дараагийн уулзалт хүртэл хэдэн өдөр үлдсэнийг хоёулаа харна.'));
-      box.appendChild(btn('btn ghost mt', 'Огноо тэмдэглэх', () => { meetEdit = true; renderMeet(); }));
+    if (!meetEdit) {
+      const setup = el('div', 'us-setup');
+      setup.append(title, btn('linkbtn', 'Уулзах өдөр нэмэх', () => {
+        meetEdit = true; renderMeet(); box.querySelector('input').focus();
+      }));
+      box.appendChild(setup);
       return;
     }
+    box.appendChild(title);
     box.appendChild(el('p', 'small', 'Хэзээ уулзах вэ? ' + s.partner + ' ч харна.'));
     const f = el('form', 'drow');
     const inp = el('input'); inp.type = 'date'; inp.min = ubToday(); inp.max = isoOf(dnum(ubToday()) + 730); inp.value = m || '';
@@ -3152,10 +3178,12 @@ details.pq textarea{min-height:90px}
 
   function renderAnniv() {
     const box = $('anniv');
+    if (annivEdit && document.activeElement?.matches('input') && box.contains(document.activeElement)) return;
     box.textContent = '';
     const a = st.anniv;
-    box.appendChild(el('h2', null, 'Хамтдаа'));
+    const title = el('h3', null, 'Та хоёрын ой');
     if (a && !annivEdit) {
+      box.appendChild(title);
       const t = ubToday(), days = dnum(t) - dnum(a);
       box.appendChild(el('p', 'big', days + ' өдөр'));
       box.appendChild(el('p', 'small', 'Хамт байж эхэлсэн өдөр: ' + fmtDay(a)));
@@ -3172,6 +3200,15 @@ details.pq textarea{min-height:90px}
       box.appendChild(lr);
       return;
     }
+    if (!annivEdit) {
+      const setup = el('div', 'us-setup');
+      setup.append(title, btn('linkbtn', 'Ойн өдөр нэмэх', () => {
+        annivEdit = true; renderAnniv(); box.querySelector('input').focus();
+      }));
+      box.appendChild(setup);
+      return;
+    }
+    box.appendChild(title);
     box.appendChild(el('p', 'small', 'Хэзээнээс хамт байгаа вэ? Огноогоо оруулбал хэдэн өдөр хамт байснаа, ой хэзээ болохыг харна.'));
     const row = el('form', 'drow');
     const inp = el('input'); inp.type = 'date'; inp.max = ubToday(); inp.min = '1950-01-01'; inp.value = a || '';
@@ -3185,7 +3222,7 @@ details.pq textarea{min-height:90px}
       const r = await rpc('tf_anniv', { token, day: inp.value });
       sb.disabled = false;
       if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрийн эсвэл өмнөх огноо сонгоорой.' : WHY[r.why] || WHY.err);
-      st.anniv = r.anniv; annivEdit = false; renderAnniv();
+      st.anniv = r.anniv; annivEdit = false; inp.blur(); renderAnniv();
     });
     box.appendChild(row);
     if (annivEdit) box.appendChild(btn('linkbtn', 'Болих', () => { annivEdit = false; renderAnniv(); }));
@@ -3233,7 +3270,6 @@ details.pq textarea{min-height:90px}
     if (!more) return loadingP(box);
     const t = more.test, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
-    box.appendChild(el('h2', null, 'Хайрын хэлний тест'));
     if (lt) {
       const i = lt.length;
       box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ.length));
@@ -3312,7 +3348,6 @@ details.pq textarea{min-height:90px}
     if (!more) return loadingP(box);
     const D = more.dates, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
-    box.appendChild(el('h2', null, 'Болзооны санаа'));
     box.appendChild(el('p', 'small', 'Хийж үзмээр санагдсан болзоогоо сонго. ' + pn + ' бас сонговол «Хоёулангийн сонголт» хэсэгт гарна.'));
     const matches = (D.match || []).map(diOf).filter(Boolean);
     if (matches.length) {
@@ -3384,7 +3419,6 @@ details.pq textarea{min-height:90px}
     const box = $('badges');
     if (!more) return loadingP(box);
     box.textContent = '';
-    box.appendChild(el('h2', null, 'Шагнал'));
     const best = st.best || 0, ans = st.answered || 0, q = more.quiz || {};
     const packDone = (more.packs || []).some(k => k.n && k.both >= k.n);
     const tBoth = !!(more.test && more.test.mine && more.test.theirs);

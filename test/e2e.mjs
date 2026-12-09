@@ -263,6 +263,37 @@ try {
     await A.click('.sheet .btn.ghost');
   });
 
+  await step('Хамтдаа хэсэгт уулзалт эхэнд гарч, хэрэгтэй хэсгээ тусад нь нээнэ', async () => {
+    await A.click('.tab[data-tab="us"]');
+    await A.until(A.visible('#meet .us-setup button'), 'уулзах өдөр нэмэх товч');
+    if (await A.ev("document.querySelectorAll('.us-tool[open]').length") !== 0) throw new Error('Дэд хэсгүүд анхнаасаа нээлттэй байна');
+    await A.click('#meet .us-setup button');
+    const day = await A.ev("new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ulaanbaatar' }).format(new Date())");
+    await A.type('#meet input[type="date"]', day);
+    await A.submit('#meet form');
+    await A.until("document.querySelector('#us-agenda').firstElementChild.id === 'meet' && document.querySelector('#meet .big')?.textContent.includes('Өнөөдөр')", 'товлосон уулзалт эхэнд гарсан');
+    await A.click('.us-tool:has(#memories) > summary');
+    await A.until(A.visible('#memories button'), 'дурсамж нээгдсэн');
+    await A.click('#memories button');
+    await A.type('#memories input[aria-label="Гарчиг"]', 'Туршилтын дурсамж');
+    await A.click('.us-tool:has(#memories) > summary');
+    await A.click('.us-tool:has(#memories) > summary');
+    if (await A.ev("document.querySelector('#memories input[aria-label=Гарчиг]').value") !== 'Туршилтын дурсамж') throw new Error('Дурсамжийн ноорог алга боллоо');
+    await A.click('#memories form .btn.ghost');
+    await A.click('.us-tool:has(#dates) > summary');
+    await A.until(A.visible('#dates button'), 'болзооны санаа нээгдсэн');
+    await A.click('.us-tool:has(#ltest) > summary');
+    await A.until(A.visible('#ltest button'), 'хайрын хэлний тест нээгдсэн');
+    await A.click('.us-tool:has(#badges) > summary');
+    await A.until(A.visible('#badges .bdg'), 'шагнал нээгдсэн');
+    await A.click('#anniv .us-setup button');
+    await A.type('#anniv input[type="date"]', day);
+    await A.submit('#anniv form');
+    await A.until(A.visible('#anniv .big'), 'ойн огноо хадгалагдсан');
+    await A.click('#meet .links button:last-child');
+    await A.until("document.querySelector('#us-agenda').firstElementChild.id === 'anniv'", 'уулзалтыг арилгахад ой эхэнд гарсан');
+  });
+
   await step('Асуулт солиход ноорог, зураг зөвхөн баталсны дараа арилна', async () => {
     const draftUser = await user('Ноорог');
     const account = await api('tf_create', { name: 'Тест Ноорог', test: true });
