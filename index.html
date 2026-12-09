@@ -265,14 +265,14 @@ details.pq textarea{min-height:90px}
     </form>
     <div class="alt">
     <details class="more" id="jcode">
-      <summary>Урилгатай юу?</summary>
+      <summary>Урилгын код</summary>
       <form class="row mt" id="f-jcode">
         <input id="in-jcode" placeholder="Холбоос эсвэл код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Урилгын холбоос эсвэл код">
         <button class="btn" type="submit">Нээх</button>
       </form>
       <p class="err" id="err-jcode" hidden></p>
     </details>
-    <details class="more" id="restore">
+    <details class="more" id="restore" hidden>
       <summary>Өөрийн холбоосоор орох</summary>
       <p id="restore-text">Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.</p>
       <button class="btn ghost wide mt" type="button" id="b-paste">Хуулсан холбоосоо буулгах</button>
@@ -1095,7 +1095,7 @@ details.pq textarea{min-height:90px}
     await mailInfo();
     show('welcome');
     placeAuth('welcome');
-    if (MAIL) focusAuth(); else { $('restore').open = true; $('in-restore').focus(); }
+    if (MAIL) focusAuth(); else $('in-name').focus();
   });
 
   // ── бүртгэл, нэвтрэлт = имэйл + код (2026-12-08, CEO «бүртгэл үүсгэж тоглодог байх ёстой») ──
