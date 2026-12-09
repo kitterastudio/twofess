@@ -178,7 +178,18 @@ create index if not exists tf_email_codes_open_idx on tf_email_codes (id) where 
 -- Болзооны санаа (tf_dates, tf_dates_done): хоёулаа «хиймээр байна» гэвэл тохирно (хайртынх тохиртол нууц). Санаа апп-д, энд дугаар л.
 -- Ой (tf_couples.anniv): хамт байж эхэлсэн өдөр (хосын аль нэг нь тавина).
 alter table tf_couples add column if not exists anniv date;
-alter table tf_couples add column if not exists skip_day date;           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
+alter table tf_couples add column if not exists skip_day date;
+alter table tf_members add column if not exists notify_off text[] not null default '{}';  -- унтраасан мэдэгдлийн төрөл (2026-12-09)
+-- Асуултын гүн (2026-12-09, Lovewick-ийн хэрэглэгчид хүсдэг): асуулт 1 хөнгөн · 2 дунд · 3 гүн; хос 1–3 (3 = бүгд).
+alter table tf_questions add column if not exists depth smallint not null default 2;
+alter table tf_couples add column if not exists depth smallint not null default 3;
+-- Тасарсан дарааллыг нөхсөн өдөр (2026-12-09, Paired/Couple Joy-д төлбөртэй, бидэнд сард нэг удаа үнэгүй).
+create table if not exists tf_streak_fix (
+  couple_id  bigint not null references tf_couples(id) on delete cascade,
+  day        date not null,
+  created_at timestamptz not null default now(),
+  primary key (couple_id, day)
+);           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
 alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
@@ -297,15 +308,20 @@ returns text language sql immutable as $$ select left(btrim(regexp_replace(coale
 
 -- Хоёулаа хариулсан өдрөөс (done_day) хойш шинэ өдөр болсон бол дараагийн асуулт руу нэг алхам.
 -- tf_advance_on = өдрийг өгч болдог хувилбар (өдөр бүрийн мэдэгдэл, тест), tf_advance = өнөөдрөөр.
+-- Дараагийн асуулт: хосын сонгосон гүнээс хэтрэхгүй (depth). null = асуулт дууссан.
+create or replace function public.tf_next_pos(cid bigint)
+returns int language sql stable set search_path = public, pg_temp as $$
+  select min(q.pos) from tf_questions q join tf_couples c on c.id = cid where q.pos > c.cur and q.depth <= c.depth $$;
+
 create or replace function public.tf_advance_on(cid bigint, v_day date)
 returns void language plpgsql set search_path = public, pg_temp as $$
-declare c record; n_q int;
+declare c record; v_next int;
 begin
   select * into c from tf_couples where id = cid for update;
   if not found or c.done_day is null or c.done_day >= v_day then return; end if;
-  select count(*) into n_q from tf_questions;
-  if c.cur + 1 < n_q then
-    update tf_couples set cur = c.cur + 1, cur_day = v_day, done_day = null where id = cid;
+  v_next := tf_next_pos(cid);
+  if v_next is not null then
+    update tf_couples set cur = v_next, cur_day = v_day, done_day = null where id = cid;
   end if;
 end $$;
 
@@ -326,10 +342,13 @@ declare d date; prev date; cnt int := 0; fz int := 0; used boolean := false; v_t
 begin
   streak := 0; best := 0; today := false; freezes := 0; pending := false; saved := false;
   for d in
-    select distinct (max(a.created_at) at time zone 'Asia/Ulaanbaatar')::date as day
-      from tf_answers a where a.couple_id = cid
-     group by a.pos having count(*) = 2
-     order by 1
+    select x.day from (
+      select (max(a.created_at) at time zone 'Asia/Ulaanbaatar')::date as day
+        from tf_answers a where a.couple_id = cid
+       group by a.pos having count(*) = 2
+      union
+      select f.day from tf_streak_fix f where f.couple_id = cid
+    ) x order by 1
   loop
     if prev is null then cnt := 1; used := false;
     elsif d = prev + 1 then cnt := cnt + 1; used := false;
@@ -342,8 +361,7 @@ begin
   end loop;
   if prev is null then return; end if;
   -- Бүх асуултад хоёулаа хариулсан (шинэ асуулт алга): дараалал тасрахгүй, шинэ асуулт нэмэгдэтэл цаг зогсоно (2026-12-08 засвар).
-  if exists (select 1 from tf_couples c where c.id = cid and c.done_day is not null
-               and c.cur + 1 >= (select count(*) from tf_questions)) then
+  if exists (select 1 from tf_couples c where c.id = cid and c.done_day is not null) and tf_next_pos(cid) is null then
     v_today := least(v_today, prev);
   end if;
   today := prev = v_today;
@@ -352,6 +370,15 @@ begin
   elsif prev = v_today - 2 and fz > 0 then
     streak := cnt; freezes := fz; pending := true;
   end if;
+end $$;
+
+-- Төрөлтэй мэдэгдэл (2026-12-09, Paired шиг төрлөөр унтраана): daily · answer · nudge · social · play · streak.
+-- Нэгдсэн, хос дууссан, бүртгэл устгасан гэх мэт чухал мэдэгдэл төрөлгүй (2 аргументтай хувилбар) тул үргэлж очно.
+create or replace function public.tf_push_enqueue(v_member bigint, v_body text, v_kind text)
+returns void language plpgsql set search_path = public, pg_temp as $$
+begin
+  if v_member is null or exists (select 1 from tf_members where id = v_member and v_kind = any(notify_off)) then return; end if;
+  perform tf_push_enqueue(v_member, v_body);
 end $$;
 
 -- Хайртад нь мэдэгдэл дараалуулна (утсандаа мэдэгдэл асаасан бол л). Алдаа гарсан ч хариулт, нэгдэлт УНАХГҮЙ.
@@ -564,17 +591,33 @@ begin
     'me', m.name,
     'partner', partner.name,
     'invite', case when partner.id is null then c.invite end,
-    'day', c.cur + 1,
+    'day', (select count(*) from (select pos from tf_answers where couple_id = c.id and pos < c.cur group by pos having count(*) = 2) x) + 1,
     'total', n_q,
     'q', v_q,
     'pos', c.cur,
     'mine', mine,
     'theirs_done', theirs is not null,
     'theirs', case when mine is not null then theirs end,
-    'last', c.cur + 1 >= n_q,
+    'last', tf_next_pos(c.id) is null,
+    'depth', c.depth,
+    -- Хуанли (2026-12-09): сүүлийн 5 долоо хоногт хэн хариулсан (m чи, t хайрт), хоёулаа дуусгасан өдөр (done), нөхсөн өдөр (fix).
+    'cal', (select coalesce(jsonb_agg(jsonb_build_object('d', to_char(x.day, 'YYYY-MM-DD'), 'm', coalesce(x.me, false), 't', coalesce(x.they, false))
+              order by x.day), '[]'::jsonb) from (
+              select (a.created_at at time zone 'Asia/Ulaanbaatar')::date as day, bool_or(a.member_id = m.id) as me,
+                     bool_or(a.member_id = partner.id) as they
+                from tf_answers a where a.couple_id = c.id and a.created_at > now() - interval '40 days' group by 1) x),
+    'cal_done', (select coalesce(jsonb_agg(jsonb_build_object('d', to_char(y.day, 'YYYY-MM-DD'), 'f', y.fix) order by y.day), '[]'::jsonb) from (
+              select day, bool_and(fix) as fix from (
+                select (max(a.created_at) at time zone 'Asia/Ulaanbaatar')::date as day, false as fix
+                  from tf_answers a where a.couple_id = c.id group by a.pos having count(*) = 2
+                union all
+                select f.day, true from tf_streak_fix f where f.couple_id = c.id) z
+               where day > tf_today() - 40 group by day) y),
+    'repair', case when partner.id is null then 0 else coalesce(array_length(tf_repair_plan(c.id), 1), 0) end,
     'skip_ok', c.skip_day is distinct from tf_today(),
     'history', v_hist,
     'hour', m.notify_hour,
+    'notify_off', to_jsonb(m.notify_off),
     'push', exists (select 1 from tf_push where member_id = m.id),
     'mail', tf_mail_on(),
     'email', m.email_hint,
@@ -597,7 +640,8 @@ begin
                 and not exists (select 1 from tf_pack_a a where a.member_id = m.id and a.pack = b.pack and a.n = b.n)) end,
       'test', case when partner.id is null then 0 else (select count(*) from tf_test_a b where b.member_id = partner.id
                 and not exists (select 1 from tf_test_a a where a.member_id = m.id and a.test = b.test)) end),
-    'partner_push', partner.id is not null and exists (select 1 from tf_push where member_id = partner.id),
+    'partner_push', partner.id is not null and exists (select 1 from tf_push where member_id = partner.id)
+                    and not ('nudge' = any(partner.notify_off)),
     'nudge_in', greatest(0, ceil(extract(epoch from (m.nudged_at + interval '4 hours' - now())) / 60))::int
   );
 exception when others then
@@ -630,7 +674,7 @@ begin
     if sk.today and sk.streak in (3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365, 500, 1000) then
       for v_id in select id from tf_members where couple_id = c.id loop
         perform tf_push_enqueue(v_id, 'Та хоёр ' || sk.streak || ' өдөр дараалан хариуллаа 🔥' ||
-          case when sk.streak % 7 = 0 and sk.freezes > 0 then ' Нэг өдөр алгасахад дараалал тасрахгүй.' else '' end);
+          case when sk.streak % 7 = 0 and sk.freezes > 0 then ' Нэг өдөр алгасахад дараалал тасрахгүй.' else '' end, 'streak');
       end loop;
     end if;
   end if;
@@ -639,7 +683,7 @@ begin
   if v_partner is not null then
     perform tf_push_enqueue(v_partner, m.name || case
       when exists (select 1 from tf_answers where member_id = v_partner and pos = v_pos)
-      then ' хариуллаа. Хоёулангийн хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end);
+      then ' хариуллаа. Хоёулангийн хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end, 'answer');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -673,6 +717,101 @@ exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
 
+-- ── POST /rpc/tf_notify_set  {token, off: [daily|answer|nudge|social|play|streak]}  →  {ok, off} ──────────
+create or replace function public.tf_notify_set(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_mid bigint; v_off text[];
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_mid := tf_auth(p->>'token');
+  if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if jsonb_typeof(p->'off') is distinct from 'array' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select coalesce(array_agg(distinct x order by x), '{}') into v_off
+    from jsonb_array_elements_text(p->'off') x where x in ('daily', 'answer', 'nudge', 'social', 'play', 'streak');
+  update tf_members set notify_off = v_off where id = v_mid;
+  return jsonb_build_object('ok', true, 'off', to_jsonb(v_off));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- Тасарсан дарааллыг нөхөх төлөвлөгөө: нөхөх өдрүүд эсвэл null. Нөхцөл: сүүлийн 30 хоногт нөхөөгүй, өмнөх дараалал ≥ 2 өдөр,
+-- 10 хоногийн дотор тасарсан, 1–3 өдөр алгассан, хамгаалалт аль хэдийн нөхөөгүй.
+create or replace function public.tf_repair_plan(cid bigint)
+returns date[] language plpgsql stable set search_path = public, pg_temp as $$
+declare v_today date := tf_today(); ds date[]; s date; p date; i int; n int; L int := 0; pl int; sk record;
+begin
+  if exists (select 1 from tf_streak_fix where couple_id = cid and created_at > now() - interval '30 days') then return null; end if;
+  select array_agg(x.day order by x.day desc) into ds from (
+    select (max(a.created_at) at time zone 'Asia/Ulaanbaatar')::date as day
+      from tf_answers a where a.couple_id = cid group by a.pos having count(*) = 2
+    union
+    select f.day from tf_streak_fix f where f.couple_id = cid) x where x.day <= v_today;
+  if ds is null then return null; end if;
+  n := array_length(ds, 1); i := 1;
+  if ds[1] >= v_today - 1 then
+    s := ds[1]; L := 1;
+    while i < n and ds[i + 1] = ds[i] - 1 loop i := i + 1; s := ds[i]; L := L + 1; end loop;
+    i := i + 1;
+  else
+    s := v_today;
+  end if;
+  if i > n then return null; end if;
+  p := ds[i];
+  if s - p - 1 < 1 or s - p - 1 > 3 or p < v_today - 10 then return null; end if;
+  pl := 1;
+  while i < n and ds[i + 1] = ds[i] - 1 loop i := i + 1; pl := pl + 1; end loop;
+  if pl < 2 then return null; end if;
+  select * into sk from tf_streak(cid);
+  if sk.streak > L then return null; end if;
+  return array(select d::date from generate_series(p + 1, s - 1, interval '1 day') d);
+end $$;
+
+-- ── POST /rpc/tf_repair  {token}  →  {ok, streak} | {ok:false, why: auth|ended|alone|none} ──────────
+create or replace function public.tf_repair(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_days date[]; v_partner bigint; sk record;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  select id into v_partner from tf_members where couple_id = c.id and id <> m.id order by id limit 1;
+  if v_partner is null then return jsonb_build_object('ok', false, 'why', 'alone'); end if;
+  v_days := tf_repair_plan(c.id);
+  if v_days is null then return jsonb_build_object('ok', false, 'why', 'none'); end if;
+  insert into tf_streak_fix (couple_id, day) select c.id, unnest(v_days) on conflict do nothing;
+  select * into sk from tf_streak(c.id);
+  perform tf_push_enqueue(v_partner, m.name || ' дарааллыг сэргээлээ 🔥 ' || sk.streak || ' өдөр дараалан.', 'streak');
+  return jsonb_build_object('ok', true, 'streak', sk.streak);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_depth  {token, depth: 1|2|3}  →  {ok, depth} ──────────
+-- Хэн ч өөрчилж болно. Одоогийн асуулт шинэ хязгаараас гүн бөгөөд хэн ч хариулаагүй бол тохирох дараагийнхаар солино.
+create or replace function public.tf_depth(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_d int; v_next int;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  v_d := case when (p->>'depth') in ('1', '2', '3') then (p->>'depth')::int else 0 end;
+  if v_d = 0 then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  update tf_couples set depth = v_d where id = c.id;
+  if (select depth from tf_questions where pos = c.cur) > v_d and c.done_day is null
+     and not exists (select 1 from tf_answers where couple_id = c.id and pos = c.cur) then
+    select min(pos) into v_next from tf_questions where pos > c.cur and depth <= v_d;
+    if v_next is not null then update tf_couples set cur = v_next where id = c.id; end if;
+  end if;
+  return jsonb_build_object('ok', true, 'depth', v_d);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
 -- ── POST /rpc/tf_skip  {token, pos}  →  {ok} | {ok:false, why: auth|ended|late|answered|skipped|last} ──────────
 -- «Өөр асуулт» (2026-12-08, Agapé шиг үнэгүй): хэн ч хариулаагүй асуултыг дараагийнхаар солино, хосод өдөрт НЭГ удаа.
 -- Хайрт нь хариулчихсан бол солихгүй (хариулт нь алга болно). Алгассан асуулт түүхэнд орохгүй, дараалсан өдөрт нөлөөгүй.
@@ -693,9 +832,9 @@ begin
     return jsonb_build_object('ok', false, 'why', 'answered');
   end if;
   if c.skip_day = tf_today() then return jsonb_build_object('ok', false, 'why', 'skipped'); end if;
-  select count(*) into n_q from tf_questions;
-  if c.cur + 1 >= n_q then return jsonb_build_object('ok', false, 'why', 'last'); end if;
-  update tf_couples set cur = c.cur + 1, cur_day = tf_today(), done_day = null, skip_day = tf_today() where id = c.id;
+  n_q := tf_next_pos(c.id);
+  if n_q is null then return jsonb_build_object('ok', false, 'why', 'last'); end if;
+  update tf_couples set cur = n_q, cur_day = tf_today(), done_day = null, skip_day = tf_today() where id = c.id;
   return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -774,11 +913,12 @@ begin
     return jsonb_build_object('ok', false, 'why', 'wait',
       'minutes', ceil(extract(epoch from (m.nudged_at + interval '4 hours' - now())) / 60)::int);
   end if;
-  if not exists (select 1 from tf_push where member_id = v_partner) then
+  if not exists (select 1 from tf_push where member_id = v_partner)
+     or exists (select 1 from tf_members where id = v_partner and 'nudge' = any(notify_off)) then
     return jsonb_build_object('ok', false, 'why', 'nopush');
   end if;
   update tf_members set nudged_at = now() where id = m.id;
-  perform tf_push_enqueue(v_partner, m.name || ' чамайг хүлээж байна. Өнөөдрийн асуултад хариулаарай.');
+  perform tf_push_enqueue(v_partner, m.name || ' чамайг хүлээж байна. Өнөөдрийн асуултад хариулаарай.', 'nudge');
   return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -848,8 +988,8 @@ begin
   end if;
   -- Ганцаараа хүлээж байсан хос: урилгыг хаана (хэн ч нэгдэж чадахгүй болно).
   if c.ended_at is null then update tf_couples set ended_at = now(), ended_by = m.id where id = c.id; end if;
-  insert into tf_members (couple_id, name, token_hash, device, src, notify_hour, email_hash, email_hint, email)
-    values (v_cid, m.name, tf_hash(tf_new_token()), m.device, m.src, m.notify_hour, m.email_hash, m.email_hint, m.email)
+  insert into tf_members (couple_id, name, token_hash, device, src, notify_hour, email_hash, email_hint, email, notify_off)
+    values (v_cid, m.name, tf_hash(tf_new_token()), m.device, m.src, m.notify_hour, m.email_hash, m.email_hint, m.email, m.notify_off)
     returning id into v_new;
   update tf_members set moved_to = v_new, email_hash = null, email_hint = null, email = null where id = m.id;
   update tf_push set member_id = v_new where member_id = m.id;
@@ -1139,7 +1279,7 @@ begin
   v_partner := tf_partner(m.id);
   if v_old is distinct from v_e and v_partner is not null and (m.ping_at is null or m.ping_at < now() - interval '2 minutes') then
     update tf_members set ping_at = now() where id = m.id;
-    perform tf_push_enqueue(v_partner, m.name || ' чиний хариултад ' || v_e || ' дарлаа.');
+    perform tf_push_enqueue(v_partner, m.name || ' чиний хариултад ' || v_e || ' дарлаа.', 'social');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1168,7 +1308,7 @@ begin
   v_partner := tf_partner(m.id);
   if v_partner is not null and (m.ping_at is null or m.ping_at < now() - interval '2 minutes') then
     update tf_members set ping_at = now() where id = m.id;
-    perform tf_push_enqueue(v_partner, m.name || ' хариултын доор сэтгэгдэл бичлээ.');
+    perform tf_push_enqueue(v_partner, m.name || ' хариултын доор сэтгэгдэл бичлээ.', 'social');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1296,7 +1436,7 @@ begin
     update tf_members set play_push_at = now() where id = m.id;
     perform tf_push_enqueue(v_partner, m.name || ' «' || k.title || '» багцаас асуултад хариуллаа. ' ||
       case when exists (select 1 from tf_pack_a where member_id = v_partner and pack = k.id and n = v_n)
-           then 'Хоёулангийн хариулт нээгдлээ.' else 'Чиний ээлж.' end);
+           then 'Хоёулангийн хариулт нээгдлээ.' else 'Чиний ээлж.' end, 'play');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1333,7 +1473,7 @@ begin
     update tf_members set play_push_at = now() where id = m.id;
     perform tf_push_enqueue(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
       case when exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
-           then 'Хэн нь зөв таасныг хар.' else 'Чиний ээлж.' end);
+           then 'Хэн нь зөв таасныг хар.' else 'Чиний ээлж.' end, 'play');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1364,7 +1504,7 @@ begin
   if v_first and v_partner is not null then
     perform tf_push_enqueue(v_partner, m.name || ' хайрын хэлний тест бөглөлөө. ' ||
       case when exists (select 1 from tf_test_a where member_id = v_partner and test = 'love')
-           then 'Хоёулангийн дүнг харьцуулаад хар.' else 'Чи ч бөглөөд харьцуул.' end);
+           then 'Хоёулангийн дүнг харьцуулаад хар.' else 'Чи ч бөглөөд харьцуул.' end, 'play');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1390,7 +1530,7 @@ begin
     v_partner := tf_partner(m.id);
     v_match := v_partner is not null and exists (select 1 from tf_dates where member_id = v_partner and idea = v_i);
     if v_new and v_match and not exists (select 1 from tf_dates_done where couple_id = m.couple_id and idea = v_i) then
-      perform tf_push_enqueue(v_partner, 'Та хоёр нэг болзооны санааг хоёулаа сонголоо. «Хамтдаа» хэсэгт хар.');
+      perform tf_push_enqueue(v_partner, 'Та хоёр нэг болзооны санааг хоёулаа сонголоо. «Хамтдаа» хэсэгт хар.', 'play');
     end if;
   else
     delete from tf_dates where member_id = m.id and idea = v_i;
@@ -1463,6 +1603,7 @@ begin
        and exists (select 1 from tf_push x where x.member_id = m.id)
        and (select count(*) from tf_members y where y.couple_id = m.couple_id) = 2
        and m.moved_to is null
+       and not ('daily' = any(m.notify_off))
        and not exists (select 1 from tf_couples e where e.id = m.couple_id and e.ended_at is not null)
      order by m.id
   loop
@@ -1626,7 +1767,8 @@ end $$;
 
 revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(text), public.tf_new_token(),
   public.tf_clean_name(text), public.tf_advance(bigint), public.tf_advance_on(bigint, date),
-  public.tf_push_enqueue(bigint, text), public.tf_push_daily(timestamptz) from public, anon, authenticated;
+  public.tf_push_enqueue(bigint, text), public.tf_push_enqueue(bigint, text, text), public.tf_push_daily(timestamptz),
+  public.tf_next_pos(bigint), public.tf_repair_plan(bigint) from public, anon, authenticated;
 revoke all on function public.tf_dev(text), public.tf_src(text) from public, anon, authenticated;
 revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_email_norm(text), public.tf_email_hash(text),
   public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(boolean),
@@ -1639,18 +1781,20 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json) from public;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
+  public.tf_repair(json), public.tf_depth(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json) to anon;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
+  public.tf_repair(json), public.tf_depth(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
-  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social from public, anon, authenticated;
+  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social, tf_streak_fix from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
   tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq, tf_social_id_seq from public, anon, authenticated;
 

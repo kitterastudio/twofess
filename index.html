@@ -103,7 +103,37 @@ details.more p.err{color:var(--acc2)}
 .gbtn svg{width:20px;height:20px;flex:none}
 #a-social .or{margin:16px 0 4px}
 #g-btn{display:flex;justify-content:center;min-height:44px}
-.streak{display:flex;gap:14px;align-items:center;padding:14px 18px}
+.streak{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:14px 18px}
+.sk-extra{flex:1 0 100%;min-width:0}
+.sk-extra:empty{display:none}
+.sk-fix{background:var(--soft);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.sk-fix p{margin:0 0 8px;font-size:15px}
+.sk-fix .btn{width:100%}
+details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-position:inside}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 0;text-align:center}
+.calg .wd{font-size:11px;color:var(--mut);font-weight:700}
+.calg .c{position:relative;aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:13px;color:var(--mut);background:var(--bg)}
+.calg .c.done{background:var(--acc);color:#fff;font-weight:700}
+.calg .c.fix{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,var(--acc2) 4px 8px);color:#fff}
+.calg .c.today{outline:2px solid var(--ink);outline-offset:-2px}
+.calg .c.fut{opacity:.35}
+.calg .c i{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%}
+.calg .c i.m{left:calc(50% - 7px);background:#7c4dff}
+.calg .c i.t{left:calc(50% + 2px);background:#ff8fa3}
+.calg .c.done i{display:none}
+.call{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;font-size:12px;color:var(--mut)}
+.call span{display:inline-flex;align-items:center;gap:5px}
+.call b{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--acc)}
+.call b.m,.call b.t{border-radius:50%;width:8px;height:8px}
+.call b.m{background:#7c4dff}.call b.t{background:#ff8fa3}
+.call b.fx{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,var(--acc2) 3px 6px)}
+#acc-depth{border-top:1px solid var(--line);margin:12px 0 0;padding:12px 0 0}
+#acc-depth[hidden]{display:none}
+#acc-depth .small{margin:2px 0 0}
+.dp-h{font-weight:700;margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 0}
+.seg button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--field);font:inherit;font-size:14px;font-weight:700;color:var(--mut);cursor:pointer}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
 .demo{margin:18px 0 6px;box-shadow:0 6px 22px rgba(31,26,23,.06)}
 .demo .dq{font-size:18px;font-weight:700;line-height:1.35;margin:0 0 14px}
 .demo .ans.lock{margin-top:12px}
@@ -122,6 +152,12 @@ details.more p.err{color:var(--acc2)}
 .fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0}
 .fnote .small{margin:0}
 .fnote .linkbtn{flex:none;min-height:36px}
+#f-lockset input{flex:1 1 120px;width:auto;min-width:0;letter-spacing:.3em}
+#in-lock{text-align:center;letter-spacing:.5em;font-size:22px}
+.tgls{margin:14px 0 0;border-top:1px solid var(--line);padding:12px 0 0}
+.tgls .small{margin:0 0 6px}
+.tgl{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.tgl input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--acc)}
 #b-sk-share{margin-top:2px}
 #answers .ans > .linkbtn{margin-top:4px}
 #answers textarea{min-height:96px}
@@ -317,6 +353,19 @@ details.pq textarea{min-height:90px}
     <button class="btn wide" type="button" id="b-retry">Дахин оролдох</button>
   </section>
 
+  <section id="v-lock" hidden>
+    <h1>Twofess түгжээтэй</h1>
+    <p class="lead">4 оронтой кодоо оруул.</p>
+    <form id="f-lock" class="card">
+      <input id="in-lock" class="code" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="4 оронтой код">
+      <button class="btn wide" type="submit">Нээх</button>
+      <p class="err" id="err-lock" hidden></p>
+      <div class="links"><button class="linkbtn" type="button" id="b-lock-forgot">Кодоо мартсан</button></div>
+      <p class="small mt" id="lock-forgot-text" hidden>Кодоо мартсан бол энэ утаснаас гараад имэйлээрээ дахин нэвтэр. Хос, хариултууд чинь хадгалагдана.
+        <button class="linkbtn" type="button" id="b-lock-out">Гарах</button></p>
+    </form>
+  </section>
+
   <section id="v-name" hidden>
     <h1 id="gname-h">Хайрт чинь чамайг юу гэж дуудах вэ?</h1>
     <p class="lead">Энэ нэр хайрт чинь дэлгэц, мэдэгдэл дээр харагдана. Дараа нь «Миний бүртгэл»-ээс сольж болно.</p>
@@ -386,6 +435,7 @@ details.pq textarea{min-height:90px}
       <span class="flame" aria-hidden="true">🔥</span>
       <div class="sk-body"><p class="sk-n" id="sk-n"></p><p class="small" id="sk-t"></p><button class="linkbtn" type="button" id="b-sk-share" hidden>Хуваалцах</button></div>
       <span class="shield" id="sk-shield" hidden></span>
+      <div class="sk-extra" id="sk-extra"></div>
     </div>
 
     <div class="card hint" id="acc-hint" hidden>
@@ -454,6 +504,18 @@ details.pq textarea{min-height:90px}
     <div class="card" id="acc-couple">
       <h2>Хос</h2>
       <dl class="kv" id="acc-kv"></dl>
+      <div id="acc-depth"></div>
+    </div>
+
+    <div class="card" id="lock-box">
+      <h2>Аппын түгжээ</h2>
+      <p class="small" id="lock-text"></p>
+      <form id="f-lockset" class="nrow" hidden>
+        <input id="in-lockset" class="code" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="Шинэ 4 оронтой код">
+        <button class="btn" type="submit" id="b-lockset">Хадгалах</button>
+      </form>
+      <div class="row mt" id="lock-row"></div>
+      <p class="err" id="err-lockset" hidden></p>
     </div>
 
     <div class="card" id="notify" hidden>
@@ -503,8 +565,23 @@ details.pq textarea{min-height:90px}
   const API = 'https://api.kittera.com/rpc/';
   const TK = 'tf_token';
   const $ = id => document.getElementById(id);
-  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'name', 'main', 'account'];
-  const show = v => { views.forEach(n => { $('v-' + n).hidden = n !== v; }); $('b-account').hidden = v !== 'main' && v !== 'account'; };
+  const views = ['loading', 'welcome', 'join', 'joinbad', 'neterr', 'lock', 'name', 'main', 'account'];
+  // Аппын түгжээ (2026-12-09, Paired-д бий): код тавьсан бол нээх бүрд, 2 минутаас удаан хаагдсаны дараа асууна.
+  // Код зөвхөн ЭНЭ утсанд (давстай SHA-256), сервер рүү явахгүй. Мартвал гараад имэйлээр дахин нэвтэрнэ (хос хэвээр).
+  const LOCK = 'tf_lock';
+  let unlocked = false, hiddenAt = 0;
+  function lockGet() { try { const v = JSON.parse(localStorage.getItem(LOCK) || 'null'); return v && v.s && v.h ? v : null; } catch (e) { return null; } }
+  const lockedNow = () => !!token && !!lockGet() && !unlocked;
+  async function pinHash(salt, pin) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('twofess:' + salt + ':' + pin));
+    return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+  }
+  const show = v => {
+    if (v !== 'lock' && v !== 'loading' && lockedNow()) v = 'lock';
+    views.forEach(n => { $('v-' + n).hidden = n !== v; });
+    $('b-account').hidden = v !== 'main' && v !== 'account';
+    if (v === 'lock') setTimeout(() => { if (!$('v-lock').hidden) $('in-lock').focus(); }, 50);
+  };
   let token = '';
   let st = null;
   let poll = 0, nextT = 0;
@@ -784,6 +861,52 @@ details.pq textarea{min-height:90px}
       : v && v.inv ? 'Нэгдлээ' : st && st.partner ? 'Тавтай морил, ' + st.me : 'Бүртгэл үүслээ. Одоо хайртаа урь');
   });
 
+  // ── Дараалсан өдрийн хуанли (сүүлийн 5 долоо хоног) ба тасарсан дарааллыг нөхөх (2026-12-09, Paired/Couple Joy-д бий) ──
+  let calOpen = false;
+  function renderStreakExtra(s) {
+    const box = $('sk-extra');
+    box.textContent = '';
+    if (!s.partner) return;
+    if (s.repair > 0) {
+      const f = el('div', 'sk-fix');
+      f.appendChild(el('p', null, 'Дараалал тасарсан ч ' + s.repair + ' өдрийг нөхөж сэргээж болно. Сард нэг удаа, үнэгүй.'));
+      f.appendChild(btn('btn', '🔥 Дарааллаа сэргээх', async e => {
+        const b = e.currentTarget; b.disabled = true;
+        const r = await rpc('tf_repair', { token });
+        b.disabled = false;
+        if (!r.ok) { toast(r.why === 'none' ? 'Одоо нөхөх боломжгүй' : WHY[r.why] || WHY.err); return load(true); }
+        toast('Дараалал сэргэлээ: ' + r.streak + ' өдөр 🔥');
+        load(true);
+      }));
+      box.appendChild(f);
+    }
+    const d = el('details', 'cal');
+    d.open = calOpen;
+    d.addEventListener('toggle', () => { calOpen = d.open; });
+    d.appendChild(el('summary', null, 'Хуанли'));
+    const t = ubToday(), tn = dnum(t), wd = (new Date(tn * 864e5).getUTCDay() + 6) % 7, start = tn - wd - 28;
+    const me = {}, th = {}, dn = {};
+    (s.cal || []).forEach(x => { if (x.m) me[x.d] = 1; if (x.t) th[x.d] = 1; });
+    (s.cal_done || []).forEach(x => { dn[x.d] = x.f ? 'fix' : 'done'; });
+    const g = el('div', 'calg');
+    ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'].forEach(w => g.appendChild(el('span', 'wd', w)));
+    for (let i = 0; i < 35; i++) {
+      const n = start + i, iso = isoOf(n);
+      const c = el('span', 'c' + (dn[iso] ? ' ' + dn[iso] : '') + (n === tn ? ' today' : '') + (n > tn ? ' fut' : ''), String(+iso.slice(8)));
+      if (me[iso]) c.appendChild(el('i', 'm'));
+      if (th[iso]) c.appendChild(el('i', 't'));
+      c.title = iso + (dn[iso] === 'done' ? ': хоёулаа' : dn[iso] === 'fix' ? ': нөхсөн' : me[iso] && th[iso] ? ': хоёулаа хариулсан' : me[iso] ? ': чи' : th[iso] ? ': ' + s.partner : '');
+      g.appendChild(c);
+    }
+    d.appendChild(g);
+    const lg = el('div', 'call');
+    const li = (cls, t) => { const sp = el('span'); sp.appendChild(el('b', cls)); sp.appendChild(document.createTextNode(t)); lg.appendChild(sp); };
+    li('', 'хоёулаа'); li('m', 'чи'); li('t', s.partner);
+    if ((s.cal_done || []).some(x => x.f)) li('fx', 'нөхсөн');
+    d.appendChild(lg);
+    box.appendChild(d);
+  }
+
   let ansEdit = null;   // засаж буй хариултын бичвэр (null = засахгүй)
   function editBlock(s) {
     const d = el('div', 'ans');
@@ -915,6 +1038,7 @@ details.pq textarea{min-height:90px}
     $('streak').classList.toggle('off', !n);
     // Асуултын дээр жижиг 🔥 тоо: дэлгэрэнгүй нь доорх картад. Гол үйлдэл (асуулт) эхэнд харагдана.
     $('b-sk-share').hidden = !s.partner || n < 2;
+    renderStreakExtra(s);
     $('sk-pill').hidden = !s.partner || !n;
     $('sk-pill').textContent = '🔥 ' + n + (fz ? '  🛡️ ' + fz : '');
     $('sk-pill').title = n + ' өдөр дараалан' + (fz ? ', хамгаалалт ' + fz : '');
@@ -1039,6 +1163,7 @@ details.pq textarea{min-height:90px}
       row.appendChild(sel);
       row.appendChild(btn('btn ghost', 'Унтраах', pushOff));
       body.appendChild(row);
+      body.appendChild(notifyKinds());
     } else if (mode === 'off') {
       p('Асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' утсанд чинь мэдэгдье. Асуулт ирэх цагаа сонго.');
       const row = el('div', 'nrow');
@@ -1088,6 +1213,31 @@ details.pq textarea{min-height:90px}
     renderHint();
   }
 
+  // Мэдэгдлийг төрлөөр нь асааж унтраах (2026-12-09, Paired-д бий). Шийдвэрийг сервер хадгална (tf_notify_set).
+  function notifyKinds() {
+    const pn = st.partner || 'Хайрт чинь';
+    const K = [['daily', 'Өдрийн асуулт ирэхэд'], ['answer', pn + ' хариулахад'], ['nudge', pn + ' сануулахад'],
+      ['social', 'Сэтгэл хөдлөл, сэтгэгдэл'], ['play', 'Тоглоом, багц, тест'], ['streak', 'Дараалсан өдрийн шагнал']];
+    const off = new Set(st.notify_off || []);
+    const box = el('div', 'tgls');
+    box.appendChild(el('p', 'small', 'Юунд мэдэгдэх вэ?'));
+    K.forEach(([k, t]) => {
+      const l = el('label', 'tgl');
+      const c = el('input'); c.type = 'checkbox'; c.checked = !off.has(k);
+      c.addEventListener('change', async () => {
+        const next = new Set(st.notify_off || []);
+        if (c.checked) next.delete(k); else next.add(k);
+        c.disabled = true;
+        const r = await rpc('tf_notify_set', { token, off: [...next] });
+        c.disabled = false;
+        if (r.ok) { st.notify_off = r.off || []; toast(c.checked ? 'Асаалаа' : 'Унтраалаа'); }
+        else { c.checked = !c.checked; toast(WHY[r.why] || WHY.err); }
+      });
+      l.appendChild(c); l.appendChild(el('span', null, t));
+      box.appendChild(l);
+    });
+    return box;
+  }
   async function pushOn(hour, b) {
     if (nBusy) return;
     nBusy = true; if (b) b.disabled = true;
@@ -1627,9 +1777,79 @@ details.pq textarea{min-height:90px}
   // Хуудас нь тусдаа дэлгэц (v-account); буцах товч ба утасны «буцах» (popstate) хоёулаа үндсэн дэлгэц рүү.
   const fmtDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.replace(/-/g, '.') : '';
   const initial = n => ((Array.from(String(n || '').trim())[0]) || '?').toUpperCase();
+  // ── Аппын түгжээ: нээх, тавих, солих, унтраах ──
+  function lockFails() { try { return JSON.parse(localStorage.getItem(LOCK + '_f') || 'null') || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+  $('in-lock').addEventListener('input', () => { const i = $('in-lock'); i.value = i.value.replace(/\D/g, '').slice(0, 4); if (i.value.length === 4) $('f-lock').requestSubmit(); });
+  $('f-lock').addEventListener('submit', async e => {
+    e.preventDefault();
+    const L = lockGet(), i = $('in-lock'), pin = i.value;
+    if (!L) { unlocked = true; return token ? (st ? render() : load()) : boot(); }
+    const f = lockFails();
+    if (f.until > Date.now()) return showErr('err-lock', 'Олон удаа буруу оруулсан. ' + Math.ceil((f.until - Date.now()) / 1000) + ' секундын дараа оролдоорой.');
+    if (pin.length !== 4) return showErr('err-lock', '4 оронтой код оруул.');
+    if (await pinHash(L.s, pin) !== L.h) {
+      f.n++; if (f.n >= 5) { f.until = Date.now() + 30000 * Math.pow(2, f.n - 5); }
+      try { localStorage.setItem(LOCK + '_f', JSON.stringify(f)); } catch (x) {}
+      i.value = '';
+      return showErr('err-lock', 'Код буруу байна.');
+    }
+    try { localStorage.removeItem(LOCK + '_f'); } catch (x) {}
+    unlocked = true; i.value = ''; $('err-lock').hidden = true; $('lock-forgot-text').hidden = true;
+    if (st) render(); else load();
+  });
+  $('b-lock-forgot').addEventListener('click', () => { $('lock-forgot-text').hidden = false; });
+  $('b-lock-out').addEventListener('click', async () => {
+    await rpc('tf_logout', { token });
+    signedOut('Гарлаа. Имэйлээрээ дахин нэвтэрнэ үү');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (lockGet() && unlocked && hiddenAt && Date.now() - hiddenAt > 120000) { unlocked = false; show('lock'); }
+  });
+  let lockNew = null;   // эхний удаа оруулсан шинэ код (дахин оруулж батлана)
+  function renderLock() {
+    const L = lockGet(), row = $('lock-row');
+    row.textContent = '';
+    $('err-lockset').hidden = true;
+    if (lockNew !== null) {
+      $('lock-text').textContent = lockNew ? 'Кодоо дахин оруулж батал.' : 'Шинэ 4 оронтой код оруул.';
+      $('f-lockset').hidden = false;
+      row.appendChild(btn('btn ghost', 'Болих', () => { lockNew = null; renderLock(); }));
+      return;
+    }
+    $('f-lockset').hidden = true;
+    if (L) {
+      $('lock-text').textContent = 'Асаалттай. Аппыг нээх бүрд, 2 минутаас удаан хаагдсаны дараа 4 оронтой код асууна.';
+      row.appendChild(btn('btn ghost', 'Код солих', () => { lockNew = ''; renderLock(); $('in-lockset').focus(); }));
+      row.appendChild(btn('btn ghost', 'Унтраах', () => {
+        try { localStorage.removeItem(LOCK); localStorage.removeItem(LOCK + '_f'); } catch (e) {}
+        toast('Түгжээ унтарлаа'); renderLock();
+      }));
+    } else if (st && st.email) {
+      $('lock-text').textContent = 'Утсаа бусдад өгөхөд хариултууд чинь харагдахгүй. Аппыг нээх бүрд 4 оронтой код асууна.';
+      row.appendChild(btn('btn ghost', 'Код тавих', () => { lockNew = ''; renderLock(); $('in-lockset').focus(); }));
+    } else {
+      $('lock-text').textContent = 'Түгжээ тавихын тулд эхлээд имэйлээ холбо: кодоо мартвал имэйлээрээ дахин нэвтэрнэ.';
+    }
+  }
+  $('in-lockset').addEventListener('input', () => { const i = $('in-lockset'); i.value = i.value.replace(/\D/g, '').slice(0, 4); });
+  $('f-lockset').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pin = $('in-lockset').value;
+    if (!/^\d{4}$/.test(pin)) return showErr('err-lockset', '4 оронтой тоо оруул.');
+    $('in-lockset').value = '';
+    if (!lockNew) { lockNew = pin; renderLock(); return $('in-lockset').focus(); }
+    if (pin !== lockNew) { lockNew = ''; renderLock(); return showErr('err-lockset', 'Хоёр код таарсангүй. Дахин оруул.'); }
+    const salt = rnd(8);
+    try { localStorage.setItem(LOCK, JSON.stringify({ s: salt, h: await pinHash(salt, pin) })); localStorage.removeItem(LOCK + '_f'); } catch (x) {}
+    lockNew = null; unlocked = true;
+    toast('Түгжээ асаалаа'); renderLock();
+  });
+
   function renderAccount() {
     const s = st;
     if (!s) return;
+    renderLock();
     const ini = initial(s.me);
     $('avatar').textContent = ini;
     $('acc-avatar').textContent = ini;
@@ -1647,6 +1867,26 @@ details.pq textarea{min-height:90px}
       if (fmtDay(s.since)) row('Эхэлсэн', fmtDay(s.since));
       row('Хоёулаа хариулсан', (s.answered || 0) + ' асуулт');
       if (s.partner) row('Дараалсан өдөр', String(s.streak || 0) + ((s.best || 0) > (s.streak || 0) ? ' (хамгийн урт ' + s.best + ')' : ''));
+    }
+    // Асуултын гүн (2026-12-09): хоёулаа хуваалцана, хэн ч сольж болно. Одоогийн асуулт хэтэрсэн бол сервер солино.
+    const dp = $('acc-depth');
+    dp.textContent = '';
+    dp.hidden = !!s.ended;
+    if (!s.ended) {
+      dp.appendChild(el('p', 'dp-h', 'Асуултын гүн'));
+      dp.appendChild(el('p', 'small', 'Хөнгөн нь хөгжилтэй, өдөр тутмын асуулт. «Бүгд» бол сэтгэлийн гүн асуултыг ч оруулна. Хоёулаа хуваалцана.'));
+      const sg = el('div', 'seg');
+      [[1, 'Хөнгөн'], [2, 'Дунд'], [3, 'Бүгд']].forEach(([v, t]) => {
+        const b = btn(+(s.depth || 3) === v ? 'on' : '', t, async () => {
+          if (+(st.depth || 3) === v) return;
+          sg.querySelectorAll('button').forEach(x => { x.disabled = true; });
+          const r = await rpc('tf_depth', { token, depth: v });
+          if (!r.ok) toast(WHY[r.why] || WHY.err); else toast('Асуултын гүн: ' + t);
+          load(true);
+        });
+        sg.appendChild(b);
+      });
+      dp.appendChild(sg);
     }
     $('logout-text').textContent = s.email ? 'Дахин орохдоо имэйлээрээ (' + s.email + ') нэвтэрнэ. Хос, хариултууд чинь хадгалагдана.'
       : 'Хос, хариултууд чинь хадгалагдана.';
@@ -1701,6 +1941,8 @@ details.pq textarea{min-height:90px}
   function signedOut(msg) {
     clearInterval(poll); clearInterval(nextT);
     resetPlay();
+    try { localStorage.removeItem(LOCK); localStorage.removeItem(LOCK + '_f'); } catch (e) {}
+    unlocked = false;
     token = ''; save(''); st = null; mySub = null; synced = false;
     inAccount = false; pendInv = ''; offer = null; emailEdit = false;
     pend('tf_epend', null);
