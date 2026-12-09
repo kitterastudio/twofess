@@ -549,7 +549,7 @@ end $$;
 create or replace function public.tf_dev(x text) returns text language sql immutable as $$
   select case when coalesce(x,'') ~ '^[a-z0-9]{6,24}$' then x else '' end $$;
 create or replace function public.tf_src(x text) returns text language sql immutable as $$
-  select case when coalesce(x,'') in ('direct','facebook','messenger','instagram','tiktok','google','kittera','other') then x else '' end $$;
+  select case when coalesce(x,'') in ('direct','facebook','messenger','instagram','tiktok','youtube','google','kittera','other') then x else '' end $$;
 
 -- ── PostgREST: POST /rpc/tf_create  {name}  →  {ok, token, invite} ──────────
 create or replace function public.tf_create(payload json)
