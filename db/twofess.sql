@@ -1831,6 +1831,7 @@ end $$;
 
 -- ── POST /rpc/tf_date  {token, idea, want}  →  {ok, match} | why: auth · ended · bad ──
 -- Болзооны санааг «хиймээр байна» гэж тэмдэглэх/болих. Хайрт нь ч тэмдэглэсэн бол тохирно (хоёуланд мэдэгдэл).
+-- Тохироогүй анхны сонголтод хайртад нь мэдэгдэл (6 цагт нэг, санааны нэргүй).
 create or replace function public.tf_date(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; v_i int; v_partner bigint; v_new boolean; v_match boolean := false;
@@ -1849,6 +1850,10 @@ begin
     v_match := v_partner is not null and exists (select 1 from tf_dates where member_id = v_partner and idea = v_i);
     if v_new and v_match and not exists (select 1 from tf_dates_done where couple_id = m.couple_id and idea = v_i) then
       perform tf_push_enqueue(v_partner, 'Та хоёр нэг болзооны санааг хоёулаа сонголоо. «Хамтдаа» хэсэгт хар.', 'play');
+    elsif v_new and v_partner is not null and not v_match
+          and not exists (select 1 from tf_dates where member_id = m.id and idea <> v_i and created_at > now() - interval '6 hours') then
+      -- 2026-12-09 (CEO «нөгөө хүндээ харагдахгүй байна»): анхны сонголтод хайртад нь 6 цагт нэг мэдэгдэл. Аль санаа гэдэг нууц.
+      perform tf_push_enqueue(v_partner, m.name || ' болзооны санаа сонголоо. «Хамтдаа» хэсгээс чи ч сонгоод тохирсныг хараарай.', 'play');
     end if;
   else
     delete from tf_dates where member_id = m.id and idea = v_i;

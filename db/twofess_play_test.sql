@@ -96,7 +96,13 @@ begin
 
   -- ── Болзооны санаа: хоёулаа сонговол тохирно, хайртынх нууц ──
   assert tf_date(json_build_object('token', ta, 'idea', 0, 'want', true))->>'why' = 'bad', 'date bad';
+  c0 := (select count(*) from tf_push_queue where member_id = mb and body like '%болзооны санаа сонголоо%');
   assert not (tf_date(json_build_object('token', ta, 'idea', 7, 'want', true))->>'match')::boolean, 'date one';
+  -- Анхны сонголтод хайртад нь мэдэгдэл, 6 цагт нэг л удаа
+  assert (select count(*) from tf_push_queue where member_id = mb and body like '%болзооны санаа сонголоо%') = c0 + 1, 'date pick push';
+  perform tf_date(json_build_object('token', ta, 'idea', 8, 'want', true));
+  assert (select count(*) from tf_push_queue where member_id = mb and body like '%болзооны санаа сонголоо%') = c0 + 1, 'date pick push once';
+  perform tf_date(json_build_object('token', ta, 'idea', 8, 'want', false));
   r := tf_more(json_build_object('token', tb));
   assert (r->'dates'->>'theirs')::int = 1 and jsonb_array_length(r->'dates'->'match') = 0, 'date hidden';
   c0 := (select count(*) from tf_push_queue where member_id = ma and body like '%болзооны%');
