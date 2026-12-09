@@ -24,12 +24,14 @@
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#d9443a;--acc2:#b8352c;--soft:#fbeae6;--r:12px;
-  --field:#fff;--on-ink:#fff;--lockb:#efc7c2;--okc:#1f8a4c;--okbg:#e3f4ea}
+:root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#6c3adc;--acc2:#5527b8;--soft:#f1eaff;--r:12px;
+  --field:#fff;--on-ink:#fff;--lockb:#cdb9f5;--okc:#1f8a4c;--okbg:#e3f4ea;
+  --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad}
 /* Харанхуй горим (2026-12-08, Paired-д бий): утасны тохиргоог дагана. Өнгө бүр хувьсагчаар. */
 @media (prefers-color-scheme: dark){
-  :root{--bg:#171311;--card:#221c19;--ink:#f3ece6;--mut:#ab9f97;--line:#3b312c;--acc:#e0564b;--acc2:#f28b81;--soft:#3a2321;
-    --field:#1b1614;--on-ink:#171311;--lockb:#5c2f2b;--okc:#62d394;--okbg:#1d3a2a}
+  :root{--bg:#171311;--card:#221c19;--ink:#f3ece6;--mut:#ab9f97;--line:#3b312c;--acc:#7043d8;--acc2:#cbb6ff;--soft:#302449;
+    --field:#1b1614;--on-ink:#171311;--lockb:#60478b;--okc:#62d394;--okbg:#1d3a2a;
+    --focus:#b399ff;--danger-text:#ffaaa2;--danger-line:#834741}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -50,7 +52,9 @@ p{margin:0 0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:16px 0}
 label.f{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
 input,textarea{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px 14px;outline:none}
-input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+:where(input,textarea)::placeholder{color:var(--mut);opacity:1}
+input:focus,textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--soft)}
+:where(button,a,summary,select):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .btn:disabled{opacity:.45;cursor:default}
@@ -59,7 +63,7 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row .btn{flex:1 1 140px}
 .small{font-size:14px;color:var(--mut)}
-.err{color:var(--acc2);font-size:14px;margin:8px 0 0;min-height:0}
+.err{color:var(--danger-text);font-size:14px;margin:8px 0 0;min-height:0}
 .qnum{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc2);margin:0 0 8px}
 .q{font-size:22px;line-height:1.3;font-weight:700;margin:0 0 16px}
 .ans{border-top:1px solid var(--line);padding:12px 0 0;margin:12px 0 0}
@@ -76,7 +80,10 @@ details.past summary::-webkit-details-marker{display:none}
 details.past summary span{color:var(--mut);font-weight:400;flex:none}
 details.past .body{margin:10px 0 0}
 details.more{margin:12px 0 0}
-#v-welcome h1{margin-bottom:24px}
+#v-welcome h1{margin-bottom:14px}
+.welcome-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:10px 0;list-style:none;border-block:1px solid var(--line);font-size:13px;font-weight:650;line-height:1.3;color:var(--mut);text-align:center}
+.welcome-steps li{display:grid;place-items:center;min-width:0;padding:0 6px}
+.welcome-steps li+li{border-inline-start:1px solid var(--line)}
 .alt{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}
 .alt details[open]{flex-basis:100%}
 .alt summary{list-style:none;text-decoration:underline;text-underline-offset:3px}
@@ -98,7 +105,6 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent}
 .links{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
-details.more p.err{color:var(--acc2)}
 .btn.gbtn{background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}
 .gbtn svg{width:20px;height:20px;flex:none}
 #a-social .or{margin:16px 0 4px}
@@ -114,7 +120,7 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .calg .wd{font-size:11px;color:var(--mut);font-weight:700}
 .calg .c{position:relative;aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:13px;color:var(--mut);background:var(--bg)}
 .calg .c.done{background:var(--acc);color:#fff;font-weight:700}
-.calg .c.fix{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,var(--acc2) 4px 8px);color:#fff}
+.calg .c.fix{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,var(--acc-shade) 4px 8px);color:#fff}
 .calg .c.today{outline:2px solid var(--ink);outline-offset:-2px}
 .calg .c.fut{opacity:.35}
 .calg .c i{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%}
@@ -126,7 +132,7 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .call b{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--acc)}
 .call b.m,.call b.t{border-radius:50%;width:8px;height:8px}
 .call b.m{background:#7c4dff}.call b.t{background:#ff8fa3}
-.call b.fx{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,var(--acc2) 3px 6px)}
+.call b.fx{background:repeating-linear-gradient(135deg,var(--acc) 0 3px,var(--acc-shade) 3px 6px)}
 #acc-depth{border-top:1px solid var(--line);margin:12px 0 0;padding:12px 0 0}
 #acc-depth[hidden]{display:none}
 #acc-depth .small{margin:2px 0 0}
@@ -154,6 +160,7 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
 .remind[hidden]{display:none}
 #try .q{margin:0 0 14px}
+#b-try:disabled{background:var(--soft);color:var(--acc2);opacity:1}
 #try .try-from{margin:0 0 14px}
 #try-done .ans{border-top:0;margin:0;padding:0}
 #try-done .remind{margin-top:14px}
@@ -185,7 +192,7 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .mprev{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0}
 .mprev img{max-width:120px;max-height:120px;border-radius:10px;object-fit:cover}
 .mprev audio{max-width:100%}
-.recdot{color:var(--acc2);font-weight:700}
+.recdot{color:var(--danger-text);font-weight:700}
 .media{margin:8px 0 0}
 .media img{display:block;max-width:100%;max-height:360px;border-radius:12px;object-fit:cover;cursor:zoom-in}
 .media audio{width:100%}
@@ -231,14 +238,14 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 dl.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;margin:8px 0 0;font-size:15px}
 dl.kv dt{color:var(--mut)}
 dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
-.btn.danger{background:var(--acc2)}
-.btn.ghost.danger{background:transparent;color:var(--acc2);border-color:var(--lockb)}
-.warn{color:var(--acc2)}
+.btn.danger{background:var(--danger)}
+.btn.ghost.danger{background:transparent;color:var(--danger-text);border-color:var(--danger-line)}
+.warn{color:var(--danger-text)}
 .hint p{margin:0 0 12px}
 /* ── табууд, тоглох, хамтдаа (2026-12-08) ── */
 .tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);padding:8px 0;margin:8px 0 0}
 .tab{position:relative;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:700;font-size:15px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 6px}
-.tab.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.tab.on{background:var(--soft);border-color:var(--focus);color:var(--acc2)}
 .tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
 .sk-body{flex:1;min-width:0}
 .shield{flex:none;font-size:14px;font-weight:800;background:var(--soft);color:var(--acc2);border-radius:10px;padding:4px 9px;white-space:nowrap}
@@ -267,7 +274,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .res p{margin:0 0 2px}
 .rq{font-weight:700}
 .ok{color:var(--okc);font-weight:700}
-.no{color:var(--acc2);font-weight:700}
+.no{color:var(--danger-text);font-weight:700}
 .plist{display:grid;gap:8px;margin:10px 0 0}
 .pitem{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;text-align:left;padding:10px 12px;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent}
 .pitem .pe{font-size:26px;flex:none}
@@ -326,6 +333,11 @@ details.pq textarea{min-height:90px}
 
   <section id="v-welcome" hidden>
     <h1>Хайртайгаа өдөр бүр нэг асуулт</h1>
+    <ol class="welcome-steps" role="list" aria-label="Хэрхэн эхлэх вэ">
+      <li>Хариултаа бич</li>
+      <li>Хайртаа урь</li>
+      <li>Хариултаа хамт хар</li>
+    </ol>
     <div id="welcome-slot">
       <div class="card" id="try" hidden>
         <p class="qnum" id="try-k">Эхний асуулт</p>
@@ -611,7 +623,7 @@ details.pq textarea{min-height:90px}
       <summary>Хосоо дуусгах</summary>
       <p>Хосоо дуусгавал шинэ асуулт ирэхгүй, өмнөх хариултууд ч та хоёрт харагдахгүй. Хариултууд устахгүй. Дахин хамт тоглох бол шинээр урилга илгээнэ.</p>
       <div class="row mt" id="end-ask"><button class="btn ghost" type="button" id="b-end">Хосоо дуусгах</button></div>
-      <div class="row mt" id="end-confirm" hidden><button class="btn" type="button" id="b-end-yes">Дуусгах</button><button class="btn ghost" type="button" id="b-end-no">Болих</button></div>
+      <div class="row mt" id="end-confirm" hidden><button class="btn danger" type="button" id="b-end-yes">Дуусгах</button><button class="btn ghost" type="button" id="b-end-no">Болих</button></div>
       <p class="err" id="err-end" hidden></p>
     </details>
 
