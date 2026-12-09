@@ -189,7 +189,32 @@ create table if not exists tf_streak_fix (
   day        date not null,
   created_at timestamptz not null default now(),
   primary key (couple_id, day)
-);           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
+);
+-- Зураг, дуу хоолой (2026-12-09, Couple Joy, Agapé-д бий): өдрийн асуултын хариулт ба дурсамжид. Файл DB дотор (≤ 700 KB),
+-- нийтийн холбоосгүй: ЗӨВХӨН хосын гишүүн токеноороо tf_media_get-ээр авна (хайртын хариултынх зөвхөн өөрөө хариулсны дараа).
+create table if not exists tf_media (
+  id         bigserial primary key,
+  couple_id  bigint not null references tf_couples(id) on delete cascade,
+  member_id  bigint not null references tf_members(id) on delete cascade,
+  kind       text not null check (kind in ('photo', 'voice')),
+  mime       text not null check (mime ~ '^(image/jpeg|audio/(webm|mp4|ogg|aac|mpeg))(;[ a-z0-9=.,-]*)?$'),
+  data       bytea not null check (octet_length(data) between 100 and 700000),
+  created_at timestamptz not null default now()
+);
+create index if not exists tf_media_member_idx on tf_media (member_id, created_at);
+alter table tf_answers add column if not exists media_id bigint references tf_media(id) on delete set null;
+-- Дурсамжийн цагийн хэлхээ (2026-12-09, Paired Timeline, Agapé-д бий): огноо, гарчиг, тэмдэглэл, зураг. Хоёулаа харна.
+create table if not exists tf_memories (
+  id         bigserial primary key,
+  couple_id  bigint not null references tf_couples(id) on delete cascade,
+  member_id  bigint references tf_members(id) on delete set null,
+  day        date not null,
+  title      text not null check (char_length(title) between 1 and 120),
+  note       text not null default '' check (char_length(note) <= 1000),
+  media_id   bigint references tf_media(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tf_memories_couple_idx on tf_memories (couple_id, day desc);           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
 alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
@@ -555,6 +580,7 @@ end $$;
 create or replace function public.tf_state(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; c record; partner record; v_q text; mine text; theirs text; v_hist jsonb; n_q int; sk record;
+  v_mm bigint; v_tm bigint;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   select * into m from tf_members where id = tf_auth(p->>'token');
@@ -571,16 +597,17 @@ begin
   end if;
   select q into v_q from tf_questions where pos = c.cur;
   select count(*) into n_q from tf_questions;
-  select a into mine from tf_answers where member_id = m.id and pos = c.cur;
+  select a, media_id into mine, v_mm from tf_answers where member_id = m.id and pos = c.cur;
   if partner.id is not null then
-    select a into theirs from tf_answers where member_id = partner.id and pos = c.cur;
+    select a, media_id into theirs, v_tm from tf_answers where member_id = partner.id and pos = c.cur;
   end if;
   -- Өмнөх асуултууд: зөвхөн хоёулаа хариулсан нь.
   select coalesce(jsonb_agg(jsonb_build_object('pos', x.pos, 'q', q.q, 'mine', x.mine, 'theirs', x.theirs, 'at', x.at,
+           'mm', tf_media_ref(x.mm), 'tm', tf_media_ref(x.tm),
            'x', tf_k_extra(c.id, m.id, 'd' || x.pos)) order by x.pos desc), '[]'::jsonb)
     into v_hist
     from (
-      select a1.pos, a1.a as mine, a2.a as theirs, greatest(a1.created_at, a2.created_at) as at
+      select a1.pos, a1.a as mine, a2.a as theirs, greatest(a1.created_at, a2.created_at) as at, a1.media_id as mm, a2.media_id as tm
         from tf_answers a1
         join tf_answers a2 on a2.pos = a1.pos and a2.member_id = partner.id
        where a1.member_id = m.id and a1.pos < c.cur
@@ -598,6 +625,8 @@ begin
     'mine', mine,
     'theirs_done', theirs is not null,
     'theirs', case when mine is not null then theirs end,
+    'mine_media', tf_media_ref(v_mm),
+    'theirs_media', case when mine is not null then tf_media_ref(v_tm) end,
     'last', tf_next_pos(c.id) is null,
     'depth', c.depth,
     -- Хуанли (2026-12-09): сүүлийн 5 долоо хоногт хэн хариулсан (m чи, t хайрт), хоёулаа дуусгасан өдөр (done), нөхсөн өдөр (fix).
@@ -651,7 +680,7 @@ end $$;
 -- ── POST /rpc/tf_answer  {token, pos, a}  →  {ok} | why: auth · late · done · len ──
 create or replace function public.tf_answer(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; m record; c record; v_a text; v_pos int; v_partner bigint; sk record; v_id bigint;
+declare p jsonb; m record; c record; v_a text; v_pos int; v_partner bigint; sk record; v_id bigint; v_media bigint; v_kind text;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   select * into m from tf_members where id = tf_auth(p->>'token');
@@ -662,11 +691,18 @@ begin
   v_pos := case when (p->>'pos') ~ '^[0-9]{1,5}$' then (p->>'pos')::int else -1 end;
   if v_pos <> c.cur then return jsonb_build_object('ok', false, 'why', 'late'); end if;
   v_a := btrim(coalesce(p->>'a', ''));
+  -- Зураг, дуу хоолой: өөрийн байршуулсан, хаана ч хэрэглэгдээгүй медиа л.
+  if (p->>'media') ~ '^[0-9]{1,18}$' then
+    select id, kind into v_media, v_kind from tf_media x where x.id = (p->>'media')::bigint and x.member_id = m.id and x.couple_id = c.id
+       and not exists (select 1 from tf_answers y where y.media_id = x.id) and not exists (select 1 from tf_memories y where y.media_id = x.id);
+    if v_media is null then return jsonb_build_object('ok', false, 'why', 'media'); end if;
+    if v_a = '' then v_a := case v_kind when 'photo' then '📷 Зураг' else '🎤 Дуу хоолой' end; end if;
+  end if;
   if char_length(v_a) < 1 or char_length(v_a) > 500 then return jsonb_build_object('ok', false, 'why', 'len'); end if;
   if exists (select 1 from tf_answers where member_id = m.id and pos = v_pos) then
     return jsonb_build_object('ok', false, 'why', 'done');
   end if;
-  insert into tf_answers (member_id, couple_id, pos, a) values (m.id, c.id, v_pos, v_a);
+  insert into tf_answers (member_id, couple_id, pos, a, media_id) values (m.id, c.id, v_pos, v_a, v_media);
   if (select count(*) from tf_answers where couple_id = c.id and pos = v_pos) = 2 then
     update tf_couples set done_day = tf_today() where id = c.id and done_day is null;
     -- Дараалсан өдрийн шагнал (2026-12-08): 3, 7, 14… өдөрт хоёуланд нь мэдэгдэл.
@@ -730,6 +766,122 @@ begin
     from jsonb_array_elements_text(p->'off') x where x in ('daily', 'answer', 'nudge', 'social', 'play', 'streak');
   update tf_members set notify_off = v_off where id = v_mid;
   return jsonb_build_object('ok', true, 'off', to_jsonb(v_off));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- Медиагийн товч мэдээлэл (агуулгагүй): {id, k}. Агуулгыг tf_media_get эрх шалгаж өгнө.
+create or replace function public.tf_media_ref(v_id bigint)
+returns jsonb language sql stable set search_path = public, pg_temp as $$
+  select case when v_id is null then null else (select jsonb_build_object('id', id, 'k', kind) from tf_media where id = v_id) end $$;
+
+-- ── POST /rpc/tf_media_put  {token, kind: photo|voice, mime, b64}  →  {ok, id} ──────────
+-- Caddy энэ замд 1 MB хүртэл зөвшөөрнө (бусад rpc 16 KB). Нэг хүн өдөрт 30 файл.
+create or replace function public.tf_media_put(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_data bytea; v_id bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  if coalesce(p->>'kind', '') not in ('photo', 'voice') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if (select count(*) from tf_media where member_id = m.id and created_at > now() - interval '1 day') >= 30 then
+    return jsonb_build_object('ok', false, 'why', 'limit');
+  end if;
+  begin v_data := decode(coalesce(p->>'b64', ''), 'base64'); exception when others then return jsonb_build_object('ok', false, 'why', 'bad'); end;
+  if octet_length(v_data) > 700000 then return jsonb_build_object('ok', false, 'why', 'big'); end if;
+  if octet_length(v_data) < 100 then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if (p->>'kind' = 'photo') <> (coalesce(p->>'mime', '') like 'image/%') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  insert into tf_media (couple_id, member_id, kind, mime, data) values (c.id, m.id, p->>'kind', lower(p->>'mime'), v_data) returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id);
+exception when check_violation then
+  return jsonb_build_object('ok', false, 'why', 'bad');
+when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_media_get  {token, id}  →  {ok, kind, mime, b64} | {ok:false, why: auth|gone} ──────────
+-- Эрх: өөрийнх · хосын дурсамжийнх · хайртын хариултынх ЗӨВХӨН тэр асуултад өөрөө хариулсны дараа. Дууссан хосынх үгүй.
+create or replace function public.tf_media_get(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; x record;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if coalesce(p->>'id', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  select t.* into x from tf_media t join tf_couples c on c.id = t.couple_id
+   where t.id = (p->>'id')::bigint and t.couple_id = m.couple_id and c.ended_at is null;
+  if not found then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  if x.member_id <> m.id
+     and not exists (select 1 from tf_memories y where y.media_id = x.id and y.couple_id = m.couple_id)
+     and not exists (select 1 from tf_answers a join tf_answers b on b.pos = a.pos and b.member_id = m.id
+                      where a.media_id = x.id and a.couple_id = m.couple_id) then
+    return jsonb_build_object('ok', false, 'why', 'gone');
+  end if;
+  return jsonb_build_object('ok', true, 'kind', x.kind, 'mime', x.mime, 'b64', translate(encode(x.data, 'base64'), E'\n', ''));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── Дурсамж: tf_memories {token} → {ok, list} · tf_memory_add {token, day, title, note?, media?} · tf_memory_del {token, id} ──
+create or replace function public.tf_memories(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if exists (select 1 from tf_couples where id = m.couple_id and ended_at is not null) then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  return jsonb_build_object('ok', true, 'list', (select coalesce(jsonb_agg(jsonb_build_object('id', y.id, 'day', to_char(y.day, 'YYYY-MM-DD'),
+      'title', y.title, 'note', y.note, 'mine', y.member_id = m.id, 'media', tf_media_ref(y.media_id)) order by y.day desc, y.id desc), '[]'::jsonb)
+    from (select * from tf_memories where couple_id = m.couple_id order by day desc, id desc limit 200) y));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+create or replace function public.tf_memory_add(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_day date; v_t text; v_n text; v_media bigint; v_partner bigint; v_id bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  begin v_day := (p->>'day')::date; exception when others then v_day := null; end;
+  if v_day is null or v_day < date '1950-01-01' or v_day > tf_today() then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  v_t := btrim(regexp_replace(coalesce(p->>'title', ''), '\s+', ' ', 'g'));
+  v_n := btrim(coalesce(p->>'note', ''));
+  if char_length(v_t) < 1 or char_length(v_t) > 120 or char_length(v_n) > 1000 then return jsonb_build_object('ok', false, 'why', 'len'); end if;
+  if (select count(*) from tf_memories where couple_id = c.id) >= 500 then return jsonb_build_object('ok', false, 'why', 'limit'); end if;
+  if (p->>'media') ~ '^[0-9]{1,18}$' then
+    select id into v_media from tf_media x where x.id = (p->>'media')::bigint and x.member_id = m.id and x.kind = 'photo'
+       and not exists (select 1 from tf_answers y where y.media_id = x.id) and not exists (select 1 from tf_memories y where y.media_id = x.id);
+    if v_media is null then return jsonb_build_object('ok', false, 'why', 'media'); end if;
+  end if;
+  insert into tf_memories (couple_id, member_id, day, title, note, media_id) values (c.id, m.id, v_day, v_t, v_n, v_media) returning id into v_id;
+  select id into v_partner from tf_members where couple_id = c.id and id <> m.id order by id limit 1;
+  perform tf_push_enqueue(v_partner, m.name || ' шинэ дурсамж нэмлээ: ' || left(v_t, 60), 'social');
+  return jsonb_build_object('ok', true, 'id', v_id);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+create or replace function public.tf_memory_del(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_mid bigint; v_media bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_mid := tf_auth(p->>'token');
+  if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if coalesce(p->>'id', '') !~ '^[0-9]{1,18}$' then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  delete from tf_memories where id = (p->>'id')::bigint and member_id = v_mid returning media_id into v_media;
+  if not found then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
+  delete from tf_media where id = v_media;
+  return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
@@ -1068,6 +1220,9 @@ begin
   delete from tf_quiz_a where member_id = any(v_ids);
   delete from tf_test_a where member_id = any(v_ids);
   delete from tf_dates where member_id = any(v_ids);
+  delete from tf_memories where member_id = any(v_ids);
+  update tf_answers set media_id = null where member_id = any(v_ids);
+  delete from tf_media where member_id = any(v_ids);
   delete from tf_members where id = any(v_ids);
   foreach v_c in array v_cids loop
     if exists (select 1 from tf_members where couple_id = v_c) then
@@ -1768,7 +1923,7 @@ end $$;
 revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(text), public.tf_new_token(),
   public.tf_clean_name(text), public.tf_advance(bigint), public.tf_advance_on(bigint, date),
   public.tf_push_enqueue(bigint, text), public.tf_push_enqueue(bigint, text, text), public.tf_push_daily(timestamptz),
-  public.tf_next_pos(bigint), public.tf_repair_plan(bigint) from public, anon, authenticated;
+  public.tf_next_pos(bigint), public.tf_repair_plan(bigint), public.tf_media_ref(bigint) from public, anon, authenticated;
 revoke all on function public.tf_dev(text), public.tf_src(text) from public, anon, authenticated;
 revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_email_norm(text), public.tf_email_hash(text),
   public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(boolean),
@@ -1782,7 +1937,8 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
-  public.tf_repair(json), public.tf_depth(json) from public;
+  public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
+  public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
@@ -1790,13 +1946,15 @@ grant execute on function public.tf_create(json), public.tf_join(json), public.t
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
-  public.tf_repair(json), public.tf_depth(json) to anon;
+  public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
+  public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
-  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social, tf_streak_fix from public, anon, authenticated;
+  tf_test_a, tf_dates, tf_dates_done, tf_identities, tf_social, tf_streak_fix, tf_media, tf_memories from public, anon, authenticated;
 revoke all on sequence tf_couples_id_seq, tf_members_id_seq, tf_hits_id_seq, tf_push_id_seq, tf_push_queue_id_seq,
-  tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq, tf_social_id_seq from public, anon, authenticated;
+  tf_tokens_id_seq, tf_email_codes_id_seq, tf_comments_id_seq, tf_social_id_seq, tf_media_id_seq, tf_memories_id_seq
+  from public, anon, authenticated;
 
 
 commit;

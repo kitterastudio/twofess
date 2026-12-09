@@ -149,6 +149,23 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .ans.lock .lk{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;font-weight:600;color:var(--acc2)}
 .ans.lock:not(.done) .lk{color:var(--mut);font-weight:400}
 #acc-hint .btn{white-space:nowrap}
+.mrow{display:flex;gap:8px;margin:8px 0 0}
+.mrow[hidden],.mprev[hidden]{display:none}
+.mbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--field);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.mprev{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 0}
+.mprev img{max-width:120px;max-height:120px;border-radius:10px;object-fit:cover}
+.mprev audio{max-width:100%}
+.recdot{color:var(--acc2);font-weight:700}
+.media{margin:8px 0 0}
+.media img{display:block;max-width:100%;max-height:360px;border-radius:12px;object-fit:cover;cursor:zoom-in}
+.media audio{width:100%}
+.memf{display:grid;gap:8px;margin:12px 0 0}
+.tline{margin:14px 0 0;border-left:2px solid var(--line);padding:0 0 0 14px}
+.titem{position:relative;padding:0 0 16px}
+.titem::before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc)}
+.tday{margin:0;font-size:13px;color:var(--mut)}
+.ttl{margin:2px 0 0;font-weight:700}
+.tnote{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fnote{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 0}
 .fnote .small{margin:0}
 .fnote .linkbtn{flex:none;min-height:36px}
@@ -422,8 +439,13 @@ details.pq textarea{min-height:90px}
       <form id="f-answer">
         <label class="f" for="in-ans" hidden>Хариулт</label>
         <textarea id="in-ans" maxlength="500" placeholder="Хариултаа бич"></textarea>
+        <div class="mrow" id="ans-media">
+          <label class="mbtn" id="b-photo"><input type="file" accept="image/*" id="in-photo" hidden>📷 Зураг</label>
+          <button class="mbtn" type="button" id="b-voice">🎤 Дуу хоолой</button>
+        </div>
+        <div class="mprev" id="ans-mprev" hidden></div>
         <button class="btn wide" type="submit" id="b-ans" disabled>Хариулах</button>
-        <div class="fnote"><p class="small">Хайрт чинь хариулахаас өмнө засаж болно.</p><button class="linkbtn" type="button" id="b-skip" hidden>Өөр асуулт</button></div>
+        <div class="fnote"><p class="small" id="fnote-t">Хайрт чинь хариулахаас өмнө засаж болно.</p><button class="linkbtn" type="button" id="b-skip" hidden>Өөр асуулт</button></div>
         <p class="err" id="err-ans" hidden></p>
       </form>
       <div id="today-thread"></div>
@@ -459,6 +481,7 @@ details.pq textarea{min-height:90px}
 
     <div id="t-us" hidden>
       <div class="card" id="anniv"></div>
+      <div class="card" id="memories"></div>
       <div class="card" id="ltest"></div>
       <div class="card" id="dates"></div>
       <div class="card" id="badges"></div>
@@ -806,12 +829,107 @@ details.pq textarea{min-height:90px}
     return t.replace(/\{n\}/g, (m, i) => who || (i === 0 ? 'Хайрт чинь' : 'хайрт чинь'));
   }
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function ansBlock(who, text) {
+  function ansBlock(who, text, media) {
     const d = el('div', 'ans');
     d.appendChild(el('p', 'who', who));
-    d.appendChild(el('p', 'txt', text));
+    const ph = media && (text === '📷 Зураг' || text === '🎤 Дуу хоолой');
+    if (!ph) d.appendChild(el('p', 'txt', text));
+    if (media) d.appendChild(mediaBox(media));
     return d;
   }
+
+  // ── Зураг, дуу хоолой (2026-12-09): утсан дээр шахаж (зураг ≤ 1280px JPEG, дуу ≤ 60 сек) серверт хадгална.
+  // Нийтийн холбоос байхгүй: tf_media_get токеноор, хайртынх зөвхөн өөрөө хариулсны дараа. Нэг удаа татаад санах ойд.
+  const mediaCache = {};
+  function mediaBox(m) {
+    const w = el('div', 'media ' + (m.k === 'photo' ? 'mph' : 'mvo'));
+    const put = url => {
+      w.textContent = '';
+      if (m.k === 'photo') { const im = el('img'); im.src = url; im.alt = 'Зураг'; im.loading = 'lazy'; im.addEventListener('click', () => window.open(url, '_blank')); w.appendChild(im); }
+      else { const au = el('audio'); au.controls = true; au.preload = 'metadata'; au.src = url; w.appendChild(au); }
+    };
+    if (mediaCache[m.id]) { put(mediaCache[m.id]); return w; }
+    w.appendChild(el('span', 'small', m.k === 'photo' ? 'Зураг ачаалж байна…' : 'Дуу ачаалж байна…'));
+    rpc('tf_media_get', { token, id: m.id }).then(r => {
+      if (!r.ok) { w.textContent = ''; w.appendChild(el('span', 'small', 'Нээж чадсангүй')); return; }
+      const bin = atob(r.b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      mediaCache[m.id] = URL.createObjectURL(new Blob([u8], { type: r.mime.split(';')[0] }));
+      put(mediaCache[m.id]);
+    });
+    return w;
+  }
+  const b64OfBlob = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const im = new Image(); im.src = url; await im.decode();
+      const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      for (const q of [0.8, 0.7, 0.55, 0.4]) {
+        const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+        if (b && b.size <= 650000) return b;
+      }
+      throw new Error('big');
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function mediaUpload(m) {
+    const r = await rpc('tf_media_put', { token, kind: m.kind, mime: m.mime, b64: await b64OfBlob(m.blob) });
+    return r.ok ? r.id : (toast(r.why === 'big' ? 'Файл хэт том байна' : r.why === 'limit' ? 'Өнөөдөр хэт олон файл илгээлээ' : WHY[r.why] || WHY.err), 0);
+  }
+  // Хариултын ноорог медиа (илгээх хүртэл зөвхөн утсанд)
+  let ansMedia = null, rec = null;
+  function renderAnsMedia() {
+    const pv = $('ans-mprev');
+    pv.textContent = '';
+    pv.hidden = !ansMedia && !rec;
+    $('ans-media').hidden = !!ansMedia || !!rec;
+    $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia;
+    if (rec) {
+      const t = el('span', 'recdot', '⏺ ' + rec.sec + ' сек');
+      pv.appendChild(t);
+      pv.appendChild(btn('btn ghost', 'Зогсоох', () => rec && rec.mr.stop()));
+      return;
+    }
+    if (!ansMedia) return;
+    if (ansMedia.kind === 'photo') { const im = el('img'); im.src = ansMedia.url; pv.appendChild(im); }
+    else { const au = el('audio'); au.controls = true; au.src = ansMedia.url; pv.appendChild(au); }
+    pv.appendChild(btn('linkbtn', 'Хасах', () => { URL.revokeObjectURL(ansMedia.url); ansMedia = null; renderAnsMedia(); }));
+  }
+  $('in-photo').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    $('b-ans').disabled = true;   // зураг бэлэн болтол илгээхгүй
+    try { const b = await shrinkPhoto(f); ansMedia = { kind: 'photo', mime: 'image/jpeg', blob: b, url: URL.createObjectURL(b) }; }
+    catch (x) { toast('Зургийг нээж чадсангүй'); }
+    renderAnsMedia();
+  });
+  $('b-voice').addEventListener('click', async () => {
+    if (rec) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) return toast('Энэ хөтөч дуу бичихийг дэмждэггүй');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (x) { return toast('Микрофоны зөвшөөрөл өгөөгүй байна'); }
+    const types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+    const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const mr = new MediaRecorder(stream, Object.assign({ audioBitsPerSecond: 32000 }, mt ? { mimeType: mt } : {}));
+    const parts = [];
+    rec = { mr, sec: 0 };
+    mr.ondataavailable = ev => { if (ev.data && ev.data.size) parts.push(ev.data); };
+    mr.onstop = () => {
+      clearInterval(rec.t); stream.getTracks().forEach(t => t.stop());
+      const mime = (mr.mimeType || mt || 'audio/webm').toLowerCase();
+      const b = new Blob(parts, { type: mime });
+      rec = null;
+      if (b.size > 100) ansMedia = { kind: 'voice', mime, blob: b, url: URL.createObjectURL(b) };
+      renderAnsMedia();
+    };
+    rec.t = setInterval(() => { if (!rec) return; rec.sec++; if (rec.sec >= 60) rec.mr.stop(); else renderAnsMedia(); }, 1000);
+    mr.start();
+    renderAnsMedia();
+  });
 
   // Хайртынх нээгдээгүй хариулт (Paired, Agapé шиг): хариулчихсан бол бүдгэрсэн түгжээтэй карт, хүлээж байвал хоосон карт.
   // Бүдгэрсэн бичвэр нь ЗОХИОМОЛ: хайртын хариулт серверээс нээгдэхээс өмнө ирдэггүй.
@@ -988,11 +1106,12 @@ details.pq textarea{min-height:90px}
     $('f-answer').hidden = answered || !s.q;
     if (!answered) {
       $('in-ans').value = draft || draftGet(s);
-      $('b-ans').disabled = !$('in-ans').value.trim();
+      $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia;
     }
 
     // «Өөр асуулт» (Agapé шиг): хэн ч хариулаагүй, өдөрт нэг удаа. Тоо, эрхийг сервер шалгана (tf_skip).
     $('b-skip').hidden = answered || !!s.theirs_done || !s.q || !!s.last || s.skip_ok === false;
+    $('fnote-t').textContent = (s.partner || 'Хайрт чинь') + ' хариулахаас өмнө засаж болно.';
     const box = $('answers');
     box.textContent = '';
     const peek = !answered && !!s.partner && !!s.theirs_done && !!s.q;
@@ -1003,11 +1122,11 @@ details.pq textarea{min-height:90px}
       if (!canEdit) ansEdit = null;
       if (canEdit && ansEdit != null) box.appendChild(editBlock(s));
       else {
-        const mb = ansBlock('Чи', s.mine);
+        const mb = ansBlock('Чи', s.mine, s.mine_media);
         if (canEdit) mb.appendChild(btn('linkbtn', 'Засах', () => { ansEdit = s.mine; render(); const t = document.querySelector('[data-ck="edit"]'); if (t) t.focus(); }));
         box.appendChild(mb);
       }
-      if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs));
+      if (s.theirs != null) box.appendChild(ansBlock(partner, s.theirs, s.theirs_media));
       else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
     } else if (peek) box.appendChild(lockBlock(partner, 'Хариулчихсан. Чи хариулбал нээгдэнэ.', true));
     // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
@@ -1081,8 +1200,8 @@ details.pq textarea{min-height:90px}
       sum.appendChild(document.createTextNode(qn(h.q, s.partner)));
       d.appendChild(sum);
       const body = el('div', 'body');
-      body.appendChild(ansBlock('Чи', h.mine));
-      body.appendChild(ansBlock(partner, h.theirs));
+      body.appendChild(ansBlock('Чи', h.mine, h.mm));
+      body.appendChild(ansBlock(partner, h.theirs, h.tm));
       if (h.x) body.appendChild(threadBox('d' + h.pos, h.x, partner, () => load(true)));
       d.appendChild(body);
       if (openPast.has(h.pos)) d.open = true;
@@ -1653,15 +1772,22 @@ details.pq textarea{min-height:90px}
   function draftSet(v) {
     try { if (v && st) localStorage.setItem(DRAFT, JSON.stringify({ k: draftKey(st), v })); else localStorage.removeItem(DRAFT); } catch (e) {}
   }
-  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim(); draftSet($('in-ans').value); });
+  $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia; draftSet($('in-ans').value); });
 
   $('f-answer').addEventListener('submit', async e => {
     e.preventDefault();
     const a = $('in-ans').value.trim();
-    if (!a || !st) return;
+    if ((!a && !ansMedia) || !st || rec) return;
     $('b-ans').disabled = true;
     $('err-ans').hidden = true;
-    const r = await rpc('tf_answer', { token, pos: st.pos, a });
+    const body = { token, pos: st.pos, a };
+    if (ansMedia) {
+      const id = ansMedia.id || await mediaUpload(ansMedia);
+      if (!id) { $('b-ans').disabled = false; return; }
+      ansMedia.id = id; body.media = id;
+    }
+    const r = await rpc('tf_answer', body);
+    if (r.ok || r.why === 'done') { if (ansMedia) { URL.revokeObjectURL(ansMedia.url); ansMedia = null; renderAnsMedia(); } }
     // «done» = өмнөх оролдлого серверт хадгалагдсан ч хариу нь алдагдсан: амжилт гэж үзнэ.
     if (r.ok || r.why === 'done') { $('in-ans').value = ''; draftSet(''); return load(true); }
     if (!r.ok) {
@@ -2070,7 +2196,7 @@ details.pq textarea{min-height:90px}
     if (!st || st.ended) return;
     const f = keepFocus();
     if (tab === 'play') { if (packOpen) renderPack(); else { renderQuiz(); renderPacks(); } }
-    if (tab === 'us') { renderAnniv(); renderTest(); renderDates(); renderBadges(); }
+    if (tab === 'us') { renderAnniv(); renderMemories(); renderTest(); renderDates(); renderBadges(); }
     restoreFocus(f);
   }
   const loadingP = box => { box.textContent = ''; box.appendChild(el('p', 'small', 'Ачаалж байна…')); };
@@ -2345,6 +2471,86 @@ details.pq textarea{min-height:90px}
     if (b) b.disabled = false;
   }
   $('b-sk-share').addEventListener('click', e => shareCard('streak', st && st.streak, e.currentTarget));
+
+  // ── Дурсамжийн цагийн хэлхээ (2026-12-09, Paired Timeline, Agapé-д бий): огноо, гарчиг, тэмдэглэл, зураг ──
+  let mem = null, memAt = 0, memBusy = false, memForm = false, memPhoto = null;
+  async function memLoad(force) {
+    if (memBusy || (!force && mem && Date.now() - memAt < 60000)) return;
+    memBusy = true;
+    const r = await rpc('tf_memories', { token });
+    memBusy = false;
+    if (r.ok) { mem = r.list || []; memAt = Date.now(); if (tab === 'us') renderMemories(); }
+  }
+  function renderMemories() {
+    const box = $('memories');
+    if (!box) return;
+    if (!memForm || !box.querySelector('form')) box.textContent = '';
+    else return;
+    box.appendChild(el('h2', null, 'Дурсамж'));
+    box.appendChild(el('p', 'small', 'Хамтдаа өнгөрүүлсэн мөчөө огноо, зурагтайгаар хадгал. Хоёулаа харна.'));
+    if (!mem) { box.appendChild(el('p', 'small', 'Ачаалж байна…')); memLoad(); return; }
+    memLoad();
+    if (memForm) {
+      const f = el('form', 'memf');
+      const d = el('input'); d.type = 'date'; d.max = ubToday(); d.min = '1950-01-01'; d.value = ubToday(); d.setAttribute('aria-label', 'Огноо');
+      const t = el('input'); t.maxLength = 120; t.placeholder = 'Юу болсон бэ? Жишээ нь: Анхны аялал'; t.setAttribute('aria-label', 'Гарчиг');
+      const n = el('textarea'); n.maxLength = 1000; n.placeholder = 'Тэмдэглэл (заавал биш)'; n.setAttribute('aria-label', 'Тэмдэглэл');
+      const pl = el('label', 'mbtn'); const pi = el('input'); pi.type = 'file'; pi.accept = 'image/*'; pi.hidden = true;
+      pl.appendChild(pi); pl.appendChild(document.createTextNode('📷 Зураг нэмэх'));
+      const pv = el('div', 'mprev'); pv.hidden = true;
+      pi.addEventListener('change', async () => {
+        const file = pi.files && pi.files[0]; pi.value = '';
+        if (!file) return;
+        sb.disabled = true;   // зураг бэлэн болтол хадгалахгүй (зураггүй хадгалагдахаас сэргийлнэ)
+        try { const b = await shrinkPhoto(file); memPhoto = { kind: 'photo', mime: 'image/jpeg', blob: b, url: URL.createObjectURL(b) }; }
+        catch (x) { sb.disabled = false; return toast('Зургийг нээж чадсангүй'); }
+        sb.disabled = false;
+        pv.textContent = ''; pv.hidden = false; pl.hidden = true;
+        const im = el('img'); im.src = memPhoto.url; pv.appendChild(im);
+        pv.appendChild(btn('linkbtn', 'Хасах', () => { memPhoto = null; pv.hidden = true; pl.hidden = false; }));
+      });
+      const sb = el('button', 'btn', 'Хадгалах'); sb.type = 'submit';
+      f.append(d, t, n, pl, pv);
+      const row = el('div', 'row mt'); row.appendChild(sb);
+      row.appendChild(btn('btn ghost', 'Болих', () => { memForm = false; memPhoto = null; renderMemories(); }));
+      f.appendChild(row);
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!t.value.trim()) return toast('Гарчиг бич');
+        sb.disabled = true;
+        const body = { token, day: d.value, title: t.value.trim(), note: n.value.trim() };
+        if (memPhoto) { const id = memPhoto.id || await mediaUpload(memPhoto); if (!id) { sb.disabled = false; return; } memPhoto.id = id; body.media = id; }
+        const r = await rpc('tf_memory_add', body);
+        sb.disabled = false;
+        if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрөөс хойшхи биш огноо сонго' : WHY[r.why] || WHY.err);
+        memForm = false; memPhoto = null; mem = null; box.textContent = '';
+        toast('Дурсамж хадгалагдлаа'); renderMemories();
+      });
+      box.appendChild(f);
+      setTimeout(() => t.focus(), 50);
+    } else {
+      box.appendChild(btn('btn ghost wide', '+ Дурсамж нэмэх', () => { memForm = true; box.textContent = ''; renderMemories(); }));
+    }
+    if (mem.length) {
+      const tl = el('div', 'tline');
+      mem.forEach(x => {
+        const it = el('div', 'titem');
+        it.appendChild(el('p', 'tday', fmtDay(x.day)));
+        it.appendChild(el('p', 'ttl', x.title));
+        if (x.note) it.appendChild(el('p', 'tnote', x.note));
+        if (x.media) it.appendChild(mediaBox(x.media));
+        if (x.mine) it.appendChild(btn('linkbtn', 'Устгах', async e => {
+          if (!confirm('Энэ дурсамжийг устгах уу?')) return;
+          e.currentTarget.disabled = true;
+          const r = await rpc('tf_memory_del', { token, id: x.id });
+          if (!r.ok) toast(WHY[r.why] || WHY.err);
+          mem = null; renderMemories();
+        }));
+        tl.appendChild(it);
+      });
+      box.appendChild(tl);
+    } else if (!memForm) box.appendChild(el('p', 'small mt', 'Анхны дурсамжаа нэм: анх уулзсан өдөр, анхны аялал, ой…'));
+  }
 
   function renderAnniv() {
     const box = $('anniv');

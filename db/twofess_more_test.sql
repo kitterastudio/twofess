@@ -75,11 +75,69 @@ begin
   raise notice 'STREAK FIX AND DEPTH OK';
 end $$;
 
+-- Зураг, дуу хоолойгоор хариулах; дурсамж
+do $$
+declare a jsonb; b jsonb; ta text; tb text; ma bigint; mb bigint; cid bigint; r jsonb; s jsonb; v_img text; v_aud text;
+  id1 bigint; id2 bigint; id3 bigint; v_pos int;
+begin
+  v_img := encode(decode('ffd8ffe0', 'hex') || convert_to(repeat('x', 300), 'UTF8'), 'base64');
+  v_aud := encode(convert_to(repeat('a', 400), 'UTF8'), 'base64');
+  a := tf_create('{"name":"Зураг","test":true}'); ta := a->>'token';
+  b := tf_join(json_build_object('invite', a->>'invite', 'name', 'Дуу')); tb := b->>'token';
+  ma := tf_auth(ta); mb := tf_auth(tb);
+  select couple_id, (select cur from tf_couples where id = couple_id) into cid, v_pos from tf_members where id = ma;
+  assert tf_media_put(json_build_object('token', ta, 'kind', 'photo', 'mime', 'audio/webm', 'b64', v_img))->>'why' = 'bad', 'kind/mime mismatch';
+  assert tf_media_put(json_build_object('token', ta, 'kind', 'photo', 'mime', 'image/jpeg', 'b64', 'not base64!!'))->>'why' = 'bad', 'bad b64';
+  r := tf_media_put(json_build_object('token', ta, 'kind', 'photo', 'mime', 'image/jpeg', 'b64', v_img));
+  assert (r->>'ok')::boolean, 'put photo ' || r::text; id1 := (r->>'id')::bigint;
+  r := tf_media_put(json_build_object('token', tb, 'kind', 'voice', 'mime', 'audio/webm;codecs=opus', 'b64', v_aud));
+  assert (r->>'ok')::boolean, 'put voice ' || r::text; id2 := (r->>'id')::bigint;
+  -- Өөр хүний медиаг хариултад хавсаргахгүй
+  assert tf_answer(json_build_object('token', ta, 'pos', v_pos, 'a', '', 'media', id2))->>'why' = 'media', 'foreign media';
+  r := tf_answer(json_build_object('token', ta, 'pos', v_pos, 'a', '', 'media', id1));
+  assert (r->>'ok')::boolean, 'answer with photo ' || r::text;
+  assert (select t.a from tf_answers t where t.member_id = ma and t.pos = v_pos) = '📷 Зураг', 'placeholder text';
+  -- Хайрт нь хариулаагүй байхад миний зургийг харахгүй, би хайртынхыг харахгүй
+  assert tf_media_get(json_build_object('token', tb, 'id', id1))->>'why' = 'gone', 'partner cannot see before answering';
+  assert (tf_media_get(json_build_object('token', ta, 'id', id1))->>'ok')::boolean, 'own media';
+  r := tf_answer(json_build_object('token', tb, 'pos', v_pos, 'a', 'дуугаар', 'media', id2));
+  assert (r->>'ok')::boolean, 'answer voice ' || r::text;
+  r := tf_media_get(json_build_object('token', tb, 'id', id1));
+  assert (r->>'ok')::boolean and r->>'kind' = 'photo' and decode(r->>'b64', 'base64') = decode(v_img, 'base64'), 'partner sees after answering';
+  s := tf_state(json_build_object('token', ta));
+  assert (s->'mine_media'->>'id')::bigint = id1 and (s->'theirs_media'->>'k') = 'voice', 'state media ' || s::text;
+  -- Нэг медиа хоёр газар хэрэглэгдэхгүй
+  assert tf_memory_add(json_build_object('token', ta, 'day', tf_today(), 'title', 'x', 'media', id1))->>'why' = 'media', 'reuse media';
+  -- Дурсамж
+  r := tf_media_put(json_build_object('token', ta, 'kind', 'photo', 'mime', 'image/jpeg', 'b64', v_img)); id3 := (r->>'id')::bigint;
+  assert tf_memory_add(json_build_object('token', ta, 'day', tf_today() + 1, 'title', 'Ирээдүй'))->>'why' = 'bad', 'future day';
+  assert tf_memory_add(json_build_object('token', ta, 'day', tf_today(), 'title', '   '))->>'why' = 'len', 'empty title';
+  r := tf_memory_add(json_build_object('token', ta, 'day', '2025-06-01', 'title', 'Анхны аялал', 'note', 'Тэрэлж', 'media', id3));
+  assert (r->>'ok')::boolean, 'memory add ' || r::text;
+  r := tf_memories(json_build_object('token', tb));
+  assert jsonb_array_length(r->'list') = 1 and r->'list'->0->>'title' = 'Анхны аялал' and not (r->'list'->0->>'mine')::boolean, 'partner lists ' || r::text;
+  assert (tf_media_get(json_build_object('token', tb, 'id', id3))->>'ok')::boolean, 'memory photo shared';
+  assert tf_memory_del(json_build_object('token', tb, 'id', (r->'list'->0->>'id')))->>'why' = 'gone', 'cannot delete partner memory';
+  assert (tf_memory_del(json_build_object('token', ta, 'id', (r->'list'->0->>'id')))->>'ok')::boolean, 'delete own memory';
+  assert not exists (select 1 from tf_media where id = id3), 'memory photo deleted';
+  -- Дууссан хос: медиа, дурсамж хаагдана; бүртгэл устгахад медиа устана
+  perform tf_end(json_build_object('token', ta));
+  assert tf_media_get(json_build_object('token', tb, 'id', id1))->>'why' = 'gone', 'ended hides media';
+  assert tf_memories(json_build_object('token', tb))->>'why' = 'ended', 'ended hides memories';
+  perform tf_delete_account(json_build_object('token', ta));
+  assert not exists (select 1 from tf_media where id = id1), 'account delete removes media';
+  raise notice 'MEDIA AND MEMORIES OK';
+end $$;
+
 set role anon;
 do $$ begin
   assert tf_notify_set('{"token":"x","off":[]}')->>'why' = 'auth', 'anon notify auth';
   assert tf_repair('{"token":"x"}')->>'why' = 'auth', 'anon repair auth';
   assert tf_depth('{"token":"x","depth":1}')->>'why' = 'auth', 'anon depth auth';
+  assert tf_media_put('{"token":"x","kind":"photo"}')->>'why' = 'auth', 'anon media put';
+  assert tf_media_get('{"token":"x","id":1}')->>'why' = 'auth', 'anon media get';
+  assert tf_memories('{"token":"x"}')->>'why' = 'auth', 'anon memories';
+  begin perform 1 from tf_media; raise exception 'anon read media'; exception when insufficient_privilege then null; end;
   begin perform tf_repair_plan(1); raise exception 'anon repair plan'; exception when insufficient_privilege then null; end;
   raise notice 'MORE ANON BOUNDARY OK';
 end $$;
