@@ -341,6 +341,11 @@ begin
     prev := d;
   end loop;
   if prev is null then return; end if;
+  -- Бүх асуултад хоёулаа хариулсан (шинэ асуулт алга): дараалал тасрахгүй, шинэ асуулт нэмэгдэтэл цаг зогсоно (2026-12-08 засвар).
+  if exists (select 1 from tf_couples c where c.id = cid and c.done_day is not null
+               and c.cur + 1 >= (select count(*) from tf_questions)) then
+    v_today := least(v_today, prev);
+  end if;
   today := prev = v_today;
   if prev >= v_today - 1 then
     streak := cnt; freezes := fz; saved := used;
@@ -636,6 +641,33 @@ begin
       when exists (select 1 from tf_answers where member_id = v_partner and pos = v_pos)
       then ' хариуллаа. Хоёулангийн хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end);
   end if;
+  return jsonb_build_object('ok', true);
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_answer_edit  {token, pos, a}  →  {ok} | {ok:false, why: auth|ended|late|none|theirs|len} ──────────
+-- Хариултаа засах (2026-12-08, Paired-д бий): хайрт нь хараахан хариулаагүй үед л (хайртынхаа хариултыг хараад өөрчлөхгүй).
+create or replace function public.tf_answer_edit(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; m record; c record; v_pos int; v_a text;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  select * into m from tf_members where id = tf_auth(p->>'token');
+  if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  select * into c from tf_couples where id = m.couple_id for update;
+  if c.ended_at is not null then return jsonb_build_object('ok', false, 'why', 'ended'); end if;
+  v_pos := case when (p->>'pos') ~ '^[0-9]{1,5}$' then (p->>'pos')::int else -1 end;
+  if v_pos <> c.cur then return jsonb_build_object('ok', false, 'why', 'late'); end if;
+  v_a := btrim(coalesce(p->>'a', ''));
+  if char_length(v_a) < 1 or char_length(v_a) > 500 then return jsonb_build_object('ok', false, 'why', 'len'); end if;
+  if not exists (select 1 from tf_answers where member_id = m.id and pos = v_pos) then
+    return jsonb_build_object('ok', false, 'why', 'none');
+  end if;
+  if exists (select 1 from tf_answers where couple_id = c.id and pos = v_pos and member_id <> m.id) then
+    return jsonb_build_object('ok', false, 'why', 'theirs');
+  end if;
+  update tf_answers set a = v_a where member_id = m.id and pos = v_pos;
   return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -1607,14 +1639,14 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json) from public;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
   public.tf_end(json), public.tf_restart(json), public.tf_rename(json), public.tf_logout(json), public.tf_delete_account(json),
   public.tf_react(json), public.tf_comment(json), public.tf_more(json), public.tf_pack(json), public.tf_pack_answer(json),
   public.tf_quiz_answer(json), public.tf_test_save(json), public.tf_date(json), public.tf_date_done(json), public.tf_anniv(json),
-  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json) to anon;
+  public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
