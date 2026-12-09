@@ -770,6 +770,7 @@ details.pq textarea{min-height:90px}
     try { const u = new URLSearchParams(location.search); q = (u.get('utm_source') || u.get('s') || '').toLowerCase(); } catch (e) {}
     try { h = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : ''; } catch (e) {}
     const has = re => re.test(q) || re.test(h);
+    if (q === 'share') return 'share';
     if (/MessengerFor|Orca-Android|MESSENGER/i.test(ua) || has(/messenger/)) return 'messenger';
     if (/Instagram/i.test(ua) || has(/instagram|^ig$/)) return 'instagram';
     if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) || has(/facebook|^fb$|(^|\.)fb\.(com|me)$/)) return 'facebook';
@@ -2798,13 +2799,15 @@ details.pq textarea{min-height:90px}
   async function shareBlob(blob) {
     const file = new File([blob], 'twofess.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Twofess' }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+      try { await navigator.share({ files: [file], title: 'Twofess', text: 'Хосуудын өдөр бүрийн асуулт: https://twofess.kittera.com/?s=share' }); rpc('tf_visit', { device: DEV, kind: 'share', src: SRC }); }
+      catch (e) { if (!e || e.name !== 'AbortError') throw e; }
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast('Зургийг татлаа. Сторидоо оруулаарай');
+      rpc('tf_visit', { device: DEV, kind: 'share', src: SRC });
     }
   }
 

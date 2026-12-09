@@ -243,11 +243,14 @@ alter table tf_packs add column if not exists season text;
 -- Удирдлагын шилжилтийн самбарт «сайтад орсон → хариулсан → бүртгүүлсэн» (бүртгэл = ижил device-тэй tf_members).
 create table if not exists tf_visits (
   device     text not null,
-  kind       text not null check (kind in ('home', 'try', 'join', 'joinans')),
+  kind       text not null check (kind in ('home', 'try', 'join', 'joinans', 'share')),
   src        text not null default '',
   at         timestamptz not null default now(),
   primary key (device, kind)
-);           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
+);
+-- 2026-12-09: 'share' = хуваалцах зургийг илгээсэн/татсан төхөөрөмж (нэг удаа). src 'share' = хуваалцсан холбоосоор (?s=share) ирсэн.
+alter table tf_visits drop constraint if exists tf_visits_kind_check;
+alter table tf_visits add constraint tf_visits_kind_check check (kind in ('home', 'try', 'join', 'joinans', 'share'));           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
 alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
 
@@ -549,7 +552,7 @@ end $$;
 create or replace function public.tf_dev(x text) returns text language sql immutable as $$
   select case when coalesce(x,'') ~ '^[a-z0-9]{6,24}$' then x else '' end $$;
 create or replace function public.tf_src(x text) returns text language sql immutable as $$
-  select case when coalesce(x,'') in ('direct','facebook','messenger','instagram','tiktok','youtube','google','kittera','other') then x else '' end $$;
+  select case when coalesce(x,'') in ('direct','facebook','messenger','instagram','tiktok','youtube','google','kittera','share','other') then x else '' end $$;
 
 -- ── PostgREST: POST /rpc/tf_create  {name}  →  {ok, token, invite} ──────────
 create or replace function public.tf_create(payload json)
@@ -1405,7 +1408,7 @@ declare p jsonb; v_dev text; v_kind text; v_hash text; v_ua text;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   v_dev := tf_dev(p->>'device'); v_kind := coalesce(p->>'kind', '');
-  if v_dev = '' or v_kind not in ('home', 'try', 'join', 'joinans') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if v_dev = '' or v_kind not in ('home', 'try', 'join', 'joinans', 'share') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   begin v_ua := coalesce(nullif(current_setting('request.headers', true), '')::jsonb->>'user-agent', '');
   exception when others then v_ua := ''; end;
   if v_ua ~* '(headless|bot|crawl|spider|preview|lighthouse)' then return jsonb_build_object('ok', true); end if;
