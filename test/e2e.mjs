@@ -85,7 +85,7 @@ async function user(label) {
   const { browserContextId } = await send('Target.createBrowserContext');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
-  const u = { label, S, rpc: [], google: null, tokens: [], failNextAnswer: false };
+  const u = { label, S, rpc: [], google: null, tokens: [], failNextAnswer: false, acceptDialog: true, dialogs: [] };
   await send('Page.enable', {}, S);
   await send('Runtime.enable', {}, S);
   await send('Network.enable', {}, S);
@@ -103,7 +103,10 @@ async function user(label) {
   ] }, S);
   handlers.push(async m => {
     if (m.sessionId !== S) return;
-    if (m.method === 'Page.javascriptDialogOpening') return send('Page.handleJavaScriptDialog', { accept: true }, S);
+    if (m.method === 'Page.javascriptDialogOpening') {
+      u.dialogs.push(m.params.message);
+      return send('Page.handleJavaScriptDialog', { accept: u.acceptDialog }, S);
+    }
     if (m.method === 'Network.requestWillBeSent' && m.params.request.url.startsWith(API)) u.rpc.push(m.params.request.url.slice(API.length));
     if (m.method !== 'Fetch.requestPaused') return;
     const p = m.params, url = p.request.url, rid = p.requestId;
@@ -258,6 +261,39 @@ try {
     await A.click('#answers .shl');
     await A.until(`(() => { const i = document.querySelector('.sheet .shprev'); return !!i && i.complete && i.naturalWidth === 1080; })()`, 'зураг');
     await A.click('.sheet .btn.ghost');
+  });
+
+  await step('Асуулт солиход ноорог, зураг зөвхөн баталсны дараа арилна', async () => {
+    const draftUser = await user('Ноорог');
+    const account = await api('tf_create', { name: 'Тест Ноорог', test: true });
+    if (!account.ok) throw new Error('Туршилтын бүртгэл үүссэнгүй');
+    tokens.push(account.token);
+    await draftUser.go(APP + '#t=' + account.token);
+    await draftUser.until(draftUser.visible('#b-skip'), 'асуулт солих товч');
+    const question = await draftUser.ev(draftUser.text('#qtext'));
+    await draftUser.type('#in-ans', 'Ноорог');
+    await draftUser.ev(`(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], 'draft-test.png', { type: 'image/png' }));
+      const input = document.querySelector('#in-photo');
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+    })()`);
+    await draftUser.until(draftUser.visible('#ans-mprev img'), 'зураг хавсаргасан');
+    draftUser.acceptDialog = false;
+    await draftUser.click('#b-skip');
+    if (!draftUser.dialogs.at(-1)?.includes('ноорог, хавсралт арилна')) throw new Error('Ноорог арилгахыг сануулсангүй');
+    if (draftUser.rpc.includes('tf_skip') || await draftUser.ev("document.querySelector('#in-ans').value") !== 'Ноорог' ||
+        !await draftUser.ev(draftUser.visible('#ans-mprev img'))) throw new Error('Болиход ноорог үлдсэнгүй');
+    draftUser.acceptDialog = true;
+    await draftUser.click('#b-skip');
+    await draftUser.until(`${draftUser.text('#qtext')} !== ${JSON.stringify(question)}`, 'шинэ асуулт');
+    if (await draftUser.ev("document.querySelector('#in-ans').value") || await draftUser.ev(draftUser.visible('#ans-mprev img'))) {
+      throw new Error('Хуучин асуултын ноорог, зураг шинэ асуултад шилжлээ');
+    }
   });
 
   await step('Google: Google руу зөв шилжинэ, буцаж ирээд нэвтэрнэ', async () => {
