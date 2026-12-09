@@ -2792,6 +2792,42 @@ details.pq textarea{min-height:90px}
   let annivEdit = false;
   // ── Сошиалд хуваалцах карт (2026-12-08, Couple Joy-д бий): сторигийн хэмжээтэй (1080×1920) зураг утсан дээр зурна.
   // Сервер рүү юу ч явахгүй. Хуваалцах цэс дэмждэггүй хөтөчид зургийг татна. Нэрийг хүн өөрөө хуваалцахаар сонгоно.
+  // ── Хуваалцах зургийн дизайн (2026-12-09, CEO): дэвсгэр = share/<нэр>.jpg (Dreamina-аар хийсэн материал), хос муурын
+  // стикер = share/cats-*.jpg дугуй тэмдэг болж, доор нь цагаан «Тоглох» товч. Зураг ачаалагдаагүй бол өмнөх градиент үлдэнэ.
+  const TF_IMG = {};
+  function tfImg(name) {
+    if (!TF_IMG[name]) TF_IMG[name] = new Promise(res => {
+      const im = new Image(); im.decoding = 'async';
+      im.onload = () => res(im); im.onerror = () => res(null);
+      im.src = 'share/' + name + '.jpg';
+    });
+    return TF_IMG[name];
+  }
+  function tfCover(g, im, W, H, dy) {
+    const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    g.drawImage(im, (W - w) / 2, dy || 0, w, h);
+  }
+  function tfBadge(g, im, cx, cy, r) {
+    g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.closePath();
+    g.fillStyle = '#e6dcf6'; g.fill(); g.clip();
+    const s = 2.15 * r / im.naturalWidth, w = im.naturalWidth * s, h = im.naturalHeight * s;
+    g.drawImage(im, cx - w / 2, cy - h * 0.56, w, h);
+    g.restore();
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.lineWidth = 10; g.strokeStyle = '#fff'; g.stroke();
+  }
+  function tfFooter(g, W, H, F) {
+    g.save(); g.textAlign = 'center';
+    rrect(g, 72, H - 172, W - 144, 112, 56); g.fillStyle = '#fff'; g.fill();
+    g.fillStyle = '#5527d6'; g.font = F(800, 46); g.fillText('Тоглох: twofess.kittera.com', W / 2, H - 100);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(500, 30); g.fillText('Өдөр бүр нэг асуулт, хоёулаа хариулна · Үнэгүй', W / 2, H - 22);
+    g.restore();
+  }
+  function tfLogo(g, F) {
+    g.save(); rrect(g, 64, 56, 300, 92, 46); g.fillStyle = '#fff'; g.fill();
+    g.fillStyle = '#5527d6'; g.font = F(800, 46); g.textAlign = 'left'; g.fillText('Twofess', 132, 118);
+    g.beginPath(); g.arc(104, 102, 22, 0, Math.PI * 2); g.fillStyle = '#ff5c8a'; g.fill();
+    g.restore();
+  }
   async function shareCard(kind, n, b) {
     if (!st || !n) return;
     if (b) b.disabled = true;
@@ -2804,21 +2840,28 @@ details.pq textarea{min-height:90px}
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
       try { await document.fonts.load('800 120px Golos', 'Өөдөр'); await document.fonts.load('600 48px Golos', 'Өөдөр'); } catch (e) {}
       const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
-      const icon = new Image(); icon.src = 'icon.svg';
-      try { await icon.decode(); g.drawImage(icon, W / 2 - 140, 250, 280, 280); } catch (e) {}
+      const [photo, cats] = await Promise.all([tfImg(kind === 'streak' ? 'streak' : 'together'), tfImg(kind === 'streak' ? 'cats-hug' : 'cats-heart')]);
+      if (photo) {
+        tfCover(g, photo, W, H, -180);
+        let ov = g.createLinearGradient(0, 640, 0, 1160);
+        ov.addColorStop(0, 'rgba(74,34,184,0)'); ov.addColorStop(1, 'rgba(74,34,184,.96)');
+        g.fillStyle = ov; g.fillRect(0, 640, W, H - 640);
+        g.fillStyle = 'rgba(74,34,184,.96)'; g.fillRect(0, 1160, W, H - 1160);
+        ov = g.createLinearGradient(0, 0, 0, 220); ov.addColorStop(0, 'rgba(40,16,110,.5)'); ov.addColorStop(1, 'rgba(40,16,110,0)');
+        g.fillStyle = ov; g.fillRect(0, 0, W, 220);
+      }
+      tfLogo(g, F);
+      if (cats) tfBadge(g, cats, W / 2, 1060, 140);
       g.textAlign = 'center'; g.fillStyle = '#fff';
-      g.font = F(800, 64); g.fillText('Twofess', W / 2, 620);
       const big = String(n);
-      g.font = F(900, big.length > 3 ? 300 : 380); g.fillText(big, W / 2, 1060);
-      g.font = F(700, 84);
-      g.fillText(kind === 'streak' ? '🔥 өдөр дараалан' : '❤️ өдөр хамтдаа', W / 2, 1200);
+      g.font = F(900, big.length > 3 ? 230 : 280); g.fillText(big, W / 2, 1450);
+      g.font = F(700, 80);
+      g.fillText(kind === 'streak' ? '🔥 өдөр дараалан' : '❤️ өдөр хамтдаа', W / 2, 1560);
       const who = st.me + ' ба ' + st.partner;
-      let fs = 64; g.font = F(600, fs);
+      let fs = 60; g.font = F(600, fs);
       while (g.measureText(who).width > W - 160 && fs > 36) { fs -= 4; g.font = F(600, fs); }
-      g.globalAlpha = .92; g.fillText(who, W / 2, 1350);
-      g.globalAlpha = .85; g.font = F(500, 46);
-      g.fillText(kind === 'streak' ? 'Өдөр бүр нэг асуултад хоёулаа хариулдаг' : 'Өдөр бүр нэг асуулт, хоёулаа хариулна', W / 2, 1700);
-      g.globalAlpha = 1; g.font = F(700, 52); g.fillText('twofess.kittera.com', W / 2, 1790);
+      g.globalAlpha = .92; g.fillText(who, W / 2, 1655); g.globalAlpha = 1;
+      tfFooter(g, W, H, F);
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
       if (!blob) throw new Error('blob');
       await shareBlob(blob);
@@ -2880,10 +2923,11 @@ details.pq textarea{min-height:90px}
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     try { await document.fonts.load('800 60px Golos', 'Өөдөр'); await document.fonts.load('500 44px Golos', 'Өөдөр'); } catch (e) {}
     const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
-    const icon = new Image(); icon.src = 'icon.svg';
-    try { await icon.decode(); g.drawImage(icon, W / 2 - 70, 150, 140, 140); } catch (e) {}
+    const [photo, cats] = await Promise.all([tfImg('answer'), tfImg('cats-phone')]);
+    if (photo) { tfCover(g, photo, W, H, 0); g.fillStyle = 'rgba(74,34,184,.82)'; g.fillRect(0, 0, W, H); }
+    tfLogo(g, F);
+    if (cats) tfBadge(g, cats, W / 2, 270, 110);
     g.textAlign = 'center'; g.fillStyle = '#fff';
-    g.font = F(800, 48); g.fillText('Twofess', W / 2, 350);
     // Багтаах дүрэм: асуулт 4 мөр, хоёр хариулттай бол тус бүр 5, ганц бол 10 мөр (ихийг «…»-аар таслана).
     g.font = F(800, 60); const ql = wrapLines(g, q, W - 200, 4);
     g.font = F(500, 44);
@@ -2904,9 +2948,7 @@ details.pq textarea{min-height:90px}
       b.lines.forEach((l, i) => g.fillText(l, 130, y + PT + WH + 42 + i * ALH));
       y += h + GAP;
     });
-    g.textAlign = 'center'; g.fillStyle = '#fff';
-    g.globalAlpha = .85; g.font = F(500, 40); g.fillText('Өдөр бүр нэг асуулт, хоёулаа хариулна', W / 2, 1740);
-    g.globalAlpha = 1; g.font = F(700, 48); g.fillText('twofess.kittera.com', W / 2, 1815);
+    tfFooter(g, W, H, F);
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     if (!blob) throw new Error('blob');
     return blob;
