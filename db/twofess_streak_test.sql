@@ -58,7 +58,7 @@ begin
   insert into tf_push (member_id, endpoint, p256dh, auth) values (mb, 'https://fcm.googleapis.com/fcm/send/STREAKTEST', repeat('A', 87), repeat('B', 22));
   r := tf_nudge(json_build_object('token', ta));
   assert (r->>'ok')::boolean, 'nudge ' || r::text;
-  assert (select body from tf_push_queue where member_id = mb order by id desc limit 1) = 'Дараа чамайг хүлээж байна. Өнөөдрийн асуултад хариулаарай.', 'nudge body';
+  assert (select body from tf_push_queue where member_id = mb order by id desc limit 1) = 'Дараа өнөөдрийн асуултыг санууллаа.', 'nudge body';
   r := tf_nudge(json_build_object('token', ta));
   assert r->>'why' = 'wait' and (r->>'minutes')::int between 239 and 240, 'wait ' || r::text;
   s := tf_state(json_build_object('token', ta));

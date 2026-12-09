@@ -15,7 +15,7 @@ begin
   assert (r->>'ok')::boolean and jsonb_array_length(r->'items') = 2, 'welcome + join ' || r::text;
   assert r->'items'->0->>'kind' = 'join' and r->'items'->0->>'go' = 'today' and (r->'items'->0->>'new')::boolean
          and r->'items'->0->>'b' = 'Дуу чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join note body ' || r::text;
-  assert r->'items'->1->>'kind' = 'system' and r->'items'->1->>'b' like 'Twofess-д тавтай морил!%', 'creator welcome ' || r::text;
+  assert r->'items'->1->>'kind' = 'system' and r->'items'->1->>'b' = 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэнэ.', 'creator welcome ' || r::text;
   r := tf_notes(json_build_object('token', tb));
   assert jsonb_array_length(r->'items') = 1 and r->'items'->0->>'kind' = 'system', 'joiner welcome only ' || r::text;
 
@@ -108,6 +108,14 @@ begin
   update tf_members set notify_hour = 0 where id = tf_auth(a->>'token');
   perform tf_push_daily(now()); perform tf_push_daily(now());
   assert (select count(*) from tf_notes where member_id = tf_auth(a->>'token') and kind = 'invite') = 1, 'invite once in bell';
+  assert (select body from tf_notes where member_id = tf_auth(a->>'token') and kind = 'invite') = 'Хамт эхлэх бол хайртаа урь.', 'first invite copy';
+  a := tf_create('{"name":"Урьсан","test":true}');
+  update tf_couples set created_at = now() - interval '30 hours', invite_sent_at = now() - interval '28 hours'
+    where id = (select couple_id from tf_members where id = tf_auth(a->>'token'));
+  update tf_members set notify_hour = 0 where id = tf_auth(a->>'token');
+  perform tf_push_daily(now());
+  assert (select body from tf_notes where member_id = tf_auth(a->>'token') and kind = 'invite') =
+    'Хайрт чинь хараахан нэгдээгүй байна. Хүсвэл урилгаа дахин илгээ.', 'repeat invite copy';
   raise notice 'NOTES TESTS PASSED';
 end $$;
 

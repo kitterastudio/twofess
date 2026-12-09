@@ -611,7 +611,7 @@ begin
     returning id into v_mid;
   -- Хонх хоосон байхгүй (2026-12-09): эхний мөр нь юу энд гарахыг тайлбарлана.
   insert into tf_notes (member_id, kind, body, go)
-    values (v_mid, 'system', 'Twofess-д тавтай морил! Хайрт чинь нэгдсэний дараа түүний хариулт, үйлдэл энд харагдана.', 'today');
+    values (v_mid, 'system', 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэнэ.', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok, 'invite', v_inv);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -650,7 +650,7 @@ begin
   insert into tf_members (couple_id, name, token_hash, device, src) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'))
     returning id into v_mid;
   insert into tf_notes (member_id, kind, body, go)
-    values (v_mid, 'system', 'Twofess-д тавтай морил! Хайрт чинь хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.', 'today');
+    values (v_mid, 'system', 'Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна.', 'today');
   perform tf_note((select id from tf_members where couple_id = c.id and id <> v_mid order by id limit 1),
                           v_name || ' чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok);
@@ -816,7 +816,7 @@ begin
   if v_partner is not null then
     perform tf_note(v_partner, m.name || case
       when exists (select 1 from tf_answers where member_id = v_partner and pos = v_pos)
-      then ' хариуллаа. Хоёулангийн хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end, 'answer', 'today');
+      then ' хариуллаа. Та хоёрын хариулт нээгдлээ.' else ' хариуллаа. Одоо чиний ээлж.' end, 'answer', 'today');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1255,7 +1255,7 @@ begin
     return jsonb_build_object('ok', false, 'why', 'nopush');
   end if;
   update tf_members set nudged_at = now() where id = m.id;
-  perform tf_note(v_partner, m.name || ' чамайг хүлээж байна. Өнөөдрийн асуултад хариулаарай.', 'nudge', 'today');
+  perform tf_note(v_partner, m.name || ' өнөөдрийн асуултыг санууллаа.', 'nudge', 'today');
   return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -1802,9 +1802,9 @@ begin
   v_partner := tf_partner(m.id);
   if v_partner is not null and (m.play_push_at is null or m.play_push_at < now() - interval '1 hour') then
     update tf_members set play_push_at = now() where id = m.id;
-    perform tf_note(v_partner, m.name || ' «' || k.title || '» багцаас асуултад хариуллаа. ' ||
+    perform tf_note(v_partner, m.name || ' «' || k.title || '» багцын нэг асуултад хариуллаа. ' ||
       case when exists (select 1 from tf_pack_a where member_id = v_partner and pack = k.id and n = v_n)
-           then 'Хоёулангийн хариулт нээгдлээ.' else 'Чиний ээлж.' end, 'play', 'pack:' || k.id);
+           then 'Та хоёрын хариулт нээгдлээ.' else 'Чиний ээлж.' end, 'play', 'pack:' || k.id);
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1841,7 +1841,7 @@ begin
     update tf_members set play_push_at = now() where id = m.id;
     perform tf_note(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
       case when exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
-           then 'Хэн нь зөв таасныг хар.' else 'Чиний ээлж.' end, 'play', 'quiz');
+           then 'Тааврын дүн гарлаа.' else 'Чиний ээлж.' end, 'play', 'quiz');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1872,7 +1872,7 @@ begin
   if v_first and v_partner is not null then
     perform tf_note(v_partner, m.name || ' хайрын хэлний тест бөглөлөө. ' ||
       case when exists (select 1 from tf_test_a where member_id = v_partner and test = 'love')
-           then 'Хоёулангийн дүнг харьцуулаад хар.' else 'Чи ч бөглөөд харьцуул.' end, 'play', 'test');
+           then 'Та хоёрын тестийн дүн гарлаа.' else 'Хүсвэл чи ч тестээ бөглөж болно.' end, 'play', 'test');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -1899,11 +1899,11 @@ begin
     v_partner := tf_partner(m.id);
     v_match := v_partner is not null and exists (select 1 from tf_dates where member_id = v_partner and idea = v_i);
     if v_new and v_match and not exists (select 1 from tf_dates_done where couple_id = m.couple_id and idea = v_i) then
-      perform tf_note(v_partner, 'Та хоёр нэг болзооны санааг хоёулаа сонголоо. «Хамтдаа» хэсэгт хар.', 'play', 'dates');
+      perform tf_note(v_partner, 'Та хоёр ижил болзооны санаа сонгожээ.', 'play', 'dates');
     elsif v_new and v_partner is not null and not v_match
           and not exists (select 1 from tf_dates where member_id = m.id and idea <> v_i and created_at > now() - interval '6 hours') then
       -- 2026-12-09 (CEO «нөгөө хүндээ харагдахгүй байна»): анхны сонголтод хайртад нь 6 цагт нэг мэдэгдэл. Аль санаа гэдэг нууц.
-      perform tf_note(v_partner, m.name || ' болзооны санаа сонголоо. «Хамтдаа» хэсгээс чи ч сонгоод тохирсныг хараарай.', 'play', 'dates');
+      perform tf_note(v_partner, m.name || ' болзооны санаа сонголоо. Хүсвэл чи ч таалагдсан санаагаа сонгож болно.', 'play', 'dates');
     end if;
   else
     delete from tf_dates where member_id = m.id and idea = v_i;
@@ -2000,7 +2000,7 @@ begin
   end loop;
   -- Урилгын сануулга (2026-12-09): хос үүсгээд 24 цаг (7 хоногоос дотор) хайрт нь нэгдээгүй бол НЭГ л удаа.
   for r in
-    select m.id, m.couple_id from tf_members m join tf_couples cp on cp.id = m.couple_id
+    select m.id, m.couple_id, cp.invite_sent_at from tf_members m join tf_couples cp on cp.id = m.couple_id
      where cp.ended_at is null and cp.invite_reminded is null
        and cp.created_at < v_at - interval '24 hours' and cp.created_at > v_at - interval '7 days'
        and m.notify_hour <= v_hour and m.moved_to is null
@@ -2008,7 +2008,8 @@ begin
      order by m.id
   loop
     update tf_couples set invite_reminded = v_day where id = r.couple_id;
-    body := 'Хайрт чинь хараахан нэгдээгүй байна. Урилгын холбоосоо дахин илгээгээрэй.';
+    body := case when r.invite_sent_at is null then 'Хамт эхлэх бол хайртаа урь.'
+      else 'Хайрт чинь хараахан нэгдээгүй байна. Хүсвэл урилгаа дахин илгээ.' end;
     insert into tf_notes (member_id, kind, body, go) values (r.id, 'invite', body, 'today');
     continue when not exists (select 1 from tf_push x where x.member_id = r.id);
     member_id := r.id;

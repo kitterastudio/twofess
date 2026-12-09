@@ -45,7 +45,7 @@ begin
   r := tf_answer(json_build_object('token', tb, 'pos', 0, 'a', 'хоёр'));
   assert (r->>'ok')::boolean, 'answer B';
   select body into rows from tf_push_queue where member_id in (select id from tf_members where couple_id = cid) order by id desc limit 1;
-  assert rows = 'Анужин хариуллаа. Хоёулангийн хариулт нээгдлээ.', 'answer queue: ' || rows;
+  assert rows = 'Анужин хариуллаа. Та хоёрын хариулт нээгдлээ.', 'answer queue: ' || rows;
 
   s := tf_state(json_build_object('token', ta));
   assert (s->>'hour')::int = 19 and (s->>'push')::boolean and s->>'theirs' = 'хоёр', 'state ' || s::text;
