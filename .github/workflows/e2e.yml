@@ -1,0 +1,29 @@
+# Үндсэн урсгалын автомат тест (test/e2e.mjs): main-д push хийх бүрд жинхэнэ сервертэй ажиллана.
+# Туршилтын хос (is_test) үүсгээд төгсгөлд нь устгана. Жинхэнэ имэйл явахгүй, Google бүртгэл хэрэггүй.
+name: e2e
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Бүртгүүлэх, урих, нэгдэх, хариулах, Google
+        run: node test/e2e.mjs
+        env:
+          CHROME: /usr/bin/google-chrome
+      - name: Унасан дэлгэц
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-fail
+          path: /tmp/tf-e2e-fail.png
+          if-no-files-found: ignore

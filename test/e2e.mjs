@@ -1,0 +1,280 @@
+#!/usr/bin/env node
+// Twofess-ийн үндсэн урсгалын автомат тест (2026-12-09).
+//   Имэйлээр бүртгүүлэх → хайртаа урих → хайрт нь холбоосоор нэгдэх → хоёулаа хариулах → хариулт нээгдэх → сэтгэл санаа →
+//   Google-ээр нэвтрэх (Google руу шилжих, буцаж ирэх, нэр батлах).
+// Хөтөч = Chrome (headless), Chrome DevTools Protocol-оор. Нэмэлт сан СУУЛГАХГҮЙ: Node 22+ (WebSocket, fetch).
+// Сервер = ЖИНХЭНЭ api.kittera.com. Үүссэн хос «туршилт» (is_test) бөгөөд төгсгөлд бүртгэлүүд устгагдана.
+// Хуурамчаар солих зүйл (жинхэнэ имэйл явуулахгүй, Google бүртгэлгүй ажиллахын тулд):
+//   tf_email_login (код илгээх), tf_email_login_verify (кодыг шалгах), tf_social_start/finish (Google-ийн токен шалгах),
+//   tf_state-ийн «имэйл холбосон» тэмдэг. Тэдгээрийн серверийн дүрэм db/twofess_email_test.sql, twofess_google_test.sql-д.
+// Ажиллуулах:  node test/e2e.mjs        (CHROME=<chrome-ийн зам>  HEADFUL=1 бол цонхтой)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const API = 'https://api.kittera.com/rpc/';
+const CHROME = process.env.CHROME || [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'
+].find(p => fs.existsSync(p));
+if (!CHROME) { console.error('Chrome олдсонгүй. CHROME=<зам> гэж заа.'); process.exit(2); }
+
+const tokens = [];          // төгсгөлд устгах бүртгэлүүд
+const log = (...a) => console.log('·', ...a);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let failed = false;
+
+async function api(fn, body) {
+  const r = await fetch(API + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
+    body: JSON.stringify(body) });
+  return r.json();
+}
+
+// ── Апп-ыг локал серверээс өгнө (засварласан кодыг шалгана) ──
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.jpg': 'image/jpeg' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const APP = 'http://127.0.0.1:' + server.address().port + '/';
+
+// ── Chrome + CDP ──
+const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-e2e-'));
+const chrome = spawn(CHROME, [
+  ...(process.env.HEADFUL ? [] : ['--headless=new']), '--remote-debugging-port=0', '--user-data-dir=' + prof,
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-extensions',
+  ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'
+], { stdio: 'ignore' });
+let port = 0;
+for (let i = 0; i < 100 && !port; i++) {
+  await sleep(100);
+  try { port = +fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) {}
+}
+if (!port) { console.error('Chrome эхэлсэнгүй'); process.exit(2); }
+const ver = await (await fetch('http://127.0.0.1:' + port + '/json/version')).json();
+const ws = new WebSocket(ver.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+let seq = 0;
+const wait = new Map(), handlers = [];
+ws.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.id && wait.has(m.id)) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w.rej(new Error(m.error.message)) : w.res(m.result); return; }
+  if (m.method) handlers.forEach(h => h(m));
+};
+function send(method, params = {}, sessionId) {
+  const id = ++seq;
+  ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+  return new Promise((res, rej) => wait.set(id, { res, rej }));
+}
+const b64 = s => Buffer.from(s).toString('base64');
+const CORS = [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }];
+
+// Нэг хэрэглэгч = тусдаа хөтчийн профайл (cookie, localStorage тусдаа), утасны дэлгэц.
+async function user(label) {
+  const { browserContextId } = await send('Target.createBrowserContext');
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const u = { label, S, rpc: [], google: null, tokens: [] };
+  await send('Page.enable', {}, S);
+  await send('Runtime.enable', {}, S);
+  await send('Network.enable', {}, S);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, S);
+  await send('Browser.grantPermissions', { origin: APP.slice(0, -1), browserContextId,
+    permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
+  await send('Fetch.enable', { patterns: [
+    { urlPattern: '*/rpc/tf_email_login', requestStage: 'Request' },
+    { urlPattern: '*/rpc/tf_email_login_verify', requestStage: 'Request' },
+    { urlPattern: '*/rpc/tf_social_start', requestStage: 'Request' },
+    { urlPattern: '*/rpc/tf_social_finish', requestStage: 'Request' },
+    { urlPattern: '*/rpc/tf_state', requestStage: 'Response' },
+    { urlPattern: 'https://accounts.google.com/*', requestStage: 'Request' }
+  ] }, S);
+  handlers.push(async m => {
+    if (m.sessionId !== S) return;
+    if (m.method === 'Page.javascriptDialogOpening') return send('Page.handleJavaScriptDialog', { accept: true }, S);
+    if (m.method === 'Network.requestWillBeSent' && m.params.request.url.startsWith(API)) u.rpc.push(m.params.request.url.slice(API.length));
+    if (m.method !== 'Fetch.requestPaused') return;
+    const p = m.params, url = p.request.url, rid = p.requestId;
+    const fulfill = body => send('Fetch.fulfillRequest', { requestId: rid, responseCode: 200, responseHeaders: CORS, body: b64(JSON.stringify(body)) }, S);
+    try {
+      // CORS-ийн урьдчилсан (OPTIONS) хүсэлтийг жинхэнэ сервер хариулна.
+      if (p.request.method === 'OPTIONS') return send('Fetch.continueRequest', { requestId: rid }, S);
+      if (url.startsWith('https://accounts.google.com/')) { u.google = url; return send('Fetch.failRequest', { requestId: rid, errorReason: 'Aborted' }, S); }
+      if (url.endsWith('/rpc/tf_state') && p.responseStatusCode) {
+        const r = await send('Fetch.getResponseBody', { requestId: rid }, S);
+        const j = JSON.parse(r.base64Encoded ? Buffer.from(r.body, 'base64').toString() : r.body);
+        if (j.ok && !j.email) j.email = 'e***@example.com';   // имэйл холбосон гэж үзнэ (код явуулахгүй)
+        return send('Fetch.fulfillRequest', { requestId: rid, responseCode: 200, responseHeaders: CORS, body: b64(JSON.stringify(j)) }, S);
+      }
+      const body = JSON.parse(p.request.postData || '{}');
+      if (url.endsWith('/rpc/tf_email_login')) return fulfill({ ok: true });
+      if (url.endsWith('/rpc/tf_email_login_verify')) {
+        if (body.code !== '123456') return fulfill({ ok: false, why: 'code' });
+        if (!body.name) return fulfill({ ok: false, why: 'new' });
+        const r = body.invite ? await api('tf_join', { invite: body.invite, name: body.name, device: body.device })
+          : await api('tf_create', { name: body.name, test: true, device: body.device });
+        if (r.ok) { tokens.push(r.token); u.tokens.push(r.token); }
+        return fulfill(r.ok ? { ok: true, token: r.token, created: true } : r);
+      }
+      if (url.endsWith('/rpc/tf_social_start')) return fulfill(body.cred === 'e2e.id.token' ? { ok: true, id: 1, key: 'k' } : { ok: false, why: 'bad' });
+      if (url.endsWith('/rpc/tf_social_finish')) {
+        const r = await api('tf_create', { name: 'Google User', test: true, device: body.device });
+        if (r.ok) { tokens.push(r.token); u.tokens.push(r.token); }
+        return fulfill(r.ok ? { ok: true, token: r.token, created: true } : r);
+      }
+      return send('Fetch.continueRequest', { requestId: rid }, S);
+    } catch (e) {
+      console.error('mock алдаа', url, e.message);
+      send('Fetch.continueRequest', { requestId: rid }, S).catch(() => {});
+    }
+  });
+  u.ev = async expr => {
+    const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, S);
+    if (r.exceptionDetails) throw new Error(label + ': ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
+    return r.result.value;
+  };
+  u.until = async (expr, what, ms = 20000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      let v = null;
+      try { v = await u.ev(expr); } catch (e) {}
+      if (v) return v;
+      if (Date.now() > end) {
+        const shot = await send('Page.captureScreenshot', { format: 'png' }, S).catch(() => null);
+        if (shot) fs.writeFileSync(path.join(os.tmpdir(), 'tf-e2e-fail.png'), Buffer.from(shot.data, 'base64'));
+        throw new Error(label + ': хүлээгээд болсонгүй: ' + what + ' (дэлгэц: ' + path.join(os.tmpdir(), 'tf-e2e-fail.png') + ')');
+      }
+      await sleep(200);
+    }
+  };
+  u.go = url => send('Page.navigate', { url }, S);
+  u.type = (sel, v) => u.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.focus(); e.value = ${JSON.stringify(v)};
+    e.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  u.click = sel => u.ev(`(() => { document.querySelector(${JSON.stringify(sel)}).click(); return 1; })()`);
+  u.submit = sel => u.ev(`(() => { document.querySelector(${JSON.stringify(sel)}).requestSubmit(); return 1; })()`);
+  u.visible = sel => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); })()`;
+  u.text = sel => `((document.querySelector(${JSON.stringify(sel)}) || {}).innerText || '')`;
+  return u;
+}
+
+async function step(name, fn) {
+  const t = Date.now();
+  try { await fn(); log('OK', name, '(' + ((Date.now() - t) / 1000).toFixed(1) + 'с)'); }
+  catch (e) { failed = true; console.error('✗', name, '\n ', e.message); throw e; }
+}
+
+try {
+  const A = await user('А'), B = await user('Б'), G = await user('Google');
+  let code = '';
+
+  await step('А имэйлээр бүртгүүлнэ', async () => {
+    await A.go(APP);
+    await A.until(A.visible('#welcome-slot #a-email'), 'нүүр хуудасны имэйлийн маягт');
+    await A.type('#in-aemail', 'e2e-a@example.com');
+    await A.submit('#a-email');
+    await A.until(A.visible('#a-code'), 'код оруулах талбар');
+    await A.type('#in-acode', '123456');
+    await A.until(A.visible('#a-name'), 'нэр асуух талбар');
+    await A.type('#in-aname', 'Тест А');
+    await A.submit('#a-name');
+    await A.until(A.visible('#invite'), 'хайртаа урих карт');
+  });
+
+  await step('А хайртаа урина (холбоосыг хуулна)', async () => {
+    const link = await A.ev(A.text('#inv-link'));
+    code = (/[?&]j=([a-z0-9]{8})/.exec(link) || [])[1];
+    if (!code) throw new Error('урилгын код олдсонгүй: ' + link);
+    await A.click('#b-copy-inv');
+    const end = Date.now() + 5000;
+    while (!A.rpc.includes('tf_invited') && Date.now() < end) await sleep(200);
+    if (!A.rpc.includes('tf_invited')) throw new Error('tf_invited дуудагдсангүй');
+  });
+
+  await step('А түрүүлж хариулна', async () => {
+    await A.type('#in-ans', 'Хариулт А');
+    await A.submit('#f-answer');
+    await A.until(`${A.text('#answers')}.includes('Хариулт А')`, 'өөрийн хариулт');
+  });
+
+  await step('Б урилгын холбоосоор нэгдэнэ', async () => {
+    await B.go(APP + '?j=' + code);
+    await B.until(B.visible('#join-slot #a-email'), 'урилгын хуудасны имэйлийн маягт');
+    await B.type('#in-aemail', 'e2e-b@example.com');
+    await B.submit('#a-email');
+    await B.until(B.visible('#a-code'), 'код оруулах талбар');
+    await B.type('#in-acode', '123456');
+    await B.until(B.visible('#a-name'), 'нэр асуух талбар');
+    await B.type('#in-aname', 'Тест Б');
+    await B.submit('#a-name');
+    await B.until(`${B.text('#pair')}.includes('Тест А')`, 'хос болсон (толгойд хайртын нэр)');
+  });
+
+  await step('Б: А-гийн хариулт хаалттай, хариулбал нээгдэнэ', async () => {
+    await B.until(`${B.text('#answers')}.includes('Чи хариулбал нээгдэнэ')`, 'хаалттай хариулт');
+    if ((await B.ev(B.text('#answers'))).includes('Хариулт А')) throw new Error('хариулахаас өмнө хайртын хариулт харагдлаа');
+    await B.type('#in-ans', 'Хариулт Б');
+    await B.submit('#f-answer');
+    await B.until(`${B.text('#answers')}.includes('Хариулт А') && ${B.text('#answers')}.includes('Хариулт Б')`, 'хоёр хариулт');
+  });
+
+  await step('Б сэтгэл санаагаа хуваалцана, А харна', async () => {
+    await B.until(B.visible('#mood .mgrid'), 'сэтгэл санааны товч');
+    await B.click('#mood .mgrid button[aria-label="Сайхан"]');
+    await B.until(`${B.text('#mood')}.includes('Сайхан')`, 'сонгосон сэтгэл санаа');
+    await A.go(APP);
+    await A.until(`${A.text('#answers')}.includes('Хариулт Б')`, 'А дээр хайртын хариулт нээгдсэн');
+    await A.until(`${A.text('#mood')}.includes('Тест Б') && ${A.text('#mood')}.includes('Сайхан')`, 'А дээр хайртын сэтгэл санаа');
+  });
+
+  await step('Хариултын хуваалцах карт нээгдэнэ', async () => {
+    await A.click('#answers .shl');
+    await A.until(`(() => { const i = document.querySelector('.sheet .shprev'); return !!i && i.complete && i.naturalWidth === 1080; })()`, 'зураг');
+    await A.click('.sheet .btn.ghost');
+  });
+
+  await step('Google: Google руу зөв шилжинэ, буцаж ирээд нэвтэрнэ', async () => {
+    await G.go(APP);
+    await G.until(G.visible('#welcome-slot #a-email'), 'нүүр хуудас');
+    const on = await G.ev(`(() => { const b = document.querySelector('#b-google'); return !!b && !!(b.offsetWidth || b.offsetHeight); })()`);
+    if (!on) { log('Google товч харагдахгүй (tf_config.google_client хоосон): алгаслаа'); return; }
+    await G.click('#b-google');
+    const end = Date.now() + 10000;
+    while (!G.google && Date.now() < end) await sleep(100);
+    if (!G.google) throw new Error('Google руу шилжсэнгүй');
+    const q = new URL(G.google).searchParams;
+    if (!/\.apps\.googleusercontent\.com$/.test(q.get('client_id') || '')) throw new Error('client_id буруу: ' + q.get('client_id'));
+    if (q.get('redirect_uri') !== APP || q.get('response_type') !== 'id_token' || !q.get('nonce') || !q.get('state'))
+      throw new Error('Google руу буруу параметр: ' + G.google);
+    // Google-ээс буцаж ирэх нь шинэ ачаалалт (ижил хуудсанд # солих нь дахин ачаалдаггүй).
+    await G.go('about:blank');
+    await sleep(300);
+    await G.go(APP + '#id_token=e2e.id.token&state=' + q.get('state'));
+    await G.until(G.visible('#v-name'), 'нэр батлах дэлгэц');
+    await G.type('#in-gname', 'Тест Г');
+    await G.submit('#f-gname');
+    await G.until(G.visible('#invite'), 'хайртаа урих карт');
+  });
+
+  console.log(failed ? 'АМЖИЛТГҮЙ' : 'БҮГД АМЖИЛТТАЙ');
+} catch (e) {
+  failed = true;
+  console.log('АМЖИЛТГҮЙ');
+} finally {
+  for (const t of tokens) { try { await api('tf_delete_account', { token: t }); } catch (e) {} }
+  log('туршилтын ' + tokens.length + ' бүртгэл устгагдлаа');
+  try { ws.close(); } catch (e) {}
+  chrome.kill();
+  server.close();
+  try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {}
+  process.exit(failed ? 1 : 0);
+}
