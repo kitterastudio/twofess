@@ -2793,7 +2793,7 @@ details.pq textarea{min-height:90px}
   // ── Сошиалд хуваалцах карт (2026-12-08, Couple Joy-д бий): сторигийн хэмжээтэй (1080×1920) зураг утсан дээр зурна.
   // Сервер рүү юу ч явахгүй. Хуваалцах цэс дэмждэггүй хөтөчид зургийг татна. Нэрийг хүн өөрөө хуваалцахаар сонгоно.
   // ── Хуваалцах зургийн дизайн (2026-12-09, CEO): дэвсгэр = share/<нэр>.jpg (Dreamina-аар хийсэн материал), хос муурын
-  // стикер = share/cats-*.jpg дугуй тэмдэг болж, доор нь цагаан «Тоглох» товч. Зураг ачаалагдаагүй бол өмнөх градиент үлдэнэ.
+  // стикер = share/cats-*.jpg дугуй тэмдэг болж, доор нь сайтын хаягтай цагаан хэсэг гарна.
   const TF_IMG = {};
   function tfImg(name) {
     if (!TF_IMG[name]) TF_IMG[name] = new Promise(res => {
@@ -2818,8 +2818,9 @@ details.pq textarea{min-height:90px}
   function tfFooter(g, W, H, F) {
     g.save(); g.textAlign = 'center';
     rrect(g, 72, H - 172, W - 144, 112, 56); g.fillStyle = '#fff'; g.fill();
-    g.fillStyle = '#5527d6'; g.font = F(800, 46); g.fillText('Тоглох: twofess.kittera.com', W / 2, H - 100);
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(500, 30); g.fillText('Өдөр бүр нэг асуулт, хоёулаа хариулна · Үнэгүй', W / 2, H - 22);
+    g.fillStyle = '#5527d6'; g.font = F(800, 42); g.fillText('Хамтдаа эхлэх', W / 2, H - 120);
+    g.font = F(600, 30); g.fillText('twofess.kittera.com', W / 2, H - 80);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = F(500, 30); g.fillText('Хайртайгаа өдөр бүр нэг асуултад хариулаарай.', W / 2, H - 22);
     g.restore();
   }
   function tfLogo(g, F) {
@@ -2872,7 +2873,7 @@ details.pq textarea{min-height:90px}
   async function shareBlob(blob) {
     const file = new File([blob], 'twofess.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Twofess', text: 'Хосуудын өдөр бүрийн асуулт: https://twofess.kittera.com/?s=share' }); rpc('tf_visit', { device: DEV, kind: 'share', src: SRC }); }
+      try { await navigator.share({ files: [file], title: 'Twofess', text: 'Хайртайгаа өдөр бүр нэг асуултад хариулаарай.\nhttps://twofess.kittera.com/?s=share' }); rpc('tf_visit', { device: DEV, kind: 'share', src: SRC }); }
       catch (e) { if (!e || e.name !== 'AbortError') throw e; }
     } else {
       const a = document.createElement('a');
@@ -2967,7 +2968,7 @@ details.pq textarea{min-height:90px}
     const n = off ? 0 : (st.bell || 0);
     $('bell-n').hidden = !n;
     $('bell-n').textContent = n > 9 ? '9+' : String(n || '');
-    b.setAttribute('aria-label', n ? 'Мэдэгдэл, ' + n + ' шинэ' : 'Мэдэгдэл');
+    b.setAttribute('aria-label', n ? n + ' шинэ мэдэгдэл' : 'Мэдэгдэл');
   }
   const NOTE_IC = { answer: '💬', join: '💞', streak: '🔥', nudge: '👋', end: '💔', daily: '📝', invite: '💌', system: '✨' };
   function noteIcon(i) {
@@ -3001,12 +3002,12 @@ details.pq textarea{min-height:90px}
     const head = el('div', 'shead');
     head.appendChild(el('h2', null, 'Мэдэгдэл'));
     const hr = el('div', 'shead-r');
-    const all = btn('linkbtn bl-all', 'Бүгдийг уншсан', async () => {
+    const all = btn('linkbtn bl-all', 'Бүгдийг уншсан болгох', async () => {
       all.hidden = true;
       items.forEach(i => bellRead.add(i.id));
       box.querySelectorAll('.bl-row.new').forEach(n => { n.classList.remove('new'); const d = n.querySelector('.bl-dot'); if (d) d.remove(); });
       const res = await rpc('tf_notes_read', { token, all: true });
-      if (!res.ok) toast('Хадгалж чадсангүй');
+      if (!res.ok) toast('Мэдэгдлийг уншсан болгоход алдаа гарлаа.');
     });
     all.hidden = true;
     hr.appendChild(all);
@@ -3032,7 +3033,7 @@ details.pq textarea{min-height:90px}
     }
     const items = r.items || [];
     if (!items.length) {
-      box.appendChild(el('p', 'bl-empty', (st.partner || 'Хайрт чинь') + ' хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.'));
+      box.appendChild(el('p', 'bl-empty', st.partner ? 'Шинэ мэдэгдэл алга.' : 'Хайрт чинь нэгдэхэд энд мэдэгдэнэ.'));
     }
     let day = '';
     items.forEach(i => {
@@ -3050,7 +3051,7 @@ details.pq textarea{min-height:90px}
       else tx.appendChild(document.createTextNode(i.b));
       tx.appendChild(el('span', 'bl-t', noteTime(i.at)));
       row.appendChild(tx);
-      if (i.new) { const dot = el('span', 'bl-dot'); dot.setAttribute('aria-label', 'Шинэ'); row.appendChild(dot); }
+      if (i.new) { const dot = el('span', 'bl-dot'); dot.setAttribute('aria-label', 'Уншаагүй'); row.appendChild(dot); }
       box.appendChild(row);
     });
     all.hidden = !items.some(i => i.new);
@@ -3518,24 +3519,24 @@ details.pq textarea{min-height:90px}
   const LS = [
     ['«Чамаар бахархаж байна» гэж хэлэх', 'Гоё харагдаж байна гэж магтах', 'Өдрийн дундуур «санаж байна» гэж бичих',
       'Хүмүүсийн өмнө чамайг сайнаар ярих', 'Хийсэн зүйлд чинь баярлалаа гэж хэлэх', 'Хайртай гэдгээ үгээр хэлэх',
-      'Хэцүү үед чинь «чи чадна» гэж урамшуулах', 'Чамд зориулж урт захидал бичих', 'Чиний санааг «гоё санаа байна» гэж дэмжих',
-      'Унтахын өмнө дулаахан мессеж бичих', 'Чиний сайн талуудыг нэг бүрчлэн хэлж өгөх', 'Алдаа гаргахад чинь зэмлэхгүй, зөөлөн үг хэлэх'],
+      'Хэцүү үед чинь «чи чадна» гэж урамшуулах', 'Чамд яагаад хайртайгаа мессежээр бичих', 'Чиний санааг «гоё санаа байна» гэж дэмжих',
+      'Унтахын өмнө «Сайхан амраарай» гэж мессеж бичих', 'Чиний юунд дуртайгаа тодорхой хэлэх', 'Алдаа гаргахад чинь зэмлэхгүй, зөөлөн үг хэлэх'],
     ['Утсаа тавиад зөвхөн чамтай ярилцах', 'Хоёулаа алхаж зугаалах', 'Чамтай бүтэн өдрийг өнгөрөөх',
       'Чамтай хамт хоол хийх', 'Хоёулаа шинэ газар очих', 'Орой бүр чамтай ярилцах цаг гаргах',
       'Чиний дуртай киног хамт үзэх', 'Амралтын өдрөө зөвхөн хоёулаа өнгөрөөх', 'Өглөөний цайгаа чамтай яаралгүй уух',
       'Ажлаасаа эрт гараад чамтай уулзах', 'Хоёулаа хамт шинэ зүйл сурах', 'Ярьж байхад чинь таслахгүй, анхааралтай сонсох'],
     ['Гэнэтийн жижиг бэлэг өгөх', 'Аяллаас чамд дурсгалын зүйл авчрах', 'Төрсөн өдрөөр чинь чамд таарах бэлэг бодож сонгох',
       'Дуртай чихрийг чинь авч ирэх', 'Цэцэг бэлэглэх', 'Чамд хэрэгтэй байсан зүйлийг санаж аваад өгөх',
-      'Та хоёрын ойгоор тусгай бэлэг бэлдэх', 'Гараараа хийсэн жижиг зүйл бэлэглэх', 'Дэлгүүр явахдаа чамд таалагдах зүйл авчрах',
-      'Та хоёрын зургийг жаазлаад бэлэглэх', 'Чиний хүсэж байсан номыг авч өгөх', 'Бэлгээ гоё боож, жижиг бичигтэй өгөх'],
+      'Ойгоороо чамд гэнэтийн бэлэг бэлдэх', 'Гараараа хийсэн жижиг зүйл бэлэглэх', 'Дэлгүүр явахдаа чамд таалагдах зүйл авчрах',
+      'Хамт авахуулсан зургаа жаазлаад өгөх', 'Чиний хүсэж байсан номыг авч өгөх', 'Бэлэгтээ хэдэн сайхан үгтэй карт хавсаргах'],
     ['Ядарсан үед чинь хоол хийж өгөх', 'Гэрийн ажлыг чамаас түрүүлж хийх', 'Завгүй үед чинь ажлыг чинь хөнгөлөх',
       'Машиныг чинь угаах, засуулах', 'Өглөө цайг чинь бэлдэх', 'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах',
       'Чиний бичиг цаасны ажлыг хийж өгөх', 'Өвдсөн үед чинь эм, хоол авчирч асрах', 'Чиний оронд дэлгүүрээс хүнс авч ирэх',
-      'Гэрт эвдэрсэн зүйлийг засах', 'Чамайг ажлаас чинь тосож авах', 'Аялалд гарахад чинь юмсыг чинь бэлдэж өгөх'],
+      'Гэрт эвдэрсэн зүйлийг засах', 'Чамайг ажлаас чинь тосож авах', 'Аялалд явахад хэрэгтэй зүйлсийг чинь бэлдэх'],
     ['Ирэнгүүт чамайг тэврэх', 'Хөтлөлцөөд алхах', 'Кино үзэхдээ чамд наалдаж суух',
       'Нуруу, мөрөнд чинь иллэг хийх', 'Хажуугаар чинь өнгөрөхдөө үнсэх', 'Санаа зовсон үед чинь тэвэрч тайвшруулах',
       'Унтахын өмнө чамайг тэвэрч хэвтэх', 'Үсийг чинь илэх', 'Хүмүүсийн дунд гарыг чинь атгах',
-      'Өглөө сэрэнгүүт үнсэх', 'Ширээний ард хажууд чинь наалдаж суух', 'Салахдаа удаан тэврэх']
+      'Өглөө сэрэнгүүт үнсэх', 'Хоол идэхдээ хажууд чинь ойрхон суух', 'Уулзаад харихын өмнө удаан тэврэх']
   ];
   // Хуучин тест (2026-12-08): 15 хос, хэл бүр 6 удаа. ⛔ Дарааллыг СОЛИХГҮЙ: хадгалсан 15 хариулт энэ дарааллаар уншигдана.
   const LP = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4], [0, 1], [2, 3], [4, 0], [1, 2], [3, 4]];
@@ -3617,7 +3618,7 @@ details.pq textarea{min-height:90px}
       const i = lt.length;
       box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ30.length));
       const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round(i / LQ30.length * 100) + '%'; pg.appendChild(pf); box.appendChild(pg);
-      box.appendChild(el('p', 'ltq', pn + ' энэ хоёроос алийг нь хийвэл чи илүү их баярлах вэ?'));
+      box.appendChild(el('p', 'ltq', 'Энэ хоёроос аль нь чамд илүү сайхан санагдах вэ?'));
       const o = el('div', 'opts');
       LQ30[i].forEach((it, j) => o.appendChild(btn('opt', it[1], async () => {
         lt.push(j);
@@ -3637,37 +3638,41 @@ details.pq textarea{min-height:90px}
       return;
     }
     if (!t.mine) {
-      box.appendChild(el('p', 'small', 'Ойролцоогоор 4 минут. Хайрт чинь юу хийхэд чи хайрыг хамгийн их мэдэрдгийг 30 сонголтоор олоорой. Хоёулаа бөглөсний дараа бие биеийнхээ дүнг харна.'));
+      box.appendChild(el('p', 'small', 'Асуулт бүрээс өөрт илүү таалагдах нэгийг сонго. Нийт 30 асуулттай. Хоёулаа бөглөсний дараа бие биеийнхээ дүнг харна.'));
       if (t.theirs_done) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' бөглөчихсөн. Чи бөглөвөл хоёулангийн дүн гарна.'));
       box.appendChild(btn('btn wide', 'Эхлэх', () => { lt = []; renderTest(); }));
       return;
     }
-    // Дүн = профайл: таван хэл бүгд хэрэгтэй, хамгийн хүчтэй хоёрыг онцолно (судалгаагаар хүн ганц хэлтэй байдаггүй).
-    // Хайрт бөглөсөн бол түүнийг баярлуулах арга, гомдоодог зүйл, харьцуулалт. Өмнө бөглөсөн бол юу өөрчлөгдсөн.
+    // Энэ удаагийн сонголтын дүн ба ижил хувилбараар бөглөсөн өмнөх дүнгийн харьцуулалт.
     const cm = llScore(t.mine), rk = llRank(cm), top = rk[0], tie = cm[rk[1]] === cm[top];
     const old = t.mine.length === LQ.length;
     const ageD = t.mine_at ? Math.floor((Date.now() - Date.parse(t.mine_at)) / 864e5) : 0;
     if (old || ageD >= 90) {
       const nt = el('div', 'lnote');
       nt.appendChild(el('p', null, old
-        ? 'Тест 30 сонголттой болж илүү нарийвчлалтай боллоо. Дахин бөглөөд шинэ профайлаа аваарай.'
-        : 'Сүүлд бөглөснөөс хойш 3 сар өнгөрлөө. Хайрын хэл цаг хугацааны явцад өөрчлөгддөг тул дахин бөглөөд харьцуулаарай.'));
+        ? 'Тест 30 асуулттай болж шинэчлэгдлээ. Хүсвэл дахин бөглөж болно.'
+        : 'Сүүлд бөглөснөөс хойш 90 хоног өнгөрчээ. Хүсвэл дахин бөглөөд дүнгээ харьцуулаарай.'));
       nt.appendChild(btn('btn mt', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
       box.appendChild(nt);
     }
-    box.appendChild(el('p', 'step', 'Чиний хайрын хэлний профайл'));
+    box.appendChild(el('p', 'step', 'Чиний сонголтын дүн'));
     box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
-    if (!tie) box.appendChild(el('p', 'small', 'Хоёр дахь нь: ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
-    box.appendChild(el('p', 'small', 'Таван хэл бүгд чамд хэрэгтэй. Эхний хоёр нь хамгийн хүчтэй хүрдэг.'));
+    if (!tie) box.appendChild(el('p', 'small', 'Дараа нь ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
+    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа.'));
     if (t.prev && t.prev.length) {
-      const cp = llScore(t.prev), pt = llRank(cp)[0];
-      const ch = [0, 1, 2, 3, 4].map(i => [i, llPct(cm, i) - llPct(cp, i)]).filter(x => Math.abs(x[1]) >= 10)
-        .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3);
-      const nowTop = tie ? [top, rk[1]] : [top];
-      box.appendChild(el('p', 'small', 'Өмнөх удаа (' + llDate(t.prev_at) + '): ' + (nowTop.includes(pt) ? 'хамгийн хүчтэй хэл чинь өөрчлөгдөөгүй.'
-        : llName(pt) + ' байсан, одоо ' + nowTop.map(llName).join(' ба ') + '.')
-        + (ch.length ? ' Өөрчлөгдсөн: ' + ch.map(([i, d]) => LL[i].t + ' ' + (d > 0 ? '+' : '') + d + '%').join(', ') + '.' : '')));
+      if (t.prev.length !== t.mine.length) {
+        box.appendChild(el('p', 'small', 'Өмнөх дүн ' + t.prev.length + ' асуулттай хувилбарынх.'));
+      } else {
+        const cp = llScore(t.prev);
+        const changes = LL.map((item, i) => ({ name: item.t, from: llPct(cp, i), to: llPct(cm, i) }))
+          .filter(x => Math.abs(x.to - x.from) >= 10)
+          .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from)).slice(0, 3);
+        const date = llDate(t.prev_at);
+        const prefix = date ? date + ' өдрийн дүнтэй харьцуулахад ' : 'Өмнөх дүнтэй харьцуулахад ';
+        const summary = changes.length ? changes.map(x => x.name + ' ' + x.from + '% → ' + x.to + '%').join(', ') + '.' : 'ойролцоо байна.';
+        box.appendChild(el('p', 'small', prefix + summary));
+      }
     }
     if (t.theirs) {
       const ct = llScore(t.theirs), rt = llRank(ct), tt = rt[0], ttie = ct[rt[1]] === ct[tt];
@@ -3679,9 +3684,7 @@ details.pq textarea{min-height:90px}
       ul.appendChild(el('li', null, LL[rt[1]].tips[0] + ' (' + LL[rt[1]].t + ')'));
       box.appendChild(ul);
       box.appendChild(el('p', 'small', LL[tt].hurt));
-      box.appendChild(el('p', 'lnote', top === tt
-        ? '✨ Та хоёрын хамгийн хүчтэй хэл ижил. Хоёулаа ижил зүйлд баярладаг тул бие биеэ ойлгоход амар.'
-        : 'Та хоёрын хамгийн хүчтэй хэл өөр. Хүн өөрт таалагддаг зүйлээрээ хайраа илэрхийлэх нь элбэг. Харин ' + pn + ' «' + LL[tt].t + '» хэлийг хамгийн их мэдэрдэг.'));
+      box.appendChild(el('p', 'lnote', 'Бие биедээ аль сонголт хамгийн их таалагдсаныг асуугаарай.'));
       const lg = el('p', 'llegend');
       [['', st.me || 'Чи'], ['p2', pn]].forEach(([cls, who]) => { const sp = el('span'); sp.appendChild(el('i', cls || null)); sp.appendChild(document.createTextNode(who)); lg.appendChild(sp); });
       box.appendChild(lg);

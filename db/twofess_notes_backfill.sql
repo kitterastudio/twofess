@@ -49,7 +49,7 @@ ev as (
   select x.mid, 'social', x.pname || ' шинэ дурсамж нэмлээ: ' || left(e.title, 60), 'mem', e.created_at
     from pairs x join tf_memories e on e.member_id = x.pid and e.couple_id = x.cid
   union all
-  select x.mid, 'play', x.pname || ' «' || k.title || '» багцаас асуултад хариуллаа.', 'pack:' || k.id, max(a.created_at)
+  select x.mid, 'play', x.pname || ' «' || k.title || '» багцын нэг асуултад хариуллаа.', 'pack:' || k.id, max(a.created_at)
     from pairs x join tf_pack_a a on a.member_id = x.pid and a.couple_id = x.cid join tf_packs k on k.id = a.pack
    group by x.mid, x.pname, k.id, k.title, (a.created_at at time zone 'Asia/Ulaanbaatar')::date
   union all
