@@ -3472,37 +3472,58 @@ details.pq textarea{min-height:90px}
       tips: ['Уулзахдаа, салахдаа заавал тэвэр', 'Хамт алхахдаа гарыг нь хөтөл', 'Хүнд өдөр нь үгээр биш тэврэлтээр дэмж'],
       hurt: 'Хүйтэн хөндий байх, ойртохоос татгалзах нь хамгийн их гомдоодог.' }
   ];
+  // Хэл бүр 12 мэдэгдэл. ⛔ Эхний 6-гийн дарааллыг СОЛИХГҮЙ (хуучин 15 сонголтын хариулт эдгээрээр уншигдана). Шинийг төгсгөлд.
   const LS = [
     ['«Чамаар бахархаж байна» гэж хэлэх', 'Гоё харагдаж байна гэж магтах', 'Өдрийн дундуур «санаж байна» гэж бичих',
-      'Хүмүүсийн өмнө чамайг сайнаар ярих', 'Хийсэн зүйлд чинь баярлалаа гэж хэлэх', 'Хайртай гэдгээ үгээр хэлэх'],
+      'Хүмүүсийн өмнө чамайг сайнаар ярих', 'Хийсэн зүйлд чинь баярлалаа гэж хэлэх', 'Хайртай гэдгээ үгээр хэлэх',
+      'Хэцүү үед чинь «чи чадна» гэж урамшуулах', 'Чамд зориулж урт захидал бичих', 'Чиний санааг «гоё санаа байна» гэж дэмжих',
+      'Унтахын өмнө дулаахан мессеж бичих', 'Чиний сайн талуудыг нэг бүрчлэн хэлж өгөх', 'Алдаа гаргахад чинь зэмлэхгүй, зөөлөн үг хэлэх'],
     ['Утсаа тавиад зөвхөн чамтай ярилцах', 'Хоёулаа алхаж зугаалах', 'Чамтай бүтэн өдрийг өнгөрөөх',
-      'Чамтай хамт хоол хийх', 'Хоёулаа шинэ газар очих', 'Орой бүр чамтай ярилцах цаг гаргах'],
+      'Чамтай хамт хоол хийх', 'Хоёулаа шинэ газар очих', 'Орой бүр чамтай ярилцах цаг гаргах',
+      'Чиний дуртай киног хамт үзэх', 'Амралтын өдрөө зөвхөн хоёулаа өнгөрөөх', 'Өглөөний цайгаа чамтай яаралгүй уух',
+      'Ажлаасаа эрт гараад чамтай уулзах', 'Хоёулаа хамт шинэ зүйл сурах', 'Ярьж байхад чинь таслахгүй, анхааралтай сонсох'],
     ['Гэнэтийн жижиг бэлэг өгөх', 'Аяллаас чамд дурсгалын зүйл авчрах', 'Төрсөн өдрөөр чинь чамд таарах бэлэг бодож сонгох',
-      'Дуртай чихрийг чинь авч ирэх', 'Цэцэг бэлэглэх', 'Чамд хэрэгтэй байсан зүйлийг санаж аваад өгөх'],
+      'Дуртай чихрийг чинь авч ирэх', 'Цэцэг бэлэглэх', 'Чамд хэрэгтэй байсан зүйлийг санаж аваад өгөх',
+      'Та хоёрын ойгоор тусгай бэлэг бэлдэх', 'Гараараа хийсэн жижиг зүйл бэлэглэх', 'Дэлгүүр явахдаа чамд таалагдах зүйл авчрах',
+      'Та хоёрын зургийг жаазлаад бэлэглэх', 'Чиний хүсэж байсан номыг авч өгөх', 'Бэлгээ гоё боож, жижиг бичигтэй өгөх'],
     ['Ядарсан үед чинь хоол хийж өгөх', 'Гэрийн ажлыг чамаас түрүүлж хийх', 'Завгүй үед чинь ажлыг чинь хөнгөлөх',
-      'Машиныг чинь угаах, засуулах', 'Өглөө цайг чинь бэлдэх', 'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах'],
+      'Машиныг чинь угаах, засуулах', 'Өглөө цайг чинь бэлдэх', 'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах',
+      'Чиний бичиг цаасны ажлыг хийж өгөх', 'Өвдсөн үед чинь эм, хоол авчирч асрах', 'Чиний оронд дэлгүүрээс хүнс авч ирэх',
+      'Гэрт эвдэрсэн зүйлийг засах', 'Чамайг ажлаас чинь тосож авах', 'Аялалд гарахад чинь юмсыг чинь бэлдэж өгөх'],
     ['Ирэнгүүт чамайг тэврэх', 'Хөтлөлцөөд алхах', 'Кино үзэхдээ чамд наалдаж суух',
-      'Нуруу, мөрөнд чинь иллэг хийх', 'Хажуугаар чинь өнгөрөхдөө үнсэх', 'Санаа зовсон үед чинь тэвэрч тайвшруулах']
+      'Нуруу, мөрөнд чинь иллэг хийх', 'Хажуугаар чинь өнгөрөхдөө үнсэх', 'Санаа зовсон үед чинь тэвэрч тайвшруулах',
+      'Унтахын өмнө чамайг тэвэрч хэвтэх', 'Үсийг чинь илэх', 'Хүмүүсийн дунд гарыг чинь атгах',
+      'Өглөө сэрэнгүүт үнсэх', 'Ширээний ард хажууд чинь наалдаж суух', 'Салахдаа удаан тэврэх']
   ];
-  // 15 хос: төрөл бүр яг 6 удаа. ⛔ Дарааллыг СОЛИХГҮЙ: хадгалсан хариулт энэ дарааллаар уншигдана.
+  // Хуучин тест (2026-12-08): 15 хос, хэл бүр 6 удаа. ⛔ Дарааллыг СОЛИХГҮЙ: хадгалсан 15 хариулт энэ дарааллаар уншигдана.
   const LP = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4], [0, 1], [2, 3], [4, 0], [1, 2], [3, 4]];
-  const LQ = (() => { const used = [0, 0, 0, 0, 0]; return LP.map(([a, b]) => [[a, LS[a][used[a]++]], [b, LS[b][used[b]++]]]); })();
-  function llScore(ans) { const c = [0, 0, 0, 0, 0]; (ans || []).forEach((v, i) => { if (LQ[i]) c[LQ[i][v ? 1 : 0][0]]++; }); return c; }
-  let lt = null; // бөглөж байгаа: [сонголтууд]
-  // Хувь = 15 сонголтын хэдэн хувийг тэр хэлд өгсөн (5 хэлийн нийлбэр 100). Багана = тэр хэл гарсан 6 удаагийн хэдийг сонгосон.
-  const llPct = (c, i) => Math.round(c[i] / LQ.length * 100);
+  // Шинэ тест (2026-12-09, олон улсын тесттэй тэнцүү урт): 30 хос, хэл бүр 12 удаа (эхэнд 6, хоёрт 6), 10 хослол тус бүр 3 удаа.
+  // ⛔ Дарааллыг СОЛИХГҮЙ: хадгалсан 30 хариулт энэ дарааллаар уншигдана.
+  const LP30 = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 4], [0, 2], [1, 3], [2, 4], [3, 0], [4, 1],
+    [2, 0], [3, 1], [4, 2], [0, 3], [1, 4], [1, 0], [3, 2], [0, 4], [2, 1], [4, 3],
+    [0, 2], [1, 3], [2, 4], [3, 0], [4, 1], [1, 0], [0, 4], [2, 1], [3, 2], [4, 3]];
+  const llBuild = P => { const used = [0, 0, 0, 0, 0]; return P.map(([a, b]) => [[a, LS[a][used[a]++]], [b, LS[b][used[b]++]]]); };
+  const LQ = llBuild(LP), LQ30 = llBuild(LP30);
+  const llQs = ans => (ans && ans.length === LQ.length ? LQ : LQ30);
+  function llScore(ans) { const Q = llQs(ans), c = [0, 0, 0, 0, 0]; (ans || []).forEach((v, i) => { if (Q[i]) c[Q[i][v ? 1 : 0][0]]++; }); return c; }
+  let lt = null; // бөглөж байгаа: [сонголтууд] (үргэлж шинэ 30-тай тест)
+  // Хувь = нийт сонголтын хэдэн хувийг тэр хэлд өгсөн (5 хэлийн нийлбэр 100). Багана = тэр хэл гарсан удаагийн хэдийг сонгосон.
+  const llSum = c => c.reduce((a, b) => a + b, 0) || 1;
+  const llPct = (c, i) => Math.round(c[i] / llSum(c) * 100);
+  const llFill = (c, i) => Math.min(1, c[i] / (llSum(c) * 2 / 5));
   const llRank = c => c.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[1]);
   const llName = i => LL[i].e + ' ' + LL[i].t;
+  const llDate = s => s ? String(s).slice(0, 10).replace(/-/g, '.') : '';
   // c2 өгвөл хоёулангийн харьцуулалт: хэл бүрт хоёр багана (чи, хайрт чинь).
   function llBars(c, c2) {
     const w = el('div', 'lbars');
-    llRank(c2 ? c.map((v, i) => v + c2[i]) : c).forEach(i => {
+    llRank(c2 ? c.map((v, i) => llPct(c, i) + llPct(c2, i)) : c).forEach(i => {
       const b = el('div', 'lbar');
       const t = el('div', 'lt'); t.appendChild(el('span', null, llName(i)));
       t.appendChild(el('span', 'lpct', c2 ? llPct(c, i) + '% · ' + llPct(c2, i) + '%' : llPct(c, i) + '%'));
       b.appendChild(t);
-      [[c[i], ''], ...(c2 ? [[c2[i], ' p2']] : [])].forEach(([v, cls]) => {
-        const bar = el('div', 'pbar' + cls); const f = el('i'); f.style.width = Math.round(v / 6 * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
+      [[c, ''], ...(c2 ? [[c2, ' p2']] : [])].forEach(([x, cls]) => {
+        const bar = el('div', 'pbar' + cls); const f = el('i'); f.style.width = Math.round(llFill(x, i) * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
       });
       w.appendChild(b);
     });
@@ -3534,7 +3555,7 @@ details.pq textarea{min-height:90px}
         g.textAlign = 'left'; g.font = F(600, 42); g.fillText(llName(i), 140, y);
         g.textAlign = 'right'; g.fillText(llPct(c, i) + '%', W - 140, y);
         g.globalAlpha = .25; g.fillRect(140, y + 22, W - 280, 16);
-        g.globalAlpha = 1; g.fillRect(140, y + 22, Math.max(8, (W - 280) * c[i] / 6), 16);
+        g.globalAlpha = 1; g.fillRect(140, y + 22, Math.max(8, (W - 280) * llFill(c, i)), 16);
         y += 96;
       });
       g.textAlign = 'center'; g.globalAlpha = .9; g.font = F(600, 48); g.fillText('Чиний хайрын хэл юу вэ?', W / 2, 1760);
@@ -3552,12 +3573,13 @@ details.pq textarea{min-height:90px}
     box.textContent = '';
     if (lt) {
       const i = lt.length;
-      box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ.length));
+      box.appendChild(el('p', 'qnum', (i + 1) + ' / ' + LQ30.length));
+      const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round(i / LQ30.length * 100) + '%'; pg.appendChild(pf); box.appendChild(pg);
       box.appendChild(el('p', 'ltq', pn + ' энэ хоёроос алийг нь хийвэл чи илүү их баярлах вэ?'));
       const o = el('div', 'opts');
-      LQ[i].forEach((it, j) => o.appendChild(btn('opt', it[1], async () => {
+      LQ30[i].forEach((it, j) => o.appendChild(btn('opt', it[1], async () => {
         lt.push(j);
-        if (lt.length < LQ.length) return renderTest();
+        if (lt.length < LQ30.length) return renderTest();
         o.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
         const r = await rpc('tf_test_save', { token, test: 'love', ans: lt });
         if (!r.ok) { toast(WHY[r.why] || WHY.err); lt.pop(); return renderTest(); }
@@ -3566,33 +3588,56 @@ details.pq textarea{min-height:90px}
         load(true);
       })));
       box.appendChild(o);
-      box.appendChild(btn('linkbtn mt', 'Болих', () => { lt = null; renderTest(); }));
+      const nav = el('div', 'row mt');
+      if (i > 0) nav.appendChild(btn('linkbtn', '← Өмнөх асуулт', () => { lt.pop(); renderTest(); }));
+      nav.appendChild(btn('linkbtn', 'Болих', () => { lt = null; renderTest(); }));
+      box.appendChild(nav);
       return;
     }
     if (!t.mine) {
-      box.appendChild(el('p', 'small', 'Ойролцоогоор 2 минут. Юу чамд хайрлуулж байгаагаа хамгийн их мэдрүүлдгийг 15 сонголтоор мэдээрэй. Хоёулаа бөглөсний дараа бие биеийнхээ дүнг харна.'));
+      box.appendChild(el('p', 'small', 'Ойролцоогоор 4 минут. Хайрт чинь юу хийхэд чи хайрыг хамгийн их мэдэрдгийг 30 сонголтоор олоорой. Хоёулаа бөглөсний дараа бие биеийнхээ дүнг харна.'));
       if (t.theirs_done) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' бөглөчихсөн. Чи бөглөвөл хоёулангийн дүн гарна.'));
       box.appendChild(btn('btn wide', 'Эхлэх', () => { lt = []; renderTest(); }));
       return;
     }
-    // Дүн: гол хэл (тэнцвэл хоёр), хоёр дахь хэл, хувь. Хайрт бөглөсөн бол түүнийг баярлуулах арга, гомдоодог зүйл, харьцуулалт.
+    // Дүн = профайл: таван хэл бүгд хэрэгтэй, хамгийн хүчтэй хоёрыг онцолно (судалгаагаар хүн ганц хэлтэй байдаггүй).
+    // Хайрт бөглөсөн бол түүнийг баярлуулах арга, гомдоодог зүйл, харьцуулалт. Өмнө бөглөсөн бол юу өөрчлөгдсөн.
     const cm = llScore(t.mine), rk = llRank(cm), top = rk[0], tie = cm[rk[1]] === cm[top];
-    box.appendChild(el('p', 'step', 'Чиний хайрын хэл'));
+    const old = t.mine.length === LQ.length;
+    const ageD = t.mine_at ? Math.floor((Date.now() - Date.parse(t.mine_at)) / 864e5) : 0;
+    if (old || ageD >= 90) {
+      const nt = el('div', 'lnote');
+      nt.appendChild(el('p', null, old
+        ? 'Тест 30 сонголттой болж илүү нарийвчлалтай боллоо. Дахин бөглөөд шинэ профайлаа аваарай.'
+        : 'Сүүлд бөглөснөөс хойш 3 сар өнгөрлөө. Хайрын хэл цаг хугацааны явцад өөрчлөгддөг тул дахин бөглөөд харьцуулаарай.'));
+      nt.appendChild(btn('btn mt', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
+      box.appendChild(nt);
+    }
+    box.appendChild(el('p', 'step', 'Чиний хайрын хэлний профайл'));
     box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
     if (!tie) box.appendChild(el('p', 'small', 'Хоёр дахь нь: ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
+    box.appendChild(el('p', 'small', 'Таван хэл бүгд чамд хэрэгтэй. Эхний хоёр нь хамгийн хүчтэй хүрдэг.'));
+    if (t.prev && t.prev.length) {
+      const cp = llScore(t.prev), pt = llRank(cp)[0];
+      const ch = [0, 1, 2, 3, 4].map(i => [i, llPct(cm, i) - llPct(cp, i)]).filter(x => Math.abs(x[1]) >= 10)
+        .sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 3);
+      box.appendChild(el('p', 'small', 'Өмнөх удаа (' + llDate(t.prev_at) + '): ' + (pt === top ? 'хамгийн хүчтэй хэл чинь өөрчлөгдөөгүй.' : llName(pt) + ' байсан, одоо ' + llName(top) + '.')
+        + (ch.length ? ' Өөрчлөгдсөн: ' + ch.map(([i, d]) => LL[i].t + ' ' + (d > 0 ? '+' : '') + d + '%').join(', ') + '.' : '')));
+    }
     if (t.theirs) {
       const ct = llScore(t.theirs), rt = llRank(ct), tt = rt[0], ttie = ct[rt[1]] === ct[tt];
       box.appendChild(el('p', 'step', '💗 ' + pn + ' юунд хамгийн их баярладаг вэ'));
       box.appendChild(el('p', 'lhead', llName(tt) + (ttie ? ' ба ' + llName(rt[1]) : '')));
-      box.appendChild(el('p', 'small', 'Хайртаа баярлуулах 3 арга:'));
+      box.appendChild(el('p', 'small', 'Хайртаа баярлуулах арга:'));
       const ul = el('ul', 'ltip');
       LL[tt].tips.forEach(x => ul.appendChild(el('li', null, x)));
+      ul.appendChild(el('li', null, LL[rt[1]].tips[0] + ' (' + LL[rt[1]].t + ')'));
       box.appendChild(ul);
       box.appendChild(el('p', 'small', LL[tt].hurt));
       box.appendChild(el('p', 'lnote', top === tt
-        ? '✨ Та хоёрын хайрын хэл ижил. Хоёулаа ижил зүйлд баярладаг тул бие биеэ ойлгоход амар.'
-        : 'Та хоёрын хайрын хэл өөр. Хүн өөрт таалагддаг зүйлээрээ хайраа илэрхийлэх нь элбэг. Харин ' + pn + ' «' + LL[tt].t + '» хэлийг хамгийн их мэдэрдэг.'));
+        ? '✨ Та хоёрын хамгийн хүчтэй хэл ижил. Хоёулаа ижил зүйлд баярладаг тул бие биеэ ойлгоход амар.'
+        : 'Та хоёрын хамгийн хүчтэй хэл өөр. Хүн өөрт таалагддаг зүйлээрээ хайраа илэрхийлэх нь элбэг. Харин ' + pn + ' «' + LL[tt].t + '» хэлийг хамгийн их мэдэрдэг.'));
       const lg = el('p', 'llegend');
       [['', st.me || 'Чи'], ['p2', pn]].forEach(([cls, who]) => { const sp = el('span'); sp.appendChild(el('i', cls || null)); sp.appendChild(document.createTextNode(who)); lg.appendChild(sp); });
       box.appendChild(lg);
@@ -3603,7 +3648,7 @@ details.pq textarea{min-height:90px}
     }
     const lr = el('div', 'row mt');
     lr.appendChild(btn('linkbtn shl', 'Зураг болгож хуваалцах', e => shareLoveCard(cm, e.currentTarget)));
-    lr.appendChild(btn('linkbtn', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
+    if (!old && ageD < 90) lr.appendChild(btn('linkbtn', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
     box.appendChild(lr);
   }
 

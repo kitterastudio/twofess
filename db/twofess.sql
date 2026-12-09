@@ -193,7 +193,8 @@ create index if not exists tf_email_codes_open_idx on tf_email_codes (id) where 
 -- Асуултын багц (tf_packs, tf_pack_q, tf_pack_a): дурын дарааллаар, хоёулаа хариулсны дараа нээгдэнэ. free = төлбөргүй
 --   (одоохондоо бүгд үнэгүй; төлбөр хийх үед л шалгана).
 -- «Хэр сайн мэдэх вэ?» (tf_quiz_q, tf_quiz_a): өөрийн хариулт + хайртынхаа хариултыг таана. Өдөрт 5 асуулт (хүн бүр).
--- Хайрын хэлний тест (tf_test_a): 15 сонголтын түүхий хариулт. Дүнг апп бодно (асуулт, ангилал апп-д).
+-- Хайрын хэлний тест (tf_test_a): 30 (хуучин 15) сонголтын түүхий хариулт. Дүнг апп бодно (асуулт, ангилал апп-д).
+--   Дахин бөглөхөд өмнөх хариулт prev, prev_at-д үлдэнэ (апп өөрчлөлтийг харуулна).
 -- Болзооны санаа (tf_dates, tf_dates_done): хоёулаа «хиймээр байна» гэвэл тохирно (хайртынх тохиртол нууц). Санаа апп-д, энд дугаар л.
 -- Ой (tf_couples.anniv): хамт байж эхэлсэн өдөр (хосын аль нэг нь тавина).
 alter table tf_couples add column if not exists anniv date;
@@ -345,6 +346,8 @@ create table if not exists tf_test_a (
   created_at  timestamptz not null default now(),
   primary key (member_id, test)
 );
+alter table tf_test_a add column if not exists prev jsonb;
+alter table tf_test_a add column if not exists prev_at timestamptz;
 
 create table if not exists tf_dates (
   member_id   bigint not null references tf_members(id),
@@ -1678,7 +1681,7 @@ end $$;
 create or replace function public.tf_more(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; v_partner bigint; v_next jsonb; v_res jsonb; v_packs jsonb; v_today int;
-  v_sc_me int; v_sc_them int; v_sc_n int; v_tm jsonb; v_tt jsonb;
+  v_sc_me int; v_sc_them int; v_sc_n int; v_tm jsonb; v_tt jsonb; v_tm_at timestamptz; v_tm_prev jsonb; v_tm_prev_at timestamptz;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   select * into m from tf_members where id = tf_auth(p->>'token');
@@ -1718,7 +1721,7 @@ begin
                 and not exists (select 1 from tf_pack_a a where a.member_id = m.id and a.pack = b.pack and a.n = b.n))
     ) order by k.sort, k.id), '[]'::jsonb) into v_packs from tf_packs k;
 
-  select ans into v_tm from tf_test_a where member_id = m.id and test = 'love';
+  select ans, created_at, prev, prev_at into v_tm, v_tm_at, v_tm_prev, v_tm_prev_at from tf_test_a where member_id = m.id and test = 'love';
   select ans into v_tt from tf_test_a where member_id = v_partner and test = 'love';
 
   return jsonb_build_object('ok', true,
@@ -1729,7 +1732,8 @@ begin
       'wait', (select count(*) from tf_quiz_a b where b.member_id = v_partner
                 and not exists (select 1 from tf_quiz_a a where a.member_id = m.id and a.n = b.n))),
     'packs', v_packs,
-    'test', jsonb_build_object('mine', v_tm, 'theirs', case when v_tm is not null then v_tt end, 'theirs_done', v_tt is not null),
+    'test', jsonb_build_object('mine', v_tm, 'theirs', case when v_tm is not null then v_tt end, 'theirs_done', v_tt is not null,
+      'mine_at', v_tm_at, 'prev', v_tm_prev, 'prev_at', v_tm_prev_at),
     'dates', jsonb_build_object(
       'mine', coalesce((select jsonb_agg(idea order by idea) from tf_dates where member_id = m.id), '[]'::jsonb),
       'match', coalesce((select jsonb_agg(a.idea order by a.idea) from tf_dates a join tf_dates b on b.idea = a.idea and b.member_id = v_partner
@@ -1838,7 +1842,7 @@ exception when others then
 end $$;
 
 -- ── POST /rpc/tf_test_save  {token, test, ans}  →  {ok} | why: auth · ended · bad ──
--- Хайрын хэлний тест: ans = 15 сонголт (0 эсвэл 1). Дахин бөглөж болно (сүүлийнх нь хадгалагдана).
+-- Хайрын хэлний тест: ans = 30 сонголт (0 эсвэл 1; хуучин апп 15). Дахин бөглөж болно: сүүлийнх нь хадгалагдаж, өмнөх нь prev-д.
 create or replace function public.tf_test_save(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; v_ans jsonb; v_first boolean; v_partner bigint;
@@ -1850,13 +1854,13 @@ begin
     return jsonb_build_object('ok', false, 'why', 'ended'); end if;
   if coalesce(p->>'test', '') <> 'love' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   v_ans := p->'ans';
-  if v_ans is null or jsonb_typeof(v_ans) <> 'array' or jsonb_array_length(v_ans) <> 15
+  if v_ans is null or jsonb_typeof(v_ans) <> 'array' or jsonb_array_length(v_ans) not in (15, 30)
      or exists (select 1 from jsonb_array_elements(v_ans) e where e::text not in ('0', '1')) then
     return jsonb_build_object('ok', false, 'why', 'bad');
   end if;
   v_first := not exists (select 1 from tf_test_a where member_id = m.id and test = 'love');
   insert into tf_test_a (member_id, couple_id, test, ans) values (m.id, m.couple_id, 'love', v_ans)
-    on conflict (member_id, test) do update set ans = excluded.ans, created_at = now();
+    on conflict (member_id, test) do update set prev = tf_test_a.ans, prev_at = tf_test_a.created_at, ans = excluded.ans, created_at = now();
   v_partner := tf_partner(m.id);
   if v_first and v_partner is not null then
     perform tf_note(v_partner, m.name || ' хайрын хэлний тест бөглөлөө. ' ||

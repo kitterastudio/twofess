@@ -298,8 +298,14 @@ try {
     await A.click('.us-tool:has(#ltest) > summary');
     await A.until(A.visible('#ltest button'), 'хайрын хэлний тест нээгдсэн');
     await A.click('#ltest .btn.wide');
-    for (let i = 1; i <= 15; i++) {
-      await A.until(`(document.querySelector('#ltest .qnum') || {}).textContent === '${i} / 15'`, 'хайрын хэлний асуулт ' + i);
+    for (let i = 1; i <= 30; i++) {
+      await A.until(`(document.querySelector('#ltest .qnum') || {}).textContent === '${i} / 30'`, 'хайрын хэлний асуулт ' + i);
+      if (i === 3) { // «Өмнөх асуулт» буцаана
+        await A.click('#ltest .row .linkbtn');
+        await A.until(`(document.querySelector('#ltest .qnum') || {}).textContent === '2 / 30'`, 'хайрын хэлний өмнөх асуулт');
+        await A.click('#ltest .opt');
+        await A.until(`(document.querySelector('#ltest .qnum') || {}).textContent === '3 / 30'`, 'хайрын хэлний асуулт 3 дахин');
+      }
       await A.click('#ltest .opt');
     }
     await A.until(A.visible('#ltest .lhead'), 'хайрын хэлний дүн гарсан');

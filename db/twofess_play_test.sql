@@ -93,6 +93,14 @@ begin
   perform tf_test_save(json_build_object('token', tb, 'test', 'love', 'ans', '[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]'::jsonb));
   r := tf_more(json_build_object('token', tb));
   assert jsonb_array_length(r->'test'->'theirs') = 15, 'test reveal';
+  -- 30 сонголттой шинэ тест: дахин бөглөхөд өмнөх нь prev-д үлдэнэ, хайртад prev очихгүй
+  assert tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', (select jsonb_agg(0) from generate_series(1, 20))))->>'why' = 'bad', 'test len 20';
+  assert (tf_test_save(json_build_object('token', ta, 'test', 'love', 'ans', (select jsonb_agg(g % 2) from generate_series(1, 30) g)))->>'ok')::boolean, 'test save 30';
+  r := tf_more(json_build_object('token', ta));
+  assert jsonb_array_length(r->'test'->'mine') = 30 and jsonb_array_length(r->'test'->'prev') = 15
+         and r->'test'->>'prev_at' is not null and r->'test'->>'mine_at' is not null, 'test prev ' || (r->'test')::text;
+  r := tf_more(json_build_object('token', tb));
+  assert jsonb_array_length(r->'test'->'theirs') = 30 and r->'test'->'prev' = 'null'::jsonb, 'partner sees 30, own prev only';
 
   -- ── Болзооны санаа: хоёулаа сонговол тохирно, хайртынх нууц ──
   assert tf_date(json_build_object('token', ta, 'idea', 0, 'want', true))->>'why' = 'bad', 'date bad';
