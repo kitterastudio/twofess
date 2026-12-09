@@ -1,6 +1,16 @@
 name: Монгол бичвэр
+# PR бүрд, мөн main руу шууд push хийх бүрд (Claude-ийн сессүүд PR-гүйгээр main руу нийтэлдэг тул).
 on:
   pull_request:
+    branches: [main]
+    paths:
+      - index.html
+      - sw.js
+      - manifest.webmanifest
+      - 'db/*.sql'
+      - test/mongolian-copy.mjs
+      - .github/workflows/mongolian-copy.yml
+  push:
     branches: [main]
     paths:
       - index.html
@@ -27,5 +37,9 @@ jobs:
           node-version: 22
       - name: Шинээр нэмсэн бичвэрийг шалгах
         env:
-          COPY_BASE: ${{ github.event.pull_request.base.sha }}
-        run: node test/mongolian-copy.mjs --base "$COPY_BASE"
+          COPY_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$COPY_BASE"
+          # Шинэ салбар эсвэл force push: өмнөх хувилбар олдохгүй бол сүүлийн commit-ийг л шалгана.
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="HEAD^"; fi
+          node test/mongolian-copy.mjs --base "$base"
