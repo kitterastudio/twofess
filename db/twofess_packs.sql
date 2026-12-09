@@ -1,6 +1,7 @@
 -- Twofess-ийн асуултын багцууд (2026-12-08). id ба n-ийг СОЛИХГҮЙ (хариулт тэдгээрт холбогдсон). Шинэ асуултыг төгсгөлд нэм.
 -- {n} = хайртынх нь нэр (апп тавина), ЗӨВХӨН нэрийн тийн ялгалгүй хэлбэрт. Текстийг засаж дахин ажиллуулж болно. free = үнэгүй (одоохондоо бүгд).
 begin;
+alter table tf_pack_q add column if not exists edited_at timestamptz;  -- удирдлагаас зассан (twofess_qadmin.sql): дахин ажиллуулахад дарахгүй
 insert into tf_packs (id, title, descr, emoji, sort) values
   ('deep', 'Зүрх сэтгэлээсээ', 'Бие биенээ илүү гүнзгий таньж мэдэх асуултууд', '💬', 1),
   ('future', 'Ирээдүй', 'Хамтын мөрөөдөл, төлөвлөгөө', '🏡', 2),
@@ -82,7 +83,7 @@ insert into tf_pack_q (pack, n, q) values
   ('spark', 9, 'Та хоёрын дуу гэж байдаг уу? Аль дуу вэ?'),
   ('spark', 10, 'Өхөөрдөхдөө юу гэж дууддаг вэ?'),
   ('spark', 11, 'Энэ долоо хоногт {n} чамаас ямар сайхан зүйл хүлээж байгаа бол?')
-on conflict (pack, n) do update set q = excluded.q;
+on conflict (pack, n) do update set q = excluded.q where tf_pack_q.edited_at is null;
 -- Баярын багц (2026-12-09): season = апп дээр онцлох хугацаа ('MM-DD..MM-DD', эсвэл 'anniv' = хосын ой ойртоход).
 -- Цагаан сарын өдөр жил бүр өөр тул хугацааг өргөн авсан.
 insert into tf_packs (id, title, descr, emoji, sort, season) values
@@ -128,5 +129,5 @@ insert into tf_pack_q (pack, n, q) values
   ('ann', 9, 'Ойгоо тэмдэглэх мөрөөдлийн өдөр ямар байх вэ?'),
   ('ann', 10, 'Хамт байх хугацаанд хамгийн их баярласан бэлэг юу вэ?'),
   ('ann', 11, 'Ирэх ойдоо бие биедээ юу амлах вэ?')
-on conflict (pack, n) do update set q = excluded.q;
+on conflict (pack, n) do update set q = excluded.q where tf_pack_q.edited_at is null;
 commit;

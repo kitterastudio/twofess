@@ -1,6 +1,7 @@
 -- Twofess «Хайртаа таа»-гийн асуултууд (2026-12-08). Хүн өөрийнхөө хариултыг сонгоод хайртынхаа хариултыг таана.
 -- n ба сонголтын ДАРААЛЛЫГ СОЛИХГҮЙ (хариулт дугаараар хадгалагдсан). Шинэ асуултыг төгсгөлд нэм. Сонголт 2-4.
 begin;
+alter table tf_quiz_q add column if not exists edited_at timestamptz;  -- удирдлагаас зассан (twofess_qadmin.sql): дахин ажиллуулахад дарахгүй
 insert into tf_quiz_q (n, q, opts) values
   (0, 'Амралтын өдрөө хаана өнгөрөөх вэ?', '["Гэртээ", "Хөдөө", "Хотод найзуудтайгаа", "Аялалд"]'::jsonb),
   (1, 'Өглөөгөө юугаар эхэлдэг вэ?', '["Кофе", "Цай", "Ус", "Шууд гүйнэ"]'::jsonb),
@@ -42,5 +43,5 @@ insert into tf_quiz_q (n, q, opts) values
   (37, 'Аль нь илүү вэ?', '["Уул", "Далай"]'::jsonb),
   (38, 'Шинэ жилийг хаана тэмдэглэх вэ?', '["Гэртээ", "Найзуудтайгаа", "Аялалд", "Ажил дээрээ"]'::jsonb),
   (39, 'Юу хамгийн их тайвшруулдаг вэ?', '["Хөгжим", "Унтах", "Алхах", "Ярилцах"]'::jsonb)
-on conflict (n) do update set q = excluded.q, opts = excluded.opts;
+on conflict (n) do update set q = excluded.q, opts = excluded.opts where tf_quiz_q.edited_at is null;
 commit;
