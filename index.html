@@ -858,10 +858,13 @@ details.pq textarea{min-height:90px}
     }
     const keepDraft = st && st.pos === r.pos ? $('in-ans').value : '';
     st = r;
-    if (tryGet() && await applyTry()) return load(quiet, fromPoll);
+    const tried = await applyTry();
+    if (tried === 'reload') return load(quiet, fromPoll);
+    if (seq !== loadSeq) return;
     await checkOffer();
     pollTyping = !!fromPoll && typingMore();
     render(keepDraft);
+    if (tried === 'draft') showErr('err-ans', 'Хариулт илгээгдсэнгүй. Нооргийг хадгаллаа. Дахин «Хариулах» дараарай.');
     if (tab !== 'today' && !st.ended && !pollTyping) { loadMore(); if (packOpen) reloadPack(); }
     pollTyping = false;
   }
@@ -1566,9 +1569,15 @@ details.pq textarea{min-height:90px}
   // асуултад) хариулна, бүртгэлийг дараа нь асууна. Хариулт ЗӨВХӨН энэ утсанд (tf_try) хадгалагдаж, бүртгүүлмэгц load() дотор
   // tf_answer-аар илгээгдэнэ (applyTry). Хүн бүртгэлтэй бол «Нэвтрэх»-ээр шууд нэвтэрнэ. Алхмыг tf_visit тоолно (удирдлага). ──
   const TRY = 'tf_try';
-  let tryInfo = null, tryEdit = false, trySkip = false;
+  let tryInfo = null, tryEdit = false, trySkip = false, trySending = false;
   function tryGet() { try { const v = JSON.parse(localStorage.getItem(TRY) || 'null'); return v && Date.now() - v.at < 3 * 864e5 ? v : null; } catch (e) { return null; } }
   function trySet(v) { try { if (v) localStorage.setItem(TRY, JSON.stringify(Object.assign({}, v, { at: Date.now() }))); else localStorage.removeItem(TRY); } catch (e) {} }
+  function bindTry(result, invite) {
+    const draft = tryGet();
+    if (result.created && draft && !draft.owner && (draft.inv || '') === invite) {
+      trySet({ ...draft, owner: result.token.slice(0, 12) });
+    }
+  }
   function visit(kind) {
     try { if (localStorage.getItem('tf_v_' + kind)) return; localStorage.setItem('tf_v_' + kind, '1'); } catch (e) {}
     rpc('tf_visit', { device: DEV, kind, src: SRC });
@@ -1583,13 +1592,15 @@ details.pq textarea{min-height:90px}
     $('try-k').textContent = info.inv ? 'Өнөөдрийн асуулт' : 'Эхний асуулт';
     $('try-from').hidden = !info.inv;
     if (info.inv) $('try-from').textContent = '🔒 ' + (info.from || 'Хайрт чинь') +
-      (info.answered ? ' хариулчихсан. Чи хариулбал хоёулаа хариултаа харна.' : ' энэ асуултад чамтай хамт хариулахыг хүсэж байна.');
+      (info.answered ? ' хариулчихсан. Нэгдэж хариултаа илгээсний дараа хоёулаа хариултаа харна.' : ' энэ асуултад чамтай хамт хариулахыг хүсэж байна.');
     const done = !!mine && !tryEdit;
     $('f-try').hidden = done;
     $('try-done').hidden = !done;
     if (done) {
       $('try-mine').textContent = mine.a;
-      $('try-next').textContent = info.inv ? 'Одоо бүртгүүлээд нэгд. Тэгмэгц хоёулаа хариултаа харна.'
+      $('try-next').textContent = info.inv
+        ? 'Бүртгүүлээд нэгдэхэд хариулт чинь илгээгдэнэ. ' + (info.answered
+          ? 'Тэгээд хоёулаа хариултаа харна.' : 'Хайрт чинь хариулсны дараа л хоёулаа хариултаа харна.')
         : 'Бүртгүүлсний дараа хариулт чинь хадгалагдаж, хайртаа урих холбоос гарна.';
     }
     $('b-try').disabled = !$('in-try').value.trim();
@@ -1618,13 +1629,29 @@ details.pq textarea{min-height:90px}
   $('b-have').addEventListener('click', () => { trySkip = true; renderTry(); focusAuth(); });
   // Бүртгүүлсний дараа: хадгалсан хариултыг ЗӨВХӨН зөв хос, зөв асуултад илгээнэ (бүртгэлтэй хүний өөр хост биш).
   async function applyTry() {
-    const t = tryGet();
-    trySet(null);
-    if (!t || !st || st.ended || !st.q || st.mine != null || st.pos !== t.pos) return false;
-    if (t.inv ? !st.partner || (t.from && st.partner !== t.from) : !!st.partner) return false;
-    const r = await rpc('tf_answer', { token, pos: t.pos, a: t.a });
-    if (r.ok) toast('Хариулт чинь хадгалагдлаа');
-    return !!r.ok;
+    const draft = tryGet(), state = st, session = token;
+    if (trySending || !draft || !session || draft.owner !== session.slice(0, 12) || !state || state.ended || !state.q || state.pos !== draft.pos) return;
+    if (draft.inv ? !state.partner || (draft.from && state.partner !== draft.from) : !!state.partner) return;
+    if (state.mine != null) {
+      if (state.mine === draft.a) trySet(null);
+      return;
+    }
+    if (draftGet(state)) return;
+    trySending = true;
+    const response = await rpc('tf_answer', { token: session, pos: draft.pos, a: draft.a });
+    trySending = false;
+    if (token !== session || tryGet()?.at !== draft.at) return;
+    if (response.ok) {
+      trySet(null);
+      toast('Хариулт чинь хадгалагдлаа');
+      return 'reload';
+    }
+    if (response.why === 'done') return 'reload';
+    if (['late', 'ended', 'auth'].includes(response.why)) return;
+    if (st && !st.ended && st.mine == null && draftKey(st) === draftKey(state) && !draftGet(st) && draftSet(draft.a)) {
+      trySet(null);
+      return 'draft';
+    }
   }
   function authShow() {
     const p = pendGet('tf_apend');
@@ -1690,6 +1717,7 @@ details.pq textarea{min-height:90px}
     }
     if (inv && r.existing) pendInv = inv;   // бүртгэлтэй хүн өөр хүний урилгыг нээсэн: нэгдэх санал гарна
     pend('tf_apend', null);
+    bindTry(r, inv);
     token = r.token; save(token);
     if (r.created) { try { localStorage.setItem(ASKN, JSON.stringify({ t: token.slice(0, 12), inv: !!inv, lost })); } catch (e) {} }
     st = null;
@@ -1759,6 +1787,7 @@ details.pq textarea{min-height:90px}
     const joined = !!inv;
     if (joined && r.existing && /^[a-z0-9]{8}$/.test(inv)) pendInv = inv;
     pend('tf_apend', null);
+    bindTry(r, inv);
     token = r.token; save(token);
     history.replaceState(null, '', location.pathname);
     st = null;
@@ -1915,7 +1944,11 @@ details.pq textarea{min-height:90px}
     try { const v = JSON.parse(localStorage.getItem(DRAFT) || 'null'); return v && s && v.k === draftKey(s) ? String(v.v || '') : ''; } catch (e) { return ''; }
   }
   function draftSet(v) {
-    try { if (v && st) localStorage.setItem(DRAFT, JSON.stringify({ k: draftKey(st), v })); else localStorage.removeItem(DRAFT); } catch (e) {}
+    try {
+      if (v && st) localStorage.setItem(DRAFT, JSON.stringify({ k: draftKey(st), v }));
+      else localStorage.removeItem(DRAFT);
+      return true;
+    } catch (e) { return false; }
   }
   $('in-ans').addEventListener('input', () => { $('b-ans').disabled = !$('in-ans').value.trim() && !ansMedia; draftSet($('in-ans').value); });
 
