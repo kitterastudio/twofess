@@ -43,7 +43,7 @@ main{max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
 .mark{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
 .mark img{display:block;width:32px;height:32px;flex:none}
-.pair{font-size:14px;color:var(--mut);text-align:right;overflow-wrap:anywhere}
+.pair{min-width:0;font-size:14px;color:var(--mut);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:28px 0 10px}
 h2{font-size:20px;line-height:1.3;font-weight:700;margin:0 0 6px}
 p{margin:0 0 12px}
@@ -253,17 +253,21 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .bell-btn .bn[hidden]{display:none}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
 .shead h2{margin:0}
+.shead-r{display:flex;align-items:center;gap:6px}
+.bl-all{min-height:40px;padding:0 6px;font-size:14px;font-weight:650;text-decoration:none}
+.bl-all[hidden]{display:none}
 .sx{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
-.nlist{margin:0 -8px}
-.nday{margin:14px 8px 4px;font-size:13px;font-weight:700;color:var(--mut)}
-.nrow{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:56px;padding:9px 8px;border:0;border-radius:12px;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.nrow.new{background:var(--soft)}
-.nic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:19px;line-height:1}
-.nrow.new .nic{background:var(--card)}
-.ntx{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
-.ntx .nt{display:block;margin-top:3px;font-size:13px;color:var(--mut)}
-.ndot{flex:none;width:9px;height:9px;margin-top:15px;border-radius:50%;background:var(--acc)}
-.nempty{padding:22px 8px 10px;text-align:center;color:var(--mut)}
+.bl-list{margin:0 -8px}
+.bl-day{margin:14px 8px 4px;font-size:13px;font-weight:700;color:var(--mut)}
+.bl-row{display:flex;align-items:flex-start;gap:12px;width:100%;min-height:56px;padding:9px 8px;border:0;border-radius:12px;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bl-row.new{background:var(--soft)}
+.bl-row+.bl-row{margin-top:4px}
+.bl-ic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:19px;line-height:1}
+.bl-row.new .bl-ic{background:var(--card)}
+.bl-tx{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.35}
+.bl-tx .bl-t{display:block;margin-top:3px;font-size:13px;color:var(--mut)}
+.bl-dot{flex:none;width:9px;height:9px;margin-top:15px;border-radius:50%;background:var(--acc)}
+.bl-empty{padding:22px 8px 10px;text-align:center;color:var(--mut)}
 .avatar.big{width:54px;height:54px;font-size:23px}
 .acc-top{margin:14px 0 0}
 .linkbtn.back{text-decoration:none;font-size:15px;padding:8px 0}
@@ -2908,9 +2912,11 @@ details.pq textarea{min-height:90px}
     return blob;
   }
   // ── Хонх (2026-12-09, CEO «апп дотор хонх, сүүлд болсон зүйлс харагдана»): хайртын үйлдлүүд (tf_notes), 60 хоног.
-  // Тоо = st.bell (tf_state). Нээхэд уншсанд тооцно (tf_notes_seen upto: нээсний дараа ирсэн нь шинэ хэвээр).
+  // Тоо = st.bell (tf_state, нээгээгүй мөр). Нээхэд тоо арилна (tf_notes_seen upto: нээсний дараа ирсэн нь тоологдсоор),
+  // мөр тод хэвээр товштол (tf_notes_read id) эсвэл «Бүгдийг уншсан» (all). Хариулахад «чиний ээлж» мөр өөрөө уншсан болно.
   // Мөрийг товшиход холбогдох газар руу очно (go: today · us · mem · dates · test · quiz · pack:<id> · k:<хариулт>).
   let bellView = '', bellBusy = false;
+  const bellRead = new Set();   // товшсон мөр: сервер хариулахаас өмнө дахин нээхэд ч уншсан харагдана
   function renderBell() {
     const b = $('b-bell');
     if (!b) return;
@@ -2948,15 +2954,26 @@ details.pq textarea{min-height:90px}
   async function openBell() {
     if (bellBusy || !token || !st) return;
     bellBusy = true;
-    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet nsheet');
+    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet bl-sheet');
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Мэдэгдэл');
     const head = el('div', 'shead');
     head.appendChild(el('h2', null, 'Мэдэгдэл'));
+    const hr = el('div', 'shead-r');
+    const all = btn('linkbtn bl-all', 'Бүгдийг уншсан', async () => {
+      all.hidden = true;
+      items.forEach(i => bellRead.add(i.id));
+      box.querySelectorAll('.bl-row.new').forEach(n => { n.classList.remove('new'); const d = n.querySelector('.bl-dot'); if (d) d.remove(); });
+      const res = await rpc('tf_notes_read', { token, all: true });
+      if (!res.ok) toast('Хадгалж чадсангүй');
+    });
+    all.hidden = true;
+    hr.appendChild(all);
     const x = btn('sx', '×', () => close()); x.setAttribute('aria-label', 'Хаах');
-    head.appendChild(x);
+    hr.appendChild(x);
+    head.appendChild(hr);
     sh.appendChild(head);
-    const box = el('div', 'nlist');
-    box.appendChild(el('p', 'nempty', 'Ачаалж байна…'));
+    const box = el('div', 'bl-list');
+    box.appendChild(el('p', 'bl-empty', 'Ачаалж байна…'));
     sh.appendChild(box);
     bg.appendChild(sh);
     const onKey = e => { if (e.key === 'Escape') close(); };
@@ -2968,30 +2985,36 @@ details.pq textarea{min-height:90px}
     if (!bg.isConnected) return;
     box.textContent = '';
     if (!r.ok) {
-      box.appendChild(el('p', 'nempty', r.why === 'auth' ? 'Дахин нэвтэрнэ үү.' : 'Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоорой.'));
+      box.appendChild(el('p', 'bl-empty', r.why === 'auth' ? 'Дахин нэвтэрнэ үү.' : 'Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоорой.'));
       return;
     }
     const items = r.items || [];
     if (!items.length) {
-      box.appendChild(el('p', 'nempty', (st.partner || 'Хайрт чинь') + ' хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.'));
+      box.appendChild(el('p', 'bl-empty', (st.partner || 'Хайрт чинь') + ' хариулах, сэтгэл санаагаа хуваалцах, тоглох бүрд энд харагдана.'));
     }
     let day = '';
     items.forEach(i => {
       const dl = noteDay(i.at);
-      if (dl !== day) { day = dl; box.appendChild(el('div', 'nday', dl)); }
-      const row = btn('nrow' + (i.new ? ' new' : ''), null, () => { close(); goNote(i.go); });
-      row.appendChild(el('span', 'nic', noteIcon(i)));
-      const tx = el('span', 'ntx');
+      if (dl !== day) { day = dl; box.appendChild(el('div', 'bl-day', dl)); }
+      if (bellRead.has(i.id)) i.new = false;
+      const row = btn('bl-row' + (i.new ? ' new' : ''), null, () => {
+        if (row.classList.contains('new')) { bellRead.add(i.id); rpc('tf_notes_read', { token, id: i.id }); }
+        close(); goNote(i.go);
+      });
+      row.appendChild(el('span', 'bl-ic', noteIcon(i)));
+      const tx = el('span', 'bl-tx');
       const pn = st.partner || '';
       if (pn && String(i.b).startsWith(pn)) { tx.appendChild(el('b', null, pn)); tx.appendChild(document.createTextNode(String(i.b).slice(pn.length))); }
       else tx.appendChild(document.createTextNode(i.b));
-      tx.appendChild(el('span', 'nt', noteTime(i.at)));
+      tx.appendChild(el('span', 'bl-t', noteTime(i.at)));
       row.appendChild(tx);
-      if (i.new) { const dot = el('span', 'ndot'); dot.setAttribute('aria-label', 'Шинэ'); row.appendChild(dot); }
+      if (i.new) { const dot = el('span', 'bl-dot'); dot.setAttribute('aria-label', 'Шинэ'); row.appendChild(dot); }
       box.appendChild(row);
     });
-    if (items.some(i => i.new)) {
-      const res = await rpc('tf_notes_seen', { token, upto: items[0].id });
+    all.hidden = !items.some(i => i.new);
+    // Нээсэн = харсан: тоо арилна. Мөр бүр товштол (эсвэл «Бүгдийг уншсан») тод хэвээр.
+    if (st && st.bell) {
+      const res = await rpc('tf_notes_seen', { token, upto: items.length ? items[0].id : 0 });
       if (res.ok && st) { st.bell = 0; renderBell(); }
     }
   }
@@ -3004,7 +3027,7 @@ details.pq textarea{min-height:90px}
     else if (g === 'quiz' || g.startsWith('pack:') || /^p[a-z0-9_]+\.\d+$/.test(k)) t = 'play';
     tab = t;
     try { sessionStorage.setItem('tf_tab', tab); } catch (e) {}
-    if (t === 'play') { packOpen = ''; packData = null; }
+    if (t === 'play') { packOpen = ''; packData = null; $('play-main').hidden = false; $('pack-view').hidden = true; }
     renderTabs();
     window.scrollTo(0, 0);
     if (t !== 'today') { renderMore(); loadMore(); }

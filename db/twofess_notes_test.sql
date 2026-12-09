@@ -36,11 +36,30 @@ begin
   assert not exists (select 1 from tf_push_queue where member_id = ma and body like '%сэтгэл санаа%'), 'muted no push';
   -- Унтраагаагүй төрөл утсанд ч очно
   assert (tf_answer(json_build_object('token', ta, 'pos', 0, 'a', 'Хонхны хариулт'))->>'ok')::boolean, 'a answers';
+  assert exists (select 1 from tf_notes where member_id = ma and kind = 'answer' and read_at is not null and seen_at is not null), 'answering reads your-turn note';
+  assert exists (select 1 from tf_notes where member_id = ma and kind = 'social' and read_at is null), 'other notes stay unread';
+  update tf_notes set seen_at = null, read_at = null where member_id = ma;
   assert (tf_react(json_build_object('token', tb, 'k', 'd0', 'e', '❤️'))->>'ok')::boolean, 'b reacts';
   r := tf_notes(json_build_object('token', ta));
   assert r->'items'->0->>'go' = 'k:d0' and r->'items'->0->>'b' = 'Дуу чиний хариултад ❤️ дарлаа.', 'react note go ' || r::text;
   assert not exists (select 1 from tf_push_queue where member_id = ma and body like '%❤️%'), 'social muted push';
   assert exists (select 1 from tf_notes where member_id = mb and kind = 'answer'), 'b got answer note';
+
+  -- Хоёр төлөв: нээхэд тоо арилна, мөр товштол «шинэ» хэвээр
+  v_top := (r->'items'->0->>'id')::bigint;
+  perform tf_notes_seen(json_build_object('token', ta, 'upto', v_top));
+  assert (tf_state(json_build_object('token', ta))->>'bell')::int = 0, 'seen clears count';
+  assert (tf_notes(json_build_object('token', ta))->'items'->0->>'new')::boolean, 'still unread after seen';
+  assert (tf_notes_read(json_build_object('token', ta, 'id', v_top))->>'ok')::boolean, 'read one';
+  assert not (tf_notes(json_build_object('token', ta))->'items'->0->>'new')::boolean, 'read one done';
+  assert (tf_notes(json_build_object('token', ta))->'items'->1->>'new')::boolean, 'others unread';
+  assert tf_notes_read(json_build_object('token', ta))->>'why' = 'bad', 'read needs id';
+  perform tf_notes_read(json_build_object('token', tb, 'all', true));
+  assert (tf_notes(json_build_object('token', ta))->'items'->1->>'new')::boolean, 'partner cannot read mine';
+  assert (tf_notes_read(json_build_object('token', ta, 'all', true))->>'ok')::boolean, 'read all';
+  assert not exists (select 1 from tf_notes where member_id = ma and read_at is null), 'all read';
+  update tf_notes set seen_at = null, read_at = null where member_id = ma;
+  r := tf_notes(json_build_object('token', ta));
 
   -- Нээхэд уншсанд тооцно, дараа ирсэн нь шинэ хэвээр
   v_top := (r->'items'->0->>'id')::bigint;
@@ -79,6 +98,7 @@ set role anon;
 do $$ begin
   assert tf_notes('{"token":"x"}')->>'why' = 'auth', 'anon notes auth';
   assert tf_notes_seen('{"token":"x","upto":1}')->>'why' = 'auth', 'anon seen auth';
+  assert tf_notes_read('{"token":"x","all":true}')->>'why' = 'auth', 'anon read auth';
   begin perform 1 from tf_notes; raise exception 'anon read notes'; exception when insufficient_privilege then null; end;
   begin perform tf_note(1, 'x', 'play', 'quiz'); raise exception 'anon tf_note'; exception when insufficient_privilege then null; end;
   raise notice 'NOTES ANON BOUNDARY OK';

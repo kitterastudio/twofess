@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Twofess-ийн үндсэн урсгалын автомат тест (2026-12-09).
 //   Бүртгүүлэхээс өмнө эхний асуултад хариулах → имэйлээр бүртгүүлэх (хариулт өөрөө илгээгдэнэ) → хайртаа урих → хайрт нь
-//   холбоосоор орж, хариулаад бүртгүүлэх → хоёулаа хариултаа харах → сэтгэл санаа → хуваалцах карт →
+//   холбоосоор орж, хариулаад бүртгүүлэх → хоёулаа хариултаа харах → сэтгэл санаа → хонх → хуваалцах карт →
 //   «Бүртгэлтэй юу? Нэвтрэх» → Google-ээр нэвтрэх (Google руу шилжих, буцаж ирэх, нэр батлах).
 // Хөтөч = Chrome (headless), Chrome DevTools Protocol-оор. Нэмэлт сан СУУЛГАХГҮЙ: Node 22+ (WebSocket, fetch).
 // Сервер = ЖИНХЭНЭ api.kittera.com. Үүссэн хос «туршилт» (is_test) бөгөөд төгсгөлд бүртгэлүүд устгагдана.
@@ -255,6 +255,19 @@ try {
     await A.go(APP);
     await A.until(`${A.text('#answers')}.includes('Хариулт Б')`, 'А дээр хайртын хариулт нээгдсэн');
     await A.until(`${A.text('#mood')}.includes('Тест Б') && ${A.text('#mood')}.includes('Сайхан')`, 'А дээр хайртын сэтгэл санаа');
+  });
+
+  await step('А хонхноос хайртын үйлдлийг харна, мөр дарахад холбогдох хуудас нээгдэнэ', async () => {
+    await A.until(`${A.visible('#b-bell')} && !document.getElementById('bell-n').hidden`, 'хонхны тоо');
+    await A.click('#b-bell');
+    await A.until(`[...document.querySelectorAll('.bl-row.new')].some(r => r.textContent.includes('Тест Б') && r.textContent.includes('сэтгэл санаагаа'))`, 'хонхонд хайртын сэтгэл санаа');
+    await A.until(`document.getElementById('bell-n').hidden`, 'нээхэд тоо арилсан');
+    await A.ev(`(() => { [...document.querySelectorAll('.bl-row')].find(r => r.textContent.includes('сэтгэл санаагаа')).click(); return 1; })()`);
+    await A.until(`!document.querySelector('.sheet-bg') && document.querySelector('.tab.on').dataset.tab === 'today'`, 'мөр дарахад өнөөдрийн хуудас');
+    await A.click('#b-bell');
+    await A.until(`(() => { const r = [...document.querySelectorAll('.bl-row')].find(r => r.textContent.includes('сэтгэл санаагаа')); return !!r && !r.classList.contains('new'); })()`, 'дарсан мөр уншсан болсон');
+    await A.click('.bl-sheet .sx');
+    await A.until(`!document.querySelector('.sheet-bg')`, 'хонх хаагдсан');
   });
 
   await step('Хариултын хуваалцах карт нээгдэнэ', async () => {

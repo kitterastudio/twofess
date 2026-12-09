@@ -131,6 +131,9 @@ create table if not exists tf_notes (
   seen_at     timestamptz
 );
 create index if not exists tf_notes_member_idx on tf_notes (member_id, id desc);
+-- Хоёр төлөв (Paired-ийн хонх уншсан/уншаагүйг ялгадаггүй гэсэн гомдлоос): seen_at = хонхыг нээсэн (тоо арилна),
+-- read_at = мөрийг товшсон эсвэл «Бүгдийг уншсан» (тод харагдахаа болино). Хариулахад «чиний ээлж» мөрүүд өөрөө уншсан болно.
+alter table tf_notes add column if not exists read_at timestamptz;
 
 -- ── Имэйлээр нэвтрэх (2026-12-08) ─────────────────────────────────────────
 -- Таних түлхүүр = tf_members.email_hash = sha256(pepper:имэйл), хэрэглэгчид email_hint (m***@gmail.com) харагдана.
@@ -784,6 +787,9 @@ begin
     return jsonb_build_object('ok', false, 'why', 'done');
   end if;
   insert into tf_answers (member_id, couple_id, pos, a, media_id) values (m.id, c.id, v_pos, v_a, v_media);
+  -- Хариулсан тул «хариуллаа, одоо чиний ээлж», «хүлээж байна» гэсэн мөрүүд хонхонд хуучирлаа.
+  update tf_notes set read_at = now(), seen_at = coalesce(seen_at, now())
+   where member_id = m.id and kind in ('answer', 'nudge') and read_at is null;
   if (select count(*) from tf_answers where couple_id = c.id and pos = v_pos) = 2 then
     update tf_couples set done_day = tf_today() where id = c.id and done_day is null;
     -- Дараалсан өдрийн шагнал (2026-12-08): 3, 7, 14… өдөрт хоёуланд нь мэдэгдэл.
@@ -2147,8 +2153,28 @@ begin
   if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   delete from tf_notes where member_id = v_mid and created_at < now() - interval '60 days';
   return jsonb_build_object('ok', true, 'items', coalesce((select jsonb_agg(jsonb_build_object(
-      'id', n.id, 'kind', n.kind, 'b', n.body, 'go', n.go, 'at', n.created_at, 'new', n.seen_at is null) order by n.id desc)
+      'id', n.id, 'kind', n.kind, 'b', n.body, 'go', n.go, 'at', n.created_at, 'new', n.read_at is null) order by n.id desc)
     from (select * from tf_notes where member_id = v_mid order by id desc limit 50) n), '[]'::jsonb));
+exception when others then
+  return jsonb_build_object('ok', false, 'why', 'err');
+end $$;
+
+-- ── POST /rpc/tf_notes_read  {token, id} | {token, all: true}  →  {ok} ── мөрийг уншсан (товшсон) эсвэл бүгдийг.
+create or replace function public.tf_notes_read(payload json)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare p jsonb; v_mid bigint; v_id bigint;
+begin
+  begin p := payload::jsonb; exception when others then p := null; end;
+  v_mid := tf_auth(p->>'token');
+  if v_mid is null then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
+  if coalesce(p->>'all', '') = 'true' then
+    update tf_notes set read_at = now(), seen_at = coalesce(seen_at, now()) where member_id = v_mid and read_at is null;
+    return jsonb_build_object('ok', true);
+  end if;
+  begin v_id := (p->>'id')::bigint; exception when others then v_id := null; end;
+  if v_id is null then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  update tf_notes set read_at = coalesce(read_at, now()), seen_at = coalesce(seen_at, now()) where member_id = v_mid and id = v_id;
+  return jsonb_build_object('ok', true);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
@@ -2189,7 +2215,7 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
-  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json) from public;
+  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json), public.tf_notes_read(json) from public;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),
@@ -2199,7 +2225,7 @@ grant execute on function public.tf_create(json), public.tf_join(json), public.t
   public.tf_social_start(json), public.tf_social_finish(json), public.tf_skip(json), public.tf_answer_edit(json), public.tf_notify_set(json),
   public.tf_repair(json), public.tf_depth(json), public.tf_media_put(json), public.tf_media_get(json),
   public.tf_memories(json), public.tf_memory_add(json), public.tf_memory_del(json), public.tf_invited(json), public.tf_profile(json),
-  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json) to anon;
+  public.tf_mood(json), public.tf_meet(json), public.tf_visit(json), public.tf_notes(json), public.tf_notes_seen(json), public.tf_notes_read(json) to anon;
 
 revoke all on tf_couples, tf_members, tf_questions, tf_answers, tf_hits, tf_push, tf_push_queue,
   tf_config, tf_tokens, tf_email_codes, tf_reacts, tf_comments, tf_packs, tf_pack_q, tf_pack_a, tf_quiz_q, tf_quiz_a,
