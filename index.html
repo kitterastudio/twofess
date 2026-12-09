@@ -460,7 +460,7 @@ details.pq textarea{min-height:90px}
         <div class="card" id="auth" hidden>
           <div id="a-social" hidden>
             <div id="g-btn" hidden></div>
-            <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google-ээр орох</button>
+            <button class="btn wide gbtn" type="button" id="b-google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google бүртгэлээр нэвтрэх</button>
             <div class="or">эсвэл</div>
           </div>
           <form id="a-email">
@@ -559,7 +559,7 @@ details.pq textarea{min-height:90px}
   <section id="v-main" hidden>
     <div id="mail-gate" hidden>
       <h1>Имэйлээ холбо</h1>
-      <p class="lead">Утас, хөтөч солиход хосоо алдахгүйн тулд.</p>
+      <p class="lead">Утас, хөтөч солиход хосоо алдахгүй.</p>
     </div>
     <div class="card" id="offer" hidden>
       <h2 id="offer-h"></h2>
@@ -619,7 +619,7 @@ details.pq textarea{min-height:90px}
       </form>
       <div id="today-thread"></div>
       <div class="wait" id="status" hidden><span class="dot"></span><span id="status-text"></span></div>
-      <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртаа сануулах</button></div>
+      <div class="nrow" id="nudge" hidden><button class="btn ghost" type="button" id="b-nudge">Хайртдаа сануулах</button></div>
     </div>
 
     <div class="card" id="mood" hidden></div>
@@ -1315,7 +1315,7 @@ details.pq textarea{min-height:90px}
     $('offer').hidden = !offer;
     if (offer) {
       $('offer-h').textContent = (offer.from || 'Хайрт чинь') + ' чамайг урьж байна';
-      $('offer-text').textContent = s.ended ? 'Нэгдвэл шинэ хос эхэлнэ.' : 'Нэгдвэл чиний хүлээж буй урилга хаагдана.';
+      $('offer-text').textContent = s.ended ? 'Нэгдвэл шинэ хос эхэлнэ.' : 'Нэгдвэл чиний илгээсэн урилга хүчингүй болно.';
       $('err-offer').hidden = true;
     }
     renderBell();
@@ -1327,7 +1327,7 @@ details.pq textarea{min-height:90px}
     if (ended) {
       clearInterval(poll);
       $('ended-text').textContent = (s.ended_me ? 'Чи хосоо дуусгасан.' : s.partner ? s.partner + ' хосоо дуусгасан.' : 'Хайрт чинь бүртгэлээ устгасан.') +
-        ' Хуучин хариултууд харагдахгүй, устаагүй.';
+        ' Хуучин хариултууд харагдахгүй ч устаагүй.';
       $('ended-hint').hidden = !!offer;
       $('err-ended').hidden = true;
       renderEmail();
@@ -1416,14 +1416,14 @@ details.pq textarea{min-height:90px}
       if (!s.partner) chip('', '⏳ Хайрт чинь нэгдээгүй');
       else if (s.theirs_pass) chip('', '🙈 ' + s.partner + ' өнжсөн');
       else if (s.theirs_done || s.theirs != null) chip('ok', '✓ ' + s.partner + ' хариулсан');
-      else chip('', '⏳ ' + s.partner + ' хүлээгдэж байна');
+      else chip('', '⏳ ' + s.partner + ' хариулаагүй');
     }
     duo.hidden = !s.q;
 
     let msg = '';
     if (!s.partner) msg = answered ? 'Хайрт чинь нэгдээд хариулсны дараа хоёулаа хариултаа харна.' : 'Хайрт чинь нэгдээгүй байна. Чи түрүүлж хариулж болно.';
     else if (!answered && s.theirs_done) msg = '';
-    else if (!answered) msg = s.partner + ' хараахан хариулаагүй байна.';
+    else if (!answered) msg = '';
     else if (s.theirs == null && !(s.mine_pass && s.theirs_done)) msg = '';
     else msg = s.last ? 'Одоохондоо асуулт дууслаа. Шинэ асуулт удахгүй нэмэгдэнэ.' : 'Дараагийн асуулт ' + untilText(ubNextMs()) + ' нээгдэнэ.';
     // Хоёулаа хариулсан: үлдсэн цагийг минут тутам шинэчилж, шөнө дунд болмогц шинэ асуултыг татна.
@@ -1584,7 +1584,7 @@ details.pq textarea{min-height:90px}
     const p = t => body.appendChild(el('p', 'small', t));
     const hour = st.hour || 19;
     if (mode === 'on') {
-      p('Өдөр бүр ' + hh(hour) + '-д асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' энэ утсанд мэдэгдэнэ. Шөнө 23:00-08:00 хооронд чимээгүй.');
+      p('Өдөр бүр ' + hh(hour) + '-д асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' энэ утсанд мэдэгдэл ирнэ. Хайртын мэдэгдэл шөнө 23:00-08:00 хооронд ирэхгүй, өглөө ирнэ.');
       const row = el('div', 'nrow');
       const sel = hourSel(hour);
       sel.addEventListener('change', async () => {
@@ -1597,7 +1597,7 @@ details.pq textarea{min-height:90px}
       body.appendChild(row);
       body.appendChild(notifyKinds());
     } else if (mode === 'off') {
-      p('Асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' утсанд чинь мэдэгдье. Асуулт ирэх цагаа сонго.');
+      p('Мэдэгдэл асаавал асуулт ирэхэд, ' + (st.partner ? st.partner + ' хариулахад' : 'хайрт чинь хариулахад') + ' утсанд чинь мэдэгдэл ирнэ. Асуулт ирэх цагаа сонго.');
       const row = el('div', 'nrow');
       const sel = hourSel(hour);
       row.appendChild(sel);
@@ -1611,7 +1611,7 @@ details.pq textarea{min-height:90px}
       if (!iosHelp) body.appendChild(btn('btn wide', 'Нүүр дэлгэцэд нэмэх', () => { iosHelp = true; renderNotify(); }));
       else body.appendChild(stepsList([
         'Safari хөтчийн доод талын Хуваалцах товчийг дар (дөрвөлжин дээрээ сумтай).',
-        '«Нүүр дэлгэцэд нэмэх» (Add to Home Screen), дараа нь «Нэмэх».',
+        '«Нүүр дэлгэцэд нэмэх» (Add to Home Screen) гэснийг сонгоод «Нэмэх» дар.',
         'Нүүр дэлгэц дээрх Twofess аппыг нээгээд имэйлээрээ (' + st.email + ') нэвтэр. Тэгээд мэдэгдлээ асаа.'
       ]));
     } else if (mode === 'ios-add') {
@@ -1760,7 +1760,7 @@ details.pq textarea{min-height:90px}
     e.preventDefault();
     const v = $('in-jcode').value.trim().toLowerCase();
     const m = v.match(/[?&]j=([a-z0-9]{8})(?![a-z0-9])/) || v.match(/^([a-z0-9]{8})$/);
-    if (!m) return showErr('err-jcode', 'Холбоос эсвэл 8 тэмдэгт код буруу байна.');
+    if (!m) return showErr('err-jcode', 'Холбоос эсвэл 8 тэмдэгттэй код буруу байна.');
     $('err-jcode').hidden = true;
     $('in-jcode').value = '';
     $('jcode').open = false;
@@ -2048,7 +2048,7 @@ details.pq textarea{min-height:90px}
     await load();
     if (!st || offer) return;
     toast(r.created ? (joined ? 'Нэгдлээ' : 'Бүртгэл үүслээ. Одоо хайртаа урь')
-      : (joined ? 'Чи бүртгэлтэй байна: өөрийн хосоо нээлээ' : 'Тавтай морил, ' + st.me));
+      : (joined ? 'Чи бүртгэлтэй тул өөрийн хос руугаа орлоо' : 'Тавтай морил, ' + st.me));
   }
   async function authVerify(name) {
     const p = pendGet('tf_apend');
@@ -2240,7 +2240,7 @@ details.pq textarea{min-height:90px}
   $('b-skip').addEventListener('click', async () => {
     if (!st || rec || mediaPending || answerBusy) return;
     if (($('in-ans').value.trim() || ansMedia) &&
-        !confirm('Асуулт сольбол энэ асуултад бэлдсэн ноорог, хавсралт арилна. Солих уу?')) return;
+        !confirm('Асуулт сольбол бичиж байсан хариулт, хавсралт чинь арилна. Солих уу?')) return;
     const key = draftKey(st);
     answerBusy = true;
     updateAnswerControls();
@@ -2387,7 +2387,7 @@ details.pq textarea{min-height:90px}
   $('b-lock-forgot').addEventListener('click', () => { $('lock-forgot-text').hidden = false; });
   $('b-lock-out').addEventListener('click', async () => {
     await rpc('tf_logout', { token });
-    signedOut('Гарлаа. Имэйлээрээ дахин нэвтэрнэ үү');
+    signedOut('Гарлаа. Имэйлээрээ дахин нэвтрээрэй');
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
@@ -2413,7 +2413,7 @@ details.pq textarea{min-height:90px}
         toast('Түгжээ унтарлаа'); renderLock();
       }));
     } else if (st && st.email) {
-      $('lock-text').textContent = 'Утсаа бусдад өгөхөд хариултууд чинь харагдахгүй. Аппыг нээх бүрд 4 оронтой код асууна.';
+      $('lock-text').textContent = 'Код тавибал утсаа бусдад өгсөн ч хариултууд чинь харагдахгүй. Аппыг нээх бүрд 4 оронтой код асууна.';
       row.appendChild(btn('btn ghost', 'Код тавих', () => { lockNew = ''; renderLock(); $('in-lockset').focus(); }));
     } else {
       $('lock-text').textContent = 'Түгжээ тавихын тулд эхлээд имэйлээ холбо: кодоо мартвал имэйлээрээ дахин нэвтэрнэ.';
@@ -2423,7 +2423,7 @@ details.pq textarea{min-height:90px}
   $('f-lockset').addEventListener('submit', async e => {
     e.preventDefault();
     const pin = $('in-lockset').value;
-    if (!/^\d{4}$/.test(pin)) return showErr('err-lockset', '4 оронтой тоо оруул.');
+    if (!/^\d{4}$/.test(pin)) return showErr('err-lockset', '4 оронтой код оруул.');
     $('in-lockset').value = '';
     if (!lockNew) { lockNew = pin; renderLock(); return $('in-lockset').focus(); }
     if (pin !== lockNew) { lockNew = ''; renderLock(); return showErr('err-lockset', 'Хоёр код таарсангүй. Дахин оруул.'); }
@@ -2461,7 +2461,7 @@ details.pq textarea{min-height:90px}
     dp.hidden = !!s.ended;
     if (!s.ended) {
       dp.appendChild(el('p', 'dp-h', 'Асуултын гүн'));
-      dp.appendChild(el('p', 'small', '«Хөнгөн» гэвэл хөгжилтэй, өдөр тутмын асуулт ирнэ. «Бүгд» гэвэл илүү нухацтай сэдэв ч орно. Сонголт та хоёрт хоёуланд нь үйлчилнэ.'));
+      dp.appendChild(el('p', 'small', '«Хөнгөн» гэвэл хөгжилтэй, өдөр тутмын асуулт ирнэ. «Бүгд» гэвэл илүү нухацтай сэдэв ч орно. Аль нэг нь сольбол хоёуланд нь өөрчлөгдөнө.'));
       const sg = el('div', 'seg');
       [[1, 'Хөнгөн'], [2, 'Дунд'], [3, 'Бүгд']].forEach(([v, t]) => {
         const b = btn(+(s.depth || 3) === v ? 'on' : '', t, async () => {
@@ -2589,8 +2589,8 @@ details.pq textarea{min-height:90px}
     const after = k.startsWith('n-') ? $('today') : $('about');
     if (card.previousElementSibling !== after) after.after(card);
     const T = {
-      email: ['Имэйлээ холбовол утас солих, аппаа устгахад ч хосоо алдахгүй.', 'Имэйл холбох'],
-      'n-off': ['Маргааш ' + (st.partner || 'хайрт чинь') + ' хариулмагц шууд мэдмээр байна уу? Асуулт ирэхэд, хариулахад утсанд чинь мэдэгдье.', 'Мэдэгдэл асаах'],
+      email: ['Имэйлээ холбовол утсаа сольсон, аппаа устгасан ч хосоо алдахгүй.', 'Имэйл холбох'],
+      'n-off': ['Маргааш ' + (st.partner || 'хайрт чинь') + ' хариулмагц шууд мэдмээр байна уу? Мэдэгдэл асаавал утсанд чинь ирнэ.', 'Мэдэгдэл асаах'],
       'n-ios-add': ['iPhone дээр мэдэгдэл авахын тулд энэ аппыг нүүр дэлгэцэд нэм.', 'Яаж нэмэх вэ'],
       'n-inapp': ['Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй. Мэдэгдэл авах бол энгийн хөтчөөр нээ.', 'Яаж нээх вэ']
     }[k];
@@ -2617,7 +2617,7 @@ details.pq textarea{min-height:90px}
   // Сервер: tf_more (бүгдийн төлөв), tf_pack, tf_pack_answer, tf_quiz_answer, tf_test_save, tf_date, tf_date_done, tf_anniv,
   // tf_react, tf_comment. Хайртынх (тест, болзооны сонголт, хариулт) серверээс зөвхөн нээгдэх ёстой үед л ирнэ.
   Object.assign(WHY, {
-    closed: 'Хоёулаа хариулсны дараа л бичнэ.',
+    closed: 'Хоёулаа хариулсны дараа л бичиж болно.',
     day: 'Өнөөдрийн 5 асуулт дууслаа. Маргааш дахин тогло.',
     bad: 'Буруу утга байна.'
   });
@@ -2874,7 +2874,7 @@ details.pq textarea{min-height:90px}
       sum.appendChild(el('span', null, qn(q.q, packData.partner)));
       const both = q.mine != null && q.theirs != null;
       sum.appendChild(el('span', 'chip' + (both ? ' done' : q.theirs_done && q.mine == null ? ' hot' : ''),
-        both ? 'Нээгдсэн' : q.mine != null ? pn + ' хүлээгдэж буй' : q.theirs_done ? pn + ' хариулсан' : 'Шинэ'));
+        both ? 'Нээгдсэн' : q.mine != null ? pn + ' хариулаагүй' : q.theirs_done ? pn + ' хариулсан' : 'Шинэ'));
       d.appendChild(sum);
       const body = el('div', 'body');
       const key = 'p' + k.id + '.' + q.n;
@@ -3187,12 +3187,12 @@ details.pq textarea{min-height:90px}
     if (!bg.isConnected) return;
     box.textContent = '';
     if (!r.ok) {
-      box.appendChild(el('p', 'bl-empty', r.why === 'auth' ? 'Дахин нэвтэрнэ үү.' : 'Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоорой.'));
+      box.appendChild(el('p', 'bl-empty', r.why === 'auth' ? 'Дахин нэвтрээрэй.' : 'Мэдэгдлийг ачаалж чадсангүй. Дахин оролдоорой.'));
       return;
     }
     const items = r.items || [];
     if (!items.length) {
-      box.appendChild(el('p', 'bl-empty', st.partner ? 'Шинэ мэдэгдэл алга.' : 'Хайрт чинь нэгдэхэд энд мэдэгдэнэ.'));
+      box.appendChild(el('p', 'bl-empty', st.partner ? 'Шинэ мэдэгдэл алга.' : 'Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.'));
     }
     let day = '';
     items.forEach(i => {
@@ -3274,7 +3274,7 @@ details.pq textarea{min-height:90px}
     sh.appendChild(l);
     // Аудит (2026-12-09): зураг өгөгдмөлөөр нэргүй («Би», «Хайрт минь»), асуулт доторх нэр ч «хайрт минь» болно.
     const ln = el('label', 'tgl'); const cbn = el('input'); cbn.type = 'checkbox';
-    ln.appendChild(cbn); ln.appendChild(el('span', null, 'Нэрээ харуулах'));
+    ln.appendChild(cbn); ln.appendChild(el('span', null, 'Нэрсийг харуулах'));
     sh.appendChild(ln);
     sh.appendChild(el('p', 'small', 'Хариулт хувийн зүйл. ' + pn + ' зөвшөөрвөл л оруулаарай.'));
     const row = el('div', 'row mt');
@@ -3363,7 +3363,7 @@ details.pq textarea{min-height:90px}
         if (memPhoto) { const id = memPhoto.id || await mediaUpload(memPhoto); if (!id) { sb.disabled = false; return; } memPhoto.id = id; body.media = id; }
         const r = await rpc('tf_memory_add', body);
         sb.disabled = false;
-        if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрөөс хойшхи биш огноо сонго' : WHY[r.why] || WHY.err);
+        if (!r.ok) return toast(r.why === 'bad' ? 'Өнөөдрийн эсвэл өмнөх огноо сонго' : WHY[r.why] || WHY.err);
         memForm = false; memPhoto = null; mem = null; box.textContent = '';
         toast('Дурсамж хадгалагдлаа'); renderMemories();
       });
@@ -3470,7 +3470,7 @@ details.pq textarea{min-height:90px}
     if (a && a.tagName === 'INPUT' && box.contains(a)) return;   // огноо бичиж байхад шинэчлэл дарахгүй
     box.textContent = '';
     box.appendChild(el('h2', null, 'Та хоёрын тухай'));
-    box.appendChild(el('p', 'small', 'Ингэснээр та хоёрт тохирох асуулт ирнэ. Энэ мэдээллийг хоёулаа харж, засаж болно.'));
+    box.appendChild(el('p', 'small', 'Бөглөвөл та хоёрт тохирох асуулт ирнэ. Энэ мэдээллийг хоёулаа харж, засаж болно.'));
     const t = aboutPick.t || s.together, l = aboutPick.l || s.living;
     box.appendChild(el('p', 'aq', 'Хэр удаан хамт байгаа вэ?'));
     box.appendChild(aboutSeg(TOGETHER, t, 's4', v => { aboutPick.t = v; renderAbout(st); }));
@@ -3686,7 +3686,7 @@ details.pq textarea{min-height:90px}
       hurt: 'Амласнаа хийхгүй байх, ажлыг нь нэмэх нь хамгийн их гомдоодог.' },
     { e: '🤗', t: 'Тэврэх, хөтлөлцөх', d: 'Тэврэх, хөтлөлцөх, ойр байхыг хамгийн их үнэлдэг.',
       tips: ['Уулзахдаа, салахдаа заавал тэвэр', 'Хамт алхахдаа гарыг нь хөтөл', 'Хүнд өдөр нь үгээр биш тэврэлтээр дэмж',
-        'Өнөө орой мөрийг нь иллэг', 'Кино үзэхдээ ойрхон суу', 'Өглөө сэрэнгүүт нь үнс', 'Хажуугаар нь өнгөрөхдөө мөрөн дээр нь гараа тавь', 'Унтахын өмнө удаан тэвэр'],
+        'Өнөө орой мөрөнд нь иллэг хий', 'Кино үзэхдээ ойрхон суу', 'Өглөө сэрэнгүүт нь үнс', 'Хажуугаар нь өнгөрөхдөө мөрөн дээр нь гараа тавь', 'Унтахын өмнө удаан тэвэр'],
       hurt: 'Хүйтэн хөндий байх, ойртохоос татгалзах нь хамгийн их гомдоодог.' }
   ];
   // Хэл бүр 12 мэдэгдэл. ⛔ Эхний 6-гийн дарааллыг СОЛИХГҮЙ (хуучин 15 сонголтын хариулт эдгээрээр уншигдана). Шинийг төгсгөлд.
@@ -3707,7 +3707,7 @@ details.pq textarea{min-height:90px}
       'Хамт авахуулсан зургаа жаазлаад өгөх', 'Чиний хүсэж байсан номыг авч өгөх', 'Бэлгээ гоё боож бэлдэх'],
     ['Ядарсан үед чинь хоол хийж өгөх', 'Гэрийн ажлыг чамаас түрүүлж хийх', 'Завгүй үед чинь ажлыг чинь хөнгөлөх',
       'Хувцсыг чинь угааж, индүүдэх', 'Өглөө цайг чинь бэлдэх', 'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах',
-      'Чиний бичиг цаасны ажлыг хийж өгөх', 'Мартсан ажлыг чинь сануулаад хийчих', 'Чиний оронд дэлгүүрээс хүнс авч ирэх',
+      'Чиний бичиг цаасны ажлыг хийж өгөх', 'Мартсан ажлыг чинь хийчих', 'Чиний оронд дэлгүүрээс хүнс авч ирэх',
       'Гэрт эвдэрсэн зүйлийг засах', 'Хүнд зүйл зөөхөд чинь туслах', 'Аялалд явахад хэрэгтэй зүйлсийг чинь бэлдэх'],
     ['Ирэнгүүт чамайг тэврэх', 'Хөтлөлцөөд алхах', 'Кино үзэхдээ чамд наалдаж суух',
       'Нуруу, мөрөнд чинь иллэг хийх', 'Хажуугаар чинь өнгөрөхдөө үнсэх', 'Санаа зовсон үед чинь тэвэрч тайвшруулах',
@@ -3836,10 +3836,10 @@ details.pq textarea{min-height:90px}
     box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
     if (!tie) box.appendChild(el('p', 'small', 'Дараа нь ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
-    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа. Оношилгоо биш, яриа эхлүүлэх санаа: хайртдаа хэлээд, юу нь таарч, юу нь өөр байгааг ярилцаарай.'));
+    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа. Энэ бол оношилгоо биш. Хайртдаа хэлээд, юу нь таарч, юу нь өөр байгааг ярилцаарай.'));
     if (t.prev && t.prev.length) {
       if (t.prev.length !== t.mine.length) {
-        box.appendChild(el('p', 'small', 'Өмнөх дүн ' + t.prev.length + ' асуулттай хувилбарынх.'));
+        box.appendChild(el('p', 'small', 'Өмнөх дүн ' + t.prev.length + ' асуулттай хуучин тестээр гарсан тул харьцуулахгүй.'));
       } else {
         const cp = llScore(t.prev);
         const changes = LL.map((item, i) => ({ name: item.t, from: llPct(cp, i), to: llPct(cm, i) }))
@@ -3876,7 +3876,7 @@ details.pq textarea{min-height:90px}
       if (more.partner && L.guess == null && !llSkipGuess) {
         hideTheirs = !!t.theirs;
         const g = el('div', 'lnote lguess');
-        g.appendChild(el('p', null, '🔮 ' + pn + ' аль төрлийг хамгийн их сонгосон гэж бодож байна? Таагаад үз.'));
+        g.appendChild(el('p', null, '🔮 ' + pn + ' аль төрлийг хамгийн их сонгосон бол? Таагаад үз.'));
         const row = el('div', 'tags');
         LL.forEach((x, i) => row.appendChild(btn('ftag', llName(i), async () => {
           row.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -3904,7 +3904,7 @@ details.pq textarea{min-height:90px}
       ul.appendChild(el('li', null, LL[rt[1]].tips[0] + ' (' + LL[rt[1]].t + ')'));
       box.appendChild(ul);
       box.appendChild(el('p', 'small', LL[tt].hurt));
-      box.appendChild(el('p', 'lnote', 'Бие биедээ аль сонголт хамгийн их таалагдсаныг асуугаарай.'));
+      box.appendChild(el('p', 'lnote', 'Бие биеэсээ аль сонголт хамгийн их таалагдсаныг асуугаарай.'));
       const lg = el('p', 'llegend');
       [['', st.me || 'Чи'], ['p2', pn]].forEach(([cls, who]) => { const sp = el('span'); sp.appendChild(el('i', cls || null)); sp.appendChild(document.createTextNode(who)); lg.appendChild(sp); });
       box.appendChild(lg);
@@ -3968,7 +3968,7 @@ details.pq textarea{min-height:90px}
     [27, '♨️', 'Халуун рашаанд очих', 't'], [28, '🌅', 'Нар мандахыг хамт харах', 'of'],
     [29, '✨', 'Хотоос гараад од харах', 'tf'], [30, '🚂', 'Галт тэргээр аялах', 't'],
     [31, '✈️', 'Гадаад руу хамтдаа аялах', 't'], [32, '🧺', 'Пикник хийх', 'o'],
-    [33, '🤲', 'Хамтдаа сайн дурын ажил хийх', 'of'], [34, '📍', 'Анх уулзсан газраа очих', 'of'],
+    [33, '🤲', 'Хамтдаа сайн дурын ажил хийх', 'of'], [34, '📍', 'Анх уулзсан газартаа очих', 'of'],
     [35, '🎁', 'Бие биедээ гэнэтийн болзоо бэлдэх', 'o'], [36, '👕', 'Ижил өнгийн хувцас өмсөөд зураг авахуулах', 'o'],
     [37, '📸', 'Зургийн студид хамт зураг авахуулах', 'o'], [38, '🗣️', 'Хоёулаа шинэ хэл сурах', 'h'],
     [39, '📵', 'Утсаа унтраагаад бүтэн өдөр хамт байх', 'hf'], [40, '🍰', 'Шинэ жороор амттан хийх', 'h'],
@@ -3987,7 +3987,7 @@ details.pq textarea{min-height:90px}
     if (!more) { $('tb-us-date').hidden = true; return loadingP(box); }
     const D = more.dates, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
-    box.appendChild(el('p', 'small', 'Хийж үзмээр санагдсан болзоогоо сонго. ' + pn + ' бас сонговол «Хоёулангийн сонголт» хэсэгт гарна.'));
+    box.appendChild(el('p', 'small', 'Хийж үзмээр санагдсан болзоогоо сонго. ' + pn + ' бас сонговол «Хоёулаа сонгосон» хэсэгт гарна.'));
     const matches = (D.match || []).map(diOf).filter(Boolean);
     // Хайртынх аль санаа гэдэг нь нууц, гэхдээ хэд сонгосныг харуулна (сервер зөвхөн тоо өгнө: theirs).
     const wait = Math.max(0, (D.theirs || 0) - (D.match || []).length);
@@ -4029,7 +4029,7 @@ details.pq textarea{min-height:90px}
     const pending = mine.filter(id => !(D.match || []).includes(id)).map(diOf).filter(Boolean);
     if (pending.length) {
       const det = el('details', 'more mt');
-      det.appendChild(el('summary', null, 'Зөвхөн миний сонгосон (' + pending.length + ')'));
+      det.appendChild(el('summary', null, 'Зөвхөн чиний сонгосон (' + pending.length + ')'));
       const ml = el('div', 'mlist');
       pending.forEach(d => {
         const r = el('div', 'mitem');
@@ -4091,7 +4091,7 @@ details.pq textarea{min-height:90px}
     const waitPack = packs.filter(k => k.wait > 0).sort((a, b) => b.wait - a.wait)[0];
     const midPack = packs.filter(k => k.mine > 0 && k.mine < k.n).sort((a, b) => b.mine / b.n - a.mine / a.n)[0];
     if (waitPack) { txt = pn + ' «' + waitPack.t + '» багцад ' + waitPack.wait + ' асуултад хариулаад чамайг хүлээж байна.'; go = () => openPack(waitPack.id); }
-    else if (q.wait && q.next && q.left) { txt = pn + ' «Хэр сайн мэдэх вэ?»-д хариулаад чамайг хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
+    else if (q.wait && q.next && q.left) { txt = pn + ' «Хэр сайн мэдэх вэ?» асуултад хариулаад чамайг хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
     else if (midPack) { txt = '«' + midPack.t + '» багцаа үргэлжлүүл: ' + midPack.mine + '/' + midPack.n + ' асуулт.'; go = () => openPack(midPack.id); }
     else if (q.next && q.left) { txt = 'Өнөөдрийн «Хэр сайн мэдэх вэ?» ' + q.left + ' асуулт хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
     box.hidden = !go;

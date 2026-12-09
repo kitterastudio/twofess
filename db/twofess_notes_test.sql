@@ -15,7 +15,7 @@ begin
   assert (r->>'ok')::boolean and jsonb_array_length(r->'items') = 2, 'welcome + join ' || r::text;
   assert r->'items'->0->>'kind' = 'join' and r->'items'->0->>'go' = 'today' and (r->'items'->0->>'new')::boolean
          and r->'items'->0->>'b' = 'Дуу чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join note body ' || r::text;
-  assert r->'items'->1->>'kind' = 'system' and r->'items'->1->>'b' = 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэнэ.', 'creator welcome ' || r::text;
+  assert r->'items'->1->>'kind' = 'system' and r->'items'->1->>'b' = 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.', 'creator welcome ' || r::text;
   r := tf_notes(json_build_object('token', tb));
   assert jsonb_array_length(r->'items') = 1 and r->'items'->0->>'kind' = 'system', 'joiner welcome only ' || r::text;
 

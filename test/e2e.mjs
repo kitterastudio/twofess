@@ -353,7 +353,7 @@ try {
     await draftUser.until(draftUser.visible('#ans-mprev img'), 'зураг хавсаргасан');
     draftUser.acceptDialog = false;
     await draftUser.click('#b-skip');
-    if (!draftUser.dialogs.at(-1)?.includes('ноорог, хавсралт арилна')) throw new Error('Ноорог арилгахыг сануулсангүй');
+    if (!draftUser.dialogs.at(-1)?.includes('хавсралт чинь арилна')) throw new Error('Ноорог арилгахыг сануулсангүй');
     if (draftUser.rpc.includes('tf_skip') || await draftUser.ev("document.querySelector('#in-ans').value") !== 'Ноорог' ||
         !await draftUser.ev(draftUser.visible('#ans-mprev img'))) throw new Error('Болиход ноорог үлдсэнгүй');
     draftUser.acceptDialog = true;

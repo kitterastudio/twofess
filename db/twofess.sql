@@ -621,7 +621,7 @@ begin
     returning id into v_mid;
   -- Хонх хоосон байхгүй (2026-12-09): эхний мөр нь юу энд гарахыг тайлбарлана.
   insert into tf_notes (member_id, kind, body, go)
-    values (v_mid, 'system', 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэнэ.', 'today');
+    values (v_mid, 'system', 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok, 'invite', v_inv);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -1171,7 +1171,7 @@ begin
   if v_days is null then return jsonb_build_object('ok', false, 'why', 'none'); end if;
   insert into tf_streak_fix (couple_id, day) select c.id, unnest(v_days) on conflict do nothing;
   select * into sk from tf_streak(c.id);
-  perform tf_note(v_partner, m.name || ' дарааллыг сэргээлээ 🔥 ' || sk.streak || ' өдөр дараалан.', 'streak', 'today');
+  perform tf_note(v_partner, m.name || ' дарааллыг сэргээлээ 🔥 Одоо ' || sk.streak || ' өдөр дараалан хариулж байна.', 'streak', 'today');
   return jsonb_build_object('ok', true, 'streak', sk.streak);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
