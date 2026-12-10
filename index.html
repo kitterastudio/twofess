@@ -402,7 +402,9 @@ details.pq textarea{min-height:90px}
 .lbar .pbar.p2 i{background:var(--p2)}
 .lbar .pbar+.pbar{margin-top:3px}
 .lpct{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-.lhead{font-size:22px;font-weight:800;margin:2px 0 6px}
+.lhead{font-size:26px;font-weight:800;margin:2px 0 6px}
+.lall{margin:14px 0 0}
+.lall>summary{cursor:pointer;font-size:14px;color:var(--mut)}
 .llegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:14px 0 0}
 .llegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--acc)}
 .llegend i.p2{background:var(--p2)}
@@ -3883,7 +3885,7 @@ details.pq textarea{min-height:90px}
     llRank(c2 ? c.map((v, i) => llPct(c, i) + llPct(c2, i)) : c).forEach(i => {
       const b = el('div', 'lbar');
       const t = el('div', 'lt'); t.appendChild(el('span', null, llName(i)));
-      t.appendChild(el('span', 'lpct', c2 ? llPct(c, i) + '% · ' + llPct(c2, i) + '%' : llPct(c, i) + '%'));
+      t.appendChild(el('span', 'lpct', c2 ? llOf(c, i) + ' · ' + llOf(c2, i) : llOf(c, i)));
       b.appendChild(t);
       [[c, ''], ...(c2 ? [[c2, ' p2']] : [])].forEach(([x, cls]) => {
         const bar = el('div', 'pbar' + cls); const f = el('i'); f.style.width = Math.round(llFill(x, i) * 100) + '%'; bar.appendChild(f); b.appendChild(bar);
@@ -3891,6 +3893,14 @@ details.pq textarea{min-height:90px}
       w.appendChild(b);
     });
     return w;
+  }
+  // «12-оос 9»: тэр хэл гарсан удаагийн хэдийг сонгосон (30 асуултад хэл бүр 12, хуучин 15-д 6 удаа гарна).
+  const llOf = (c, i) => c[i] + '/' + Math.round(llSum(c) * 2 / 5);
+  function llAll(...parts) {
+    const d = el('details', 'lall');
+    d.appendChild(el('summary', null, 'Таван хэлний оноо'));
+    parts.forEach(x => d.appendChild(x));
+    return d;
   }
   // Хуваалцах зураг (сторигийн 1080×1920): зөвхөн өөрийн дүн, нэргүй. Сервер рүү юу ч явахгүй.
   async function shareLoveCard(c, b) {
@@ -3913,14 +3923,9 @@ details.pq textarea{min-height:90px}
       g.font = '200px system-ui, sans-serif'; g.fillText(LL[top].e, W / 2, 860);
       g.font = F(900, 92);
       wrapLines(g, LL[top].t, W - 160, 2).forEach((ln, k) => g.fillText(ln, W / 2, 1010 + k * 100));
-      let y = 1200;
-      rk.forEach(i => {
-        g.textAlign = 'left'; g.font = F(600, 42); g.fillText(llName(i), 140, y);
-        g.textAlign = 'right'; g.fillText(llPct(c, i) + '%', W - 140, y);
-        g.globalAlpha = .25; g.fillRect(140, y + 22, W - 280, 16);
-        g.globalAlpha = 1; g.fillRect(140, y + 22, Math.max(8, (W - 280) * llFill(c, i)), 16);
-        y += 96;
-      });
+      g.globalAlpha = .9; g.font = F(500, 50);
+      wrapLines(g, LL[top].d, W - 220, 4).forEach((ln, k) => g.fillText(ln, W / 2, 1260 + k * 70));
+      g.globalAlpha = 1;
       g.textAlign = 'center'; g.globalAlpha = .9; g.font = F(600, 48); g.fillText('Чиний хайрын хэл юу вэ?', W / 2, 1760);
       g.globalAlpha = 1; g.font = F(700, 52); g.fillText('twofess.kittera.com', W / 2, 1840);
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -3976,24 +3981,14 @@ details.pq textarea{min-height:90px}
       nt.appendChild(btn('btn mt', 'Дахин бөглөх', () => { lt = []; renderTest(); }));
       box.appendChild(nt);
     }
-    box.appendChild(el('p', 'step', 'Чиний сонголтын дүн'));
+    // 2026-12-10 (CEO «хэт сэргийлсэн, хүчгүй»): Чапманы тест шиг НЭГ хэлийг тод хэлнэ. Хувь, «оношилгоо биш» тайлбар
+    // харуулахгүй; таван хэлний оноо доор нугалаанд тоогоор (12-оос хэд). Тэнцвэл хоёуланг нэрлэнэ.
+    box.appendChild(el('p', 'step', 'Чиний хайрын хэл'));
     box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
-    if (!tie) box.appendChild(el('p', 'small', 'Дараа нь ' + llName(rk[1]) + ' (' + llPct(cm, rk[1]) + '%).'));
-    box.appendChild(el('p', 'small', 'Энэ удаа аль төрлийг хэр олон сонгосныг хувиар харууллаа. Энэ бол оношилгоо биш. Хайртдаа хэлээд, юу нь таарч, юу нь өөр байгааг ярилцаарай.'));
-    if (t.prev && t.prev.length) {
-      if (t.prev.length !== t.mine.length) {
-        box.appendChild(el('p', 'small', 'Өмнөх дүн ' + t.prev.length + ' асуулттай хуучин тестээр гарсан тул харьцуулахгүй.'));
-      } else {
-        const cp = llScore(t.prev);
-        const changes = LL.map((item, i) => ({ name: item.t, from: llPct(cp, i), to: llPct(cm, i) }))
-          .filter(x => Math.abs(x.to - x.from) >= 10)
-          .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from)).slice(0, 3);
-        const date = llDate(t.prev_at);
-        const prefix = date ? date + ' өдрийн дүнтэй харьцуулахад ' : 'Өмнөх дүнтэй харьцуулахад ';
-        const summary = changes.length ? changes.map(x => x.name + ' ' + x.from + '% → ' + x.to + '%').join(', ') + '.' : 'ойролцоо байна.';
-        box.appendChild(el('p', 'small', prefix + summary));
-      }
+    if (t.prev && t.prev.length === t.mine.length) {
+      const pt = llRank(llScore(t.prev))[0], date = llDate(t.prev_at);
+      box.appendChild(el('p', 'small', 'Өмнөх удаа' + (date ? ' (' + date + ')' : '') + (pt === top ? ' ч «' + LL[pt].t + '» гарсан.' : ' «' + LL[pt].t + '» гарсан байсан.')));
     }
     // Дүн таарсан эсэх (fit), хайртын хэлийг таах (guess). Хайрт бөглөсөн бол таахаас өмнө түүний дүнг нууна.
     const L = loveInfo;
@@ -4002,7 +3997,7 @@ details.pq textarea{min-height:90px}
     if (L && L.mine) {
       if (L.their_guess != null && LL[L.their_guess]) {
         const ok = llTopSet(cm).includes(L.their_guess);
-        box.appendChild(el('p', 'small ' + (ok ? 'lok' : 'lno'), pn + ' чиний хамгийн их сонгосон төрлийг «' + LL[L.their_guess].t + '» гэж таасан. ' + (ok ? 'Зөв таажээ ✓' : 'Таагаагүй.')));
+        box.appendChild(el('p', 'small ' + (ok ? 'lok' : 'lno'), pn + ' чиний хайрын хэлийг «' + LL[L.their_guess].t + '» гэж таасан. ' + (ok ? 'Зөв таажээ ✓' : 'Таагаагүй.')));
       }
       if (L.fit == null) {
         const f = el('div', 'lfit');
@@ -4020,7 +4015,7 @@ details.pq textarea{min-height:90px}
       if (more.partner && L.guess == null && !llSkipGuess) {
         hideTheirs = !!t.theirs;
         const g = el('div', 'lnote lguess');
-        g.appendChild(el('p', null, '🔮 ' + pn + ' аль төрлийг хамгийн их сонгосон бол? Таагаад үз.'));
+        g.appendChild(el('p', null, '🔮 ' + pn + ' ямар хайрын хэлтэй вэ? Таагаад үз.'));
         const row = el('div', 'tags');
         LL.forEach((x, i) => row.appendChild(btn('ftag', llName(i), async () => {
           row.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -4051,10 +4046,9 @@ details.pq textarea{min-height:90px}
       box.appendChild(el('p', 'lnote', 'Бие биеэсээ аль сонголт хамгийн их таалагдсаныг асуугаарай.'));
       const lg = el('p', 'llegend');
       [['', st.me || 'Чи'], ['p2', pn]].forEach(([cls, who]) => { const sp = el('span'); sp.appendChild(el('i', cls || null)); sp.appendChild(document.createTextNode(who)); lg.appendChild(sp); });
-      box.appendChild(lg);
-      box.appendChild(llBars(cm, ct));
+      box.appendChild(llAll(lg, llBars(cm, ct)));
     } else {
-      box.appendChild(llBars(cm));
+      box.appendChild(llAll(llBars(cm)));
       if (!t.theirs) box.appendChild(el('p', 'small mt', pn + ' хараахан бөглөөгүй. Бөглөмөгц хайртаа юугаар баярлуулахаа хоёулаа харна.'));
     }
     const lr = el('div', 'row mt');
@@ -4088,7 +4082,7 @@ details.pq textarea{min-height:90px}
       box.textContent = '';
       box.appendChild(el('p', 'step', '💗 Өнөөдрийн санаа'));
       box.appendChild(el('p', 'lday', tip));
-      box.appendChild(el('p', 'small', st.partner + ' хайрын хэлний тестэд «' + LL[lang].t + '» төрлийг их сонгосон.'));
+      box.appendChild(el('p', 'small', st.partner + (lang === rt[0] ? ' · хайрын хэл: ' : ' · хоёр дахь хайрын хэл: ') + llName(lang)));
       box.hidden = false;
       oneTip();
     } catch (e) { box.hidden = true; }

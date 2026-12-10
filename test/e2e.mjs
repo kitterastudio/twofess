@@ -315,7 +315,8 @@ try {
       await A.click('#ltest .opt');
     }
     await A.until(A.visible('#ltest .lhead'), 'хайрын хэлний дүн гарсан');
-    if (!/%/.test(await A.ev("document.querySelector('#ltest .lbars').textContent"))) throw new Error('хайрын хэлний хувь алга');
+    if (!/\d+\/12/.test(await A.ev("document.querySelector('#ltest .lall .lbars').textContent"))) throw new Error('хайрын хэлний оноо алга');
+    if (!/хайрын хэл/i.test(await A.ev("document.querySelector('#ltest .step').textContent"))) throw new Error('«Чиний хайрын хэл» гарчиг алга');
     // Дүн таарсан эсэх (нэг даралт), хайртын хэлийг таах
     await A.until(A.visible('#ltest .lfit .ftag'), 'хайрын хэлний «таарч байна уу» асуулт');
     await A.click('#ltest .lfit .ftag');
