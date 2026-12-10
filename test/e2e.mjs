@@ -337,6 +337,58 @@ try {
     await A.until("document.querySelector('#us-agenda').firstElementChild.id === 'anniv'", 'уулзалтыг арилгахад ой эхэнд гарсан');
   });
 
+  await step('Хувийн зураг, «Хэн нь илүү?», 7 хоногийн даалгавар, зөвлөмж', async () => {
+    // Хувийн зураг: А зураг оруулна → толгой, бүртгэл дээр; Б «Хамтдаа»-гийн хосын толгойд хоёр дугуй зураг харна.
+    await A.click('#b-account');
+    await A.until(A.visible('#b-av'), 'зураг нэмэх холбоос');
+    await A.ev(`(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d');
+      g.fillStyle = '#7c4dff'; g.fillRect(0, 0, 300, 200);
+      c.toBlob(b => { const dt = new DataTransfer(); dt.items.add(new File([b], 'a.png', { type: 'image/png' }));
+        const i = document.querySelector('#in-av'); i.files = dt.files; i.dispatchEvent(new Event('change')); }); return 1; })()`);
+    await A.until(A.visible('#acc-avatar img') + ' && ' + A.visible('#b-av-del'), 'зураг хадгалагдсан');
+    await A.click('#b-acc-back');
+    await A.until(A.visible('#avatar img'), 'толгойд зураг');
+    await B.go(APP);
+    await B.until(B.visible('#v-main'), 'Б үндсэн дэлгэц');
+    await B.click('.tab[data-tab="us"]');
+    await B.until(B.visible('#anniv .av2 img'), 'Б хосын толгойд А-гийн зураг');
+
+    // «Хэн нь илүү?»: А өөрийгөө сонгоно, Б А-г сонгоно → санал нийллээ
+    await A.click('.tab[data-tab="play"]');
+    await A.until(A.visible('#who-tool'), '«Хэн нь илүү?» хавтан');
+    await A.click('#who-tool > summary');
+    await A.until(A.visible('#who .who-btn'), '«Хэн нь илүү?» сонголт');
+    await A.click('#who .who-btn');
+    await A.until("(document.querySelector('#who .qnum') || {}).textContent === 'Асуулт 2 / 10'", '«Хэн нь илүү?» дараагийн асуулт');
+    await A.click('#who-tool > summary');
+    await B.click('.tab[data-tab="play"]');
+    await B.until(`${B.text('#us-sub-who')}.includes('хүлээж')`, 'Б-д А сонгоод хүлээж байна');
+    await B.click('#who-tool > summary');
+    await B.until(B.visible('#who .who-btn'), 'Б-гийн сонголт');
+    await B.ev("(document.querySelectorAll('#who .who-btn')[1].click(), 1)");
+    await B.until(`${B.text('#who')}.includes('Санал нийллээ')`, '«Хэн нь илүү?» дүн');
+    await B.click('#who-tool > summary');
+
+    // 7 хоногийн даалгавар: А «Хийлээ» → Б-д «хийчихсэн»
+    await A.click('.tab[data-tab="us"]');
+    await A.until(A.visible('#week-tool'), '7 хоногийн даалгаврын хавтан');
+    await A.click('#week-tool > summary');
+    await A.until(A.visible('#week .btn.wide'), '«Хийлээ» товч');
+    await A.click('#week .btn.wide');
+    await A.until(`${A.text('#week .wk-st')}.includes('хийсэн')`, 'даалгавар тэмдэглэгдсэн');
+    await A.click('#week-tool > summary');
+    await B.click('.tab[data-tab="us"]');
+    await B.until(`${B.text('#us-sub-week')}.includes('хийчихсэн')`, 'Б-д А хийсэн гэж харагдана');
+
+    // Хосын зөвлөмж: өнөөдрийн зөвлөмж онцлогдоно
+    await A.until(A.visible('#tips-tool'), 'зөвлөмжийн хавтан');
+    await A.click('#tips-tool > summary');
+    await A.until(A.visible('#tips .tip-today h3') + ' && document.querySelectorAll("#tips details.tip").length > 0', 'өнөөдрийн зөвлөмж');
+    await A.click('#tips-tool > summary');
+    await A.click('.tab[data-tab="today"]');
+    await B.click('.tab[data-tab="today"]');
+  });
+
   await step('Асуулт солиход ноорог, зураг зөвхөн баталсны дараа арилна', async () => {
     const draftUser = await user('Ноорог');
     const account = await api('tf_create', { name: 'Тест Ноорог', test: true });
