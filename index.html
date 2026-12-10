@@ -174,7 +174,13 @@ button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;curs
 .streak.in-sheet{border:0;padding:4px 0 0;margin:0}
 #answers{margin:4px 0 14px}
 #answers:has(.ans:not(.lock)){margin-bottom:0}
-.ans.lock{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+.ans.lock{background:var(--bg);border:1px dashed var(--line);border-radius:18px 18px 18px 6px;padding:12px 14px;max-width:92%}
+.ans.bub{border:0;margin:10px 0 0;padding:10px 14px 12px;border-radius:18px;max-width:88%;width:fit-content;min-width:min(60%,220px)}
+.ans.bub:first-of-type{margin-top:0;padding-top:10px}
+.ans.bub.them{background:var(--bg);border-bottom-left-radius:6px}
+.ans.bub.me{margin-left:auto;background:var(--soft);border-bottom-right-radius:6px}
+.ans.bub .who{font-size:12px;margin:0 0 2px}
+.ans.bub .txt{margin:0}
 .ans.lock:not(:first-child){margin-top:12px}
 .ans.lock.done{border-style:solid;border-color:var(--lockb);background:var(--soft)}
 .ans.lock .blur{filter:blur(5px);color:var(--ink);user-select:none;-webkit-user-select:none;margin:0 0 6px}
@@ -355,6 +361,8 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .us-panel{margin:0 16px;padding:12px 0 16px;border-top:1px solid var(--line)}
 .us-panel>:last-child{margin-bottom:0}
 #us-agenda h3{margin:0 0 6px;font-size:17px}
+#anniv .couple{margin:0;font-weight:750;font-size:15px;color:var(--acc2)}
+#anniv .ymd{margin:0 0 10px;font-weight:650}
 .us-setup{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #us-agenda .us-setup h3{flex:1 1 110px;min-width:0;margin:0}
 .us-setup .linkbtn{min-height:44px}
@@ -1121,8 +1129,9 @@ details.pq textarea{min-height:90px}
   }
   function catsEl(kind) { const n = el('span', 'cats'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = catsSvg(kind); return n; }
   document.querySelectorAll('[data-cats]').forEach(n => { n.innerHTML = catsSvg(n.dataset.cats); });
+  // Хариулт = чатын бөмбөлөг (2026-12-10, Paired, Agapé-тэй адил): өөрийнх баруун талд, хайртынх зүүн талд.
   function ansBlock(who, text, media) {
-    const d = el('div', 'ans');
+    const d = el('div', 'ans bub ' + (who === 'Чи' ? 'me' : 'them'));
     d.appendChild(el('p', 'who', who));
     const ph = media && !!PH[text];
     if (!ph) d.appendChild(el('p', 'txt', text));
@@ -2943,7 +2952,12 @@ details.pq textarea{min-height:90px}
     } else {
       const nx = q.next;
       if (!qPick || qPick.n !== nx.n) qPick = { n: nx.n, self: null };
-      box.appendChild(el('p', 'qnum mt', 'Өнөөдөр ' + q.left + ' асуулт үлдсэн'));
+      // Ахиц (2026-12-10, Paired-д бий): өнөөдрийн хэд дэх асуулт.
+      if (q.day && q.day >= q.left) {
+        const i = q.day - q.left + 1;
+        box.appendChild(el('p', 'qnum mt', 'Асуулт ' + i + ' / ' + q.day));
+        const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round((i - 1) / q.day * 100) + '%'; pg.appendChild(pf); box.appendChild(pg);
+      } else box.appendChild(el('p', 'qnum mt', 'Өнөөдөр ' + q.left + ' асуулт үлдсэн'));
       box.appendChild(el('p', 'q', nx.q));
       box.appendChild(el('p', 'step', '1. Чиний хариулт'));
       const o1 = el('div', 'opts');
@@ -3798,6 +3812,17 @@ details.pq textarea{min-height:90px}
     box.appendChild(row);
   }
 
+  // Хоёр огнооны хооронд хэдэн бүтэн жил, сар, өдөр (YYYY-MM-DD, УБ-ын огноо).
+  function ymdBetween(a, b) {
+    const [ay, am, ad] = a.split('-').map(Number), [by, bm, bd] = b.split('-').map(Number);
+    let mo = (by - ay) * 12 + (bm - am);
+    if (bd < ad) mo -= 1;
+    if (mo < 0) return { y: 0, m: 0, d: 0 };
+    // a + mo сар (сарын өдрийн тоогоор хавчина), үлдсэн нь өдөр: 01-31 → 03-01 = 1 сар 1 өдөр.
+    const tm = am - 1 + mo, ty = ay + Math.floor(tm / 12), mi = tm % 12;
+    const mid = Date.UTC(ty, mi, Math.min(ad, new Date(Date.UTC(ty, mi + 1, 0)).getUTCDate()));
+    return { y: Math.floor(mo / 12), m: mo % 12, d: Math.round((Date.UTC(by, bm - 1, bd) - mid) / 864e5) };
+  }
   function renderAnniv() {
     const box = $('anniv');
     if (annivEdit && document.activeElement?.matches('input') && box.contains(document.activeElement)) return;
@@ -3806,9 +3831,12 @@ details.pq textarea{min-height:90px}
     const a = st.anniv;
     const title = el('h3', null, 'Та хоёрын ой');
     if (a && !annivEdit) {
-      box.appendChild(title);
+      // Хосын толгой (2026-12-10, Paired-д бий): хоёр нэр, хамт байгаа хугацаа жил, сар, өдрөөр.
+      box.appendChild(el('p', 'couple', st.partner ? st.me + ' ба ' + st.partner : st.me));
       const t = ubToday(), days = dnum(t) - dnum(a);
       box.appendChild(el('p', 'big', days + ' өдөр'));
+      const ymd = ymdBetween(a, t);
+      if (ymd.y || ymd.m) box.appendChild(el('p', 'ymd', [ymd.y && ymd.y + ' жил', ymd.m && ymd.m + ' сар', ymd.d && ymd.d + ' өдөр'].filter(Boolean).join(' ') + ' хамт байна'));
       box.appendChild(el('p', 'small', 'Хамт байж эхэлсэн өдөр: ' + fmtDay(a)));
       // Дараагийн ой: энэ жил эсвэл ирэх жилийн ижил сар өдөр
       const y = +t.slice(0, 4), md = a.slice(4);
