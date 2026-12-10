@@ -457,6 +457,9 @@ details.pq textarea{min-height:90px}
 .drow .btn{flex:0 0 auto}
 .lbars{display:grid;gap:8px;margin:10px 0 0}
 .lbar{font-size:14px}
+.lico{width:22px;height:22px;border-radius:50%;object-fit:cover;object-position:50% 60%;vertical-align:-6px;margin-right:7px;background:#e6dcf6}
+.lftag{display:inline-flex;align-items:center;padding-left:6px}
+.lftag .lico{vertical-align:0}
 .lbar .lt{display:flex;justify-content:space-between;gap:8px}
 .lbar .pbar{height:8px}
 .lbar .pbar.p2 i{background:var(--p2)}
@@ -464,6 +467,8 @@ details.pq textarea{min-height:90px}
 .lpct{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
 .lhead{font-size:26px;font-weight:800;margin:2px 0 6px}
 .lall{margin:14px 0 0}
+.lart{display:flex;gap:10px;margin:8px 0 10px}
+.lart img{width:132px;height:132px;object-fit:cover;object-position:50% 62%;border-radius:24px;background:#e6dcf6;display:block}
 .lall>summary{cursor:pointer;font-size:14px;color:var(--mut)}
 .llegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:14px 0 0}
 .llegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--acc)}
@@ -4236,14 +4241,16 @@ details.pq textarea{min-height:90px}
   const llPct = (c, i) => Math.round(c[i] / llSum(c) * 100);
   const llFill = (c, i) => Math.min(1, c[i] / (llSum(c) * 2 / 5));
   const llRank = c => c.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0] || x[1] - y[1]).map(x => x[1]);
-  const llName = i => LL[i].e + ' ' + LL[i].t;
+  const llName = i => LL[i].t;
+  // Хэлний жижиг дугуй зураг (нэрийн өмнө), эможиний оронд.
+  const llIco = i => { const im = el('img', 'lico'); im.src = 'share/love-' + i + '.jpg'; im.alt = ''; im.decoding = 'async'; return im; };
   const llDate = s => s ? String(s).slice(0, 10).replace(/-/g, '.') : '';
   // c2 өгвөл хоёулангийн харьцуулалт: хэл бүрт хоёр багана (чи, хайрт чинь).
   function llBars(c, c2) {
     const w = el('div', 'lbars');
     llRank(c2 ? c.map((v, i) => llPct(c, i) + llPct(c2, i)) : c).forEach(i => {
       const b = el('div', 'lbar');
-      const t = el('div', 'lt'); t.appendChild(el('span', null, llName(i)));
+      const t = el('div', 'lt'), nm = el('span', null, llName(i)); nm.prepend(llIco(i)); t.appendChild(nm);
       t.appendChild(el('span', 'lpct', c2 ? llOf(c, i) + ' · ' + llOf(c2, i) : llOf(c, i)));
       b.appendChild(t);
       [[c, ''], ...(c2 ? [[c2, ' p2']] : [])].forEach(([x, cls]) => {
@@ -4254,6 +4261,12 @@ details.pq textarea{min-height:90px}
     return w;
   }
   // «12-оос 9»: тэр хэл гарсан удаагийн хэдийг сонгосон (30 асуултад хэл бүр 12, хуучин 15-д 6 удаа гарна).
+  // Хэлний хос муурын зураг (share/love-N.jpg): эможиний оронд, утас бүр дээр ижил харагдана.
+  function llArt(ids) {
+    const w = el('div', 'lart');
+    ids.forEach(i => { const im = el('img'); im.src = 'share/love-' + i + '.jpg'; im.alt = LL[i].t; im.decoding = 'async'; w.appendChild(im); });
+    return w;
+  }
   const llOf = (c, i) => c[i] + '/' + Math.round(llSum(c) * 2 / 5);
   function llAll(...parts) {
     const d = el('details', 'lall');
@@ -4273,27 +4286,32 @@ details.pq textarea{min-height:90px}
       const W = 1080, H = 1920, cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
-      g.fillStyle = c1; g.fillRect(0, 0, W, H);
+      let gr = g.createLinearGradient(0, 0, W, H);
+      gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
       try { await document.fonts.load('900 110px Golos', 'Өөдөр'); await document.fonts.load('600 46px Golos', 'Өөдөр'); } catch (e) {}
       const F = (w, px) => w + ' ' + px + 'px Golos, system-ui, sans-serif';
-      const [photo, cats] = await Promise.all([tfImg('together'), tfImg(top === 4 ? 'cats-hug' : 'cats-heart')]);
-      if (photo) { g.save(); g.beginPath(); g.rect(0, 0, W, 900); g.clip(); tfCover(g, photo, W, H, -300); g.restore(); }
-      // Зураг → хэлний өнгө (900-д бүрэн) → доод өнгө: ГАНЦ градиент, эс бөгөөс заагт зураас гарна.
-      let gr = g.createLinearGradient(0, 380, 0, H);
-      gr.addColorStop(0, hexA(c1, 0)); gr.addColorStop((900 - 380) / (H - 380), hexA(c1, 1)); gr.addColorStop(1, c2);
-      g.fillStyle = gr; g.fillRect(0, 380, W, H - 380);
-      gr = g.createLinearGradient(0, 0, 0, 240);
-      gr.addColorStop(0, 'rgba(20,10,60,.45)'); gr.addColorStop(1, 'rgba(20,10,60,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, W, 240);
+      // Гол дүр = тухайн хэлний хос муурын зураг (share/love-N.jpg, 3:4), дөрвөлжин цонхонд. Байхгүй бол эможи.
+      const art = await tfImg('love-' + top);
       tfLogo(g, F);
-      if (cats) tfBadge(g, cats, W / 2, 800, 126);
+      // Зураг + бичвэрийн багцыг лого ба хөлийн хооронд босоогоор төвлөрүүлнэ (S + 440 = багцын өндөр).
+      const S = 860, ax = (W - S) / 2, ay = 180 + Math.round((1700 - 180 - (S + 440)) / 2);
+      if (art) {
+        const sw = art.naturalWidth, sy = Math.max(0, (art.naturalHeight - sw) / 2);
+        g.save(); g.shadowColor = 'rgba(20,10,60,.28)'; g.shadowBlur = 50; g.shadowOffsetY = 18;
+        rrect(g, ax, ay, S, S, 64); g.fillStyle = '#fff'; g.fill(); g.restore();
+        g.save(); rrect(g, ax + 14, ay + 14, S - 28, S - 28, 52); g.clip();
+        g.drawImage(art, 0, sy, sw, sw, ax + 14, ay + 14, S - 28, S - 28); g.restore();
+      } else {
+        g.textAlign = 'center'; g.font = '260px system-ui, sans-serif'; g.fillText(LL[top].e, W / 2, ay + S / 2 + 90);
+      }
       g.textAlign = 'center'; g.fillStyle = '#fff';
-      g.globalAlpha = .92; g.font = F(700, 46); g.fillText('Миний хайрын хэл', W / 2, 1050); g.globalAlpha = 1;
-      g.font = '150px system-ui, sans-serif'; g.fillText(LL[top].e, W / 2, 1225);
+      g.globalAlpha = .92; g.font = F(700, 46); g.fillText('Миний хайрын хэл', W / 2, ay + S + 120); g.globalAlpha = 1;
       g.font = F(900, 110);
       const nm = wrapLines(g, LL[top].t, W - 140, 2);
-      nm.forEach((ln, k) => g.fillText(ln, W / 2, 1380 + k * 114));
-      const y0 = 1380 + (nm.length - 1) * 114 + 86;
+      const yN = ay + S + 252;
+      nm.forEach((ln, k) => g.fillText(ln, W / 2, yN + k * 114));
+      const y0 = yN + (nm.length - 1) * 114 + 86;
       g.globalAlpha = .93; g.font = F(500, 46);
       wrapLines(g, LL[top].d, W - 220, 3).forEach((ln, k) => g.fillText(ln, W / 2, y0 + k * 62));
       g.globalAlpha = 1;
@@ -4354,7 +4372,8 @@ details.pq textarea{min-height:90px}
     // 2026-12-10 (CEO «хэт сэргийлсэн, хүчгүй»): Чапманы тест шиг НЭГ хэлийг тод хэлнэ. Хувь, «оношилгоо биш» тайлбар
     // харуулахгүй; таван хэлний оноо доор нугалаанд тоогоор (12-оос хэд). Тэнцвэл хоёуланг нэрлэнэ.
     box.appendChild(el('p', 'step', 'Чиний хайрын хэл'));
-    box.appendChild(el('p', 'lhead', llName(top) + (tie ? ' ба ' + llName(rk[1]) : '')));
+    box.appendChild(llArt(tie ? [top, rk[1]] : [top]));
+    box.appendChild(el('p', 'lhead', LL[top].t + (tie ? ' ба ' + LL[rk[1]].t : '')));
     box.appendChild(el('p', 'small', LL[top].d + (tie ? ' ' + LL[rk[1]].d : '')));
     if (t.prev && t.prev.length === t.mine.length) {
       const pt = llRank(llScore(t.prev))[0], date = llDate(t.prev_at);
@@ -4387,12 +4406,13 @@ details.pq textarea{min-height:90px}
         const g = el('div', 'lnote lguess');
         g.appendChild(el('p', null, '🔮 ' + pn + ' ямар хайрын хэлтэй вэ? Таагаад үз.'));
         const row = el('div', 'tags');
-        LL.forEach((x, i) => row.appendChild(btn('ftag', llName(i), async () => {
+        LL.forEach((x, i) => row.appendChild(btn('ftag lftag', llName(i), async () => {
           row.querySelectorAll('button').forEach(b => { b.disabled = true; });
           const r = await rpc('tf_test_guess', { token, guess: i });
           if (!r.ok) { toast(WHY[r.why] || WHY.err); return renderTest(); }
           L.guess = i; renderTest();
         })));
+        row.querySelectorAll('.lftag').forEach((b, i) => b.prepend(llIco(i)));
         g.appendChild(row);
         if (t.theirs) g.appendChild(btn('linkbtn mt', 'Алгасаад дүнг харах', () => { llSkipGuess = true; renderTest(); }));
         box.appendChild(g);
@@ -4406,7 +4426,8 @@ details.pq textarea{min-height:90px}
       const ct = llScore(t.theirs), rt = llRank(ct), tt = rt[0], ttie = ct[rt[1]] === ct[tt];
 
       box.appendChild(el('p', 'step', '💗 ' + pn + ' юунд хамгийн их баярладаг вэ'));
-      box.appendChild(el('p', 'lhead', llName(tt) + (ttie ? ' ба ' + llName(rt[1]) : '')));
+      box.appendChild(llArt(ttie ? [tt, rt[1]] : [tt]));
+      box.appendChild(el('p', 'lhead', LL[tt].t + (ttie ? ' ба ' + LL[rt[1]].t : '')));
       box.appendChild(el('p', 'small', 'Хайртаа баярлуулах арга:'));
       const ul = el('ul', 'ltip');
       LL[tt].tips.slice(0, 3).forEach(x => ul.appendChild(el('li', null, x)));
