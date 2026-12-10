@@ -3157,6 +3157,10 @@ details.pq textarea{min-height:90px}
     }
     if (!st.partner) box.appendChild(el('p', 'small', 'Хайрт чинь нэгдсэний дараа хоёулаа тоглоно. Чи одоо ч сонгож болно.'));
     if (w.wait) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + w.wait + ' асуултад сонгочихоод чамайг хүлээж байна.'));
+    // Миний сонголт хайртын хариуг хүлээж байна: хайрт нь хэзээ харахыг хэлнэ (2026-12-10, тоглосон хүн «харагдахгүй байна» гэж бодож байв).
+    const mineWait = Math.max(0, (w.mine || 0) - (w.n || 0));
+    if (st.partner && mineWait) box.appendChild(el('p', 'small', 'Чиний ' + mineWait + ' сонголт хайртынхаа хариуг хүлээж байна. ' + pn +
+      ' «Тоглох» хэсгийг нээхэд эхэнд нь гарна, сонгомогц үр дүн энд нээгдэнэ.'));
     if (!w.next) box.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
     else if (!w.left) box.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + w.day + ' асуултад хариуллаа. Маргааш дахин тоглоорой.'));
     else {
@@ -4693,13 +4697,21 @@ details.pq textarea{min-height:90px}
   function renderPlayNext() {
     const box = $('play-next');
     if (!more) { box.hidden = true; return; }
-    // Зөвхөн багцын санал (2026-12-10): «Хэр сайн мэдэх вэ?» өөрийн хавтантай тул энд давхардуулахгүй.
-    const pn = more.partner || 'Хайрт чинь', packs = more.packs || [];
+    // Хайрт чинь тоглочихоод хүлээж байгаа зүйл ЭХЭНД: багц, «Хэн нь илүү?», «Хэр сайн мэдэх вэ?»-гоос хамгийн олон асуулттай нь
+    // (2026-12-10, CEO «Хэн нь илүү? нөгөө хүндээ харагдахгүй»: өмнө нь зөвхөн багцыг санал болгож, «Хэн нь илүү?» доор нуугддаг байв).
+    // Хүлээж буй зүйл байхгүй бол эхэлсэн багцаа үргэлжлүүлэх санал.
+    const pn = more.partner || 'Хайрт чинь', packs = more.packs || [], w = more.who || {}, q = more.quiz || {};
     let txt = '', go = null;
     const label = 'Үргэлжлүүлэх';
+    const tool = id => () => { const d = $(id); if (d) d.open = true; };
+    const waits = [];
     const waitPack = packs.filter(k => k.wait > 0).sort((a, b) => b.wait - a.wait)[0];
+    if (waitPack) waits.push({ n: waitPack.wait, txt: pn + ' «' + waitPack.t + '» багцад ' + waitPack.wait + ' асуултад хариулаад чамайг хүлээж байна.', go: () => openPack(waitPack.id) });
+    if (w.wait && w.next && w.left) waits.push({ n: w.wait, txt: pn + ' «Хэн нь илүү?»-д ' + w.wait + ' асуултад сонгочихоод чамайг хүлээж байна.', go: tool('who-tool') });
+    if (q.wait && q.next && q.left) waits.push({ n: q.wait, txt: pn + ' «Хэр сайн мэдэх вэ?»-д ' + q.wait + ' асуултад хариулаад чамайг хүлээж байна.', go: tool('quiz-tool') });
+    const top = waits.sort((a, b) => b.n - a.n)[0];
     const midPack = packs.filter(k => k.mine > 0 && k.mine < k.n).sort((a, b) => b.mine / b.n - a.mine / a.n)[0];
-    if (waitPack) { txt = pn + ' «' + waitPack.t + '» багцад ' + waitPack.wait + ' асуултад хариулаад чамайг хүлээж байна.'; go = () => openPack(waitPack.id); }
+    if (top) { txt = top.txt; go = top.go; }
     else if (midPack) { txt = '«' + midPack.t + '» багцаа үргэлжлүүл: ' + midPack.mine + '/' + midPack.n + ' асуулт.'; go = () => openPack(midPack.id); }
     box.hidden = !go;
     if (!go) return;

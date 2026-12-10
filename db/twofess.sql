@@ -274,7 +274,7 @@ create table if not exists tf_visits (
 alter table tf_visits drop constraint if exists tf_visits_kind_check;
 alter table tf_visits add constraint tf_visits_kind_check check (kind in ('home', 'try', 'join', 'joinans', 'share'));           -- «Өөр асуулт»: өдөрт нэг удаа (2026-12-08)
 alter table tf_members add column if not exists ping_at timestamptz;      -- сэтгэл хөдлөл, сэтгэгдлийн мэдэгдэл (2 минутад нэг)
-alter table tf_members add column if not exists play_push_at timestamptz; -- багц, «Хэр сайн мэдэх вэ?»-гийн мэдэгдэл (цагт нэг)
+alter table tf_members add column if not exists play_push_at timestamptz; -- 2026-12-10-нөөс ашиглахгүй (tf_play_note)
 
 create table if not exists tf_reacts (
   member_id   bigint not null references tf_members(id),
@@ -552,6 +552,20 @@ begin
   exception when others then null;
   end;
   perform tf_push_enqueue(v_member, coalesce(v_push, v_body), v_kind);
+end $$;
+
+-- Тоглоомын мэдэгдэл (багц, «Хэр сайн мэдэх вэ?», «Хэн нь илүү?»): ТОГЛООМ БҮРД хайртад цагт нэг (go-ийн эхний хэсгээр: pack,
+-- quiz, who). Өмнө нь бүх тоглоомд НЭГ хязгаар (tf_members.play_push_at) байсан тул багцын мэдэгдлийн дараах цагт «Хэн нь илүү?»
+-- тоглосныг хайрт нь огт мэддэггүй байв (2026-12-10, CEO «нөгөө хүндээ харагдахгүй»). Хязгаарласан мэдэгдэл хойшлохгүй, ирэхгүй.
+create or replace function public.tf_play_note(v_to bigint, v_body text, v_go text)
+returns void language plpgsql set search_path = public, pg_temp as $$
+begin
+  if v_to is null then return; end if;
+  if exists (select 1 from tf_notes where member_id = v_to and kind = 'play'
+              and split_part(go, ':', 1) = split_part(v_go, ':', 1) and created_at > now() - interval '1 hour') then
+    return;
+  end if;
+  perform tf_note(v_to, v_body, 'play', v_go);
 end $$;
 
 -- Токеноос хүн: анхны токен (tf_members) эсвэл имэйлээр нэвтэрсэн утасных (tf_tokens). Олдохгүй бол null.
@@ -1979,11 +1993,10 @@ begin
     return jsonb_build_object('ok', false, 'why', 'done'); end if;
   insert into tf_pack_a (member_id, couple_id, pack, n, a) values (m.id, m.couple_id, k.id, v_n, v_a);
   v_partner := tf_partner(m.id);
-  if v_partner is not null and (m.play_push_at is null or m.play_push_at < now() - interval '1 hour') then
-    update tf_members set play_push_at = now() where id = m.id;
-    perform tf_note(v_partner, m.name || ' «' || k.title || '» багцын нэг асуултад хариуллаа. ' ||
+  if v_partner is not null then
+    perform tf_play_note(v_partner, m.name || ' «' || k.title || '» багцын нэг асуултад хариуллаа. ' ||
       case when exists (select 1 from tf_pack_a where member_id = v_partner and pack = k.id and n = v_n)
-           then 'Та хоёрын хариулт нээгдлээ.' else 'Чиний ээлж.' end, 'play', 'pack:' || k.id);
+           then 'Та хоёрын хариулт нээгдлээ.' else 'Чиний ээлж.' end, 'pack:' || k.id);
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -2016,11 +2029,10 @@ begin
   end if;
   insert into tf_quiz_a (member_id, couple_id, n, self, guess) values (m.id, m.couple_id, v_n, v_s, v_g);
   v_partner := tf_partner(m.id);
-  if v_partner is not null and (m.play_push_at is null or m.play_push_at < now() - interval '1 hour') then
-    update tf_members set play_push_at = now() where id = m.id;
-    perform tf_note(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
+  if v_partner is not null then
+    perform tf_play_note(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
       case when exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
-           then 'Тааврын дүн гарлаа.' else 'Чиний ээлж.' end, 'play', 'quiz');
+           then 'Тааврын дүн гарлаа.' else 'Чиний ээлж.' end, 'quiz');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -2051,11 +2063,10 @@ begin
   end if;
   insert into tf_who_a (member_id, couple_id, n, pick) values (m.id, m.couple_id, v_n, v_pick);
   v_partner := tf_partner(m.id);
-  if v_partner is not null and (m.play_push_at is null or m.play_push_at < now() - interval '1 hour') then
-    update tf_members set play_push_at = now() where id = m.id;
-    perform tf_note(v_partner, m.name || ' «Хэн нь илүү?» тоглолоо. ' ||
+  if v_partner is not null then
+    perform tf_play_note(v_partner, m.name || ' «Хэн нь илүү?» тоглолоо. ' ||
       case when exists (select 1 from tf_who_a where member_id = v_partner and n = v_n)
-           then 'Та хоёрын сонголт нээгдлээ.' else 'Чиний ээлж.' end, 'play', 'who');
+           then 'Та хоёрын сонголт нээгдлээ.' else 'Чиний ээлж.' end, 'who');
   end if;
   return jsonb_build_object('ok', true);
 exception when others then
@@ -2594,7 +2605,7 @@ revoke all on function public.tf_today(), public.tf_ip_hash(), public.tf_hash(te
   public.tf_clean_name(text), public.tf_advance(bigint), public.tf_advance_on(bigint, date),
   public.tf_push_enqueue(bigint, text), public.tf_push_enqueue(bigint, text, text), public.tf_push_daily(timestamptz),
   public.tf_next_pos(bigint), public.tf_repair_plan(bigint), public.tf_media_ref(bigint),
-  public.tf_note(bigint, text, text, text, text) from public, anon, authenticated;
+  public.tf_note(bigint, text, text, text, text), public.tf_play_note(bigint, text, text) from public, anon, authenticated;
 revoke all on function public.tf_dev(text), public.tf_src(text) from public, anon, authenticated;
 revoke all on function public.tf_auth(text), public.tf_mail_on(), public.tf_email_norm(text), public.tf_email_hash(text),
   public.tf_email_hint(text), public.tf_code_new(), public.tf_code_hash(bigint, text), public.tf_mail_room(boolean),

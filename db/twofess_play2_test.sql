@@ -54,6 +54,10 @@ begin
   update tf_couples set created_at = now() where id = cid;
 
   -- ── «Хэн нь илүү?»: хоёулаа сонгосон бол л нээгдэнэ, тохирсон = өөр өөр тал ──
+  -- Өмнө нь багцын мэдэгдэл явсан ч «Хэн нь илүү?»-гийн мэдэгдэл хаагдахгүй (2026-12-10 алдаа: цагт нэг гэсэн хязгаар бүх
+  -- тоглоомд НЭГ байсан тул багцын дараах цагт «Хэн нь илүү?» тоглосныг хайрт нь огт мэддэггүй байв).
+  perform tf_note(mb, 'Өмнөх багцын мэдэгдэл', 'play', 'pack:x');
+  update tf_members set play_push_at = now() where id = ma;
   assert tf_who_answer(json_build_object('token', ta, 'n', 9000, 'pick', 2))->>'why' = 'bad', 'who bad pick';
   assert (tf_who_answer(json_build_object('token', ta, 'n', 9000, 'pick', 0))->>'ok')::boolean, 'who a';
   assert tf_who_answer(json_build_object('token', ta, 'n', 9000, 'pick', 1))->>'why' = 'done', 'who twice';
@@ -67,7 +71,11 @@ begin
   r := tf_more(json_build_object('token', ta));
   assert (r->'who'->>'agree')::int = 1 and (r->'who'->>'n')::int = 1, 'agree ' || (r->'who')::text;
   assert exists (select 1 from jsonb_array_elements(r->'who'->'res') x where (x->>'n')::int = 9000 and (x->>'mp')::int = 0 and (x->>'tp')::int = 1), 'res';
-  assert exists (select 1 from tf_notes where member_id = mb and go = 'who'), 'who note';
+  assert exists (select 1 from tf_notes where member_id = mb and go = 'who'), 'who note after pack note';
+  -- Нэг тоглоомд цагт нэг мэдэгдэл: А дахин тоглоход Б-д хоёр дахь мэдэгдэл очихгүй.
+  select n into v_n from tf_who_q where live and n <> 9000 order by n limit 1;
+  assert (tf_who_answer(json_build_object('token', ta, 'n', v_n, 'pick', 0))->>'ok')::boolean, 'who a second';
+  assert (select count(*) from tf_notes where member_id = mb and go = 'who') = 1, 'who note once per hour';
 
   -- ── 7 хоногийн даалгавар: долоо хоногт нэг, хоёулаа хийвэл биелнэ, нэг удаа солино ──
   r := tf_more(json_build_object('token', ta));

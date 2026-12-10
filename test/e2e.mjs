@@ -360,10 +360,13 @@ try {
     await A.until(A.visible('#who .who-btn'), '«Хэн нь илүү?» сонголт');
     await A.click('#who .who-btn');
     await A.until("(document.querySelector('#who .qnum') || {}).textContent === 'Асуулт 2 / 10'", '«Хэн нь илүү?» дараагийн асуулт');
+    await A.until(`${A.text('#who')}.includes('хайртынхаа хариуг хүлээж')`, 'А-д сонголт нь хайртыг хүлээж байгаа нь харагдана');
     await A.click('#who-tool > summary');
     await B.click('.tab[data-tab="play"]');
     await B.until(`${B.text('#us-sub-who')}.includes('хүлээж')`, 'Б-д А сонгоод хүлээж байна');
-    await B.click('#who-tool > summary');
+    // «Дараагийнх» карт хайрт хүлээж буй «Хэн нь илүү?»-г санал болгоно (2026-12-10: өмнө нь зөвхөн багцыг, «Хэн нь илүү?» доор нуугддаг байв)
+    await B.until(B.visible('#play-next') + ` && ${B.text('#play-next')}.includes('Хэн нь илүү')`, 'Б-гийн «Дараагийнх» картад «Хэн нь илүү?»');
+    await B.click('#play-next .btn');
     await B.until(B.visible('#who .who-btn'), 'Б-гийн сонголт');
     await B.ev("(document.querySelectorAll('#who .who-btn')[1].click(), 1)");
     await B.until(`${B.text('#who')}.includes('Санал нийллээ')`, '«Хэн нь илүү?» дүн');
