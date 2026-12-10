@@ -333,8 +333,21 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .ut-tx b{font-size:16px;font-weight:750;line-height:1.25}
 .ut-sub{font-size:13px;color:var(--mut);line-height:1.3}
 .ut-sub:empty{display:none}
-#t-us.sub #us-agenda,#t-us.sub .us-tool:not([open]){display:none}
-#t-us.sub .us-tools{grid-template-columns:minmax(0,1fr);margin-top:12px}
+#t-us.sub #us-agenda,#t-play.sub :is(#play-next,#packs),.sub .us-tool:not([open]){display:none}
+.sub .us-tools{grid-template-columns:minmax(0,1fr);margin-top:12px}
+/* Тоглох (2026-12-10): «Хэр сайн мэдэх вэ?» нэг өргөн хавтан, багц 2 багана хавтан. */
+.play-tools{grid-template-columns:minmax(0,1fr)}
+.us-tool.wide>summary{flex-direction:row;align-items:center;min-height:76px}
+#packs{margin:22px 0 0}
+#packs>h2{margin:0 2px 4px}
+#packs>.small{margin:0 2px}
+#packs .plist{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#packs .pitem{flex-direction:column;align-items:flex-start;gap:8px;min-height:118px;padding:14px;border-radius:var(--r);background:var(--card)}
+#packs .pitem .pe{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--soft);font-size:22px;line-height:1}
+#packs .pitem .pt{width:100%}
+#packs .pitem .pt b{font-size:16px;line-height:1.25}
+#packs .pitem .chip{white-space:normal}
+.pnext .cats{float:right;width:84px;margin:-8px -6px 4px 10px}
 .us-tool[open]>summary{flex-direction:row;align-items:center;min-height:56px;gap:12px;padding:10px 16px}
 .us-tool[open]>summary::before{content:"";flex:none;width:10px;height:10px;margin:0 2px 0 4px;border-left:2.5px solid var(--acc2);border-bottom:2.5px solid var(--acc2);transform:rotate(45deg)}
 .us-tool[open] :is(.ut-ic,.ut-sub){display:none}
@@ -439,8 +452,22 @@ details.pq textarea{min-height:90px}
 .cats{display:block;line-height:0}
 .cats svg{display:block;width:100%;height:auto}
 .cats.hero{width:min(210px,58vw);margin:0 0 4px -10px}
-#invite .cats,#anniv .cats,.talk .cats,.ans.lock .cats{float:right;margin:-6px -6px 4px 10px}
-#invite .cats{width:96px}
+#invite .cats,#ended .cats,#anniv .cats,.talk .cats,.ans.lock .cats{float:right;margin:-6px -6px 4px 10px}
+#invite .cats,#ended .cats{width:96px}
+.cats.hero+h1{margin-top:0}
+.memempty{text-align:center;padding:6px 0 0}
+.memempty .cats{width:150px;margin:0 auto 6px}
+/* «Миний бүртгэл»-ийн ховор үйлдлүүд нэг картанд мөр мөрөөр (2026-12-10). */
+.acc-group{padding-top:4px;padding-bottom:4px}
+.acc-group>details{margin:0;padding:2px 0;border-top:1px solid var(--line)}
+.acc-group>details:first-child{border-top:0}
+.acc-group>details>summary{display:flex;align-items:center;min-height:50px;color:var(--ink);font-size:15px;font-weight:600;list-style:none}
+.acc-group>details>summary::-webkit-details-marker{display:none}
+.acc-group>details>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg)}
+.acc-group>details[open]>summary::after{transform:rotate(45deg)}
+#del-box>summary{color:var(--danger-text)}
+.acc-group>details[open]{padding-bottom:14px}
+.acc-group>details>p{margin-top:4px}
 #anniv .cats{width:104px}
 .talk .cats{width:78px}
 .ans.lock .cats{width:72px;margin-top:-2px}
@@ -538,6 +565,7 @@ details.pq textarea{min-height:90px}
   </section>
 
   <section id="v-join" hidden>
+    <span class="cats hero" data-cats="alone" aria-hidden="true"></span>
     <h1 id="join-title">Чамайг урьж байна</h1>
     <p class="lead" id="join-lead">Имэйлээрээ бүртгүүлээд нэгд. Өдөр бүр нэг асуулт ирнэ. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.</p>
     <div id="join-slot"></div>
@@ -600,6 +628,7 @@ details.pq textarea{min-height:90px}
     </div>
 
     <div class="card" id="ended" hidden>
+      <span class="cats" data-cats="alone" aria-hidden="true"></span>
       <h2>Хос дууссан</h2>
       <p class="small" id="ended-text"></p>
       <button class="btn wide" type="button" id="b-restart">Шинэ хос эхлүүлэх</button>
@@ -681,8 +710,10 @@ details.pq textarea{min-height:90px}
     <div id="t-play" hidden>
       <div id="play-main">
         <div class="card pnext" id="play-next" hidden></div>
-        <div class="card" id="quiz"></div>
-        <div class="card" id="packs"></div>
+        <div class="us-tools play-tools">
+          <details class="us-tool wide" id="quiz-tool"><summary><span class="ut-ic" aria-hidden="true">🎯</span><span class="ut-tx"><b>Хэр сайн мэдэх вэ?<span class="tbadge" id="tb-quiz" hidden></span></b><span class="ut-sub" id="us-sub-quiz"></span></span></summary><div class="us-panel" id="quiz"></div></details>
+        </div>
+        <section id="packs"></section>
       </div>
       <div id="pack-view" hidden></div>
     </div>
@@ -761,14 +792,15 @@ details.pq textarea{min-height:90px}
       <div id="n-body"></div>
     </div>
 
-    <details class="more card">
+    <div class="card acc-group">
+    <details class="more">
       <summary>Утсаа солих бол</summary>
       <p id="more-link-text">Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга. Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.</p>
       <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" id="b-copy-me">Өөрийн холбоосыг хуулах</button></div>
       <p>iPhone дээрх Safari хөтөч долоо хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болдог. Нүүр дэлгэцэндээ нэмбэл энэ асуудал гарахгүй.</p>
     </details>
 
-    <details class="more card" id="end-box" hidden>
+    <details class="more" id="end-box" hidden>
       <summary>Хосоо дуусгах</summary>
       <p>Хосоо дуусгавал шинэ асуулт ирэхгүй, өмнөх хариултууд ч та хоёрт харагдахгүй. Хариултууд устахгүй. Дахин хамт тоглох бол шинээр урилга илгээнэ.</p>
       <div class="row mt" id="end-ask"><button class="btn ghost" type="button" id="b-end">Хосоо дуусгах</button></div>
@@ -776,21 +808,22 @@ details.pq textarea{min-height:90px}
       <p class="err" id="err-end" hidden></p>
     </details>
 
-    <div class="card" id="logout-box">
-      <h2>Энэ утаснаас гарах</h2>
+    <details class="more" id="logout-box">
+      <summary>Энэ утаснаас гарах</summary>
       <p class="small" id="logout-text"></p>
       <p class="small warn" id="lo-warn" hidden>Имэйл холбоогүй тул буцаж орохдоо өөрийн холбоос хэрэгтэй. Холбоосоо хадгалаагүй бол хосоо алдана.</p>
       <div class="row mt" id="lo-ask"><button class="btn ghost" type="button" id="b-logout">Гарах</button></div>
       <div class="row mt" id="lo-confirm" hidden><button class="btn" type="button" id="b-logout-yes">Тийм, гарах</button><button class="btn ghost" type="button" id="b-logout-no">Болих</button></div>
-    </div>
+    </details>
 
-    <details class="more card" id="del-box">
+    <details class="more" id="del-box">
       <summary>Бүртгэлээ устгах</summary>
       <p>Нэр, имэйл, бүх хариулт чинь бүрмөсөн устана. Хайрт чинь чиний хариултыг харахаа болино. Буцаах боломжгүй.</p>
       <div class="row mt" id="del-ask"><button class="btn ghost danger" type="button" id="b-del">Бүртгэлээ устгах</button></div>
       <div class="row mt" id="del-confirm" hidden><button class="btn danger" type="button" id="b-del-yes">Бүрмөсөн устгах</button><button class="btn ghost" type="button" id="b-del-no">Болих</button></div>
       <p class="err" id="err-del" hidden></p>
     </details>
+    </div>
   </section>
 
   <p class="foot">Twofess · <a href="https://kittera.com/">Kittera</a></p>
@@ -2594,7 +2627,7 @@ details.pq textarea{min-height:90px}
   $('b-account').addEventListener('click', () => (inAccount ? closeAccount() : openAccount()));
   $('b-acc-back').addEventListener('click', closeAccount);
   function resetConfirms() {
-    $('lo-ask').hidden = false; $('lo-confirm').hidden = true; $('lo-warn').hidden = true;
+    $('lo-ask').hidden = false; $('lo-confirm').hidden = true; $('lo-warn').hidden = true; $('logout-box').open = false;
     $('del-ask').hidden = false; $('del-confirm').hidden = true; $('err-del').hidden = true; $('del-box').open = false;
     $('err-rename').hidden = true;
   }
@@ -2763,7 +2796,7 @@ details.pq textarea{min-height:90px}
   usTools.forEach(d => d.addEventListener('toggle', () => {
     if (d.open) usTools.forEach(o => { if (o !== d && o.open) o.open = false; });
     const any = usTools.some(o => o.open);
-    $('t-us').classList.toggle('sub', any);
+    ['t-us', 't-play'].forEach(h => $(h).classList.toggle('sub', usTools.some(o => o.open && $(h).contains(o))));
     const inState = !!(history.state && history.state.tfus);
     if (any && !inState) { try { history.pushState({ tfus: 1 }, ''); } catch (e) {} }
     else if (!any && inState) { usBackSkip = true; history.back(); }
@@ -2889,7 +2922,10 @@ details.pq textarea{min-height:90px}
     if (!more) return loadingP(box);
     const q = more.quiz, pn = more.partner || 'Хайрт чинь';
     box.textContent = '';
-    const hr = el('div', 'h-row'); hr.appendChild(el('h2', null, 'Хэр сайн мэдэх вэ?')); box.appendChild(hr);
+    // Гарчиг хавтан дээр (#quiz-tool). Хавтангийн төлөв, хайрт хүлээж буй тоо.
+    $('us-sub-quiz').textContent = !q.next ? 'Бүх асуултад хариулсан' : !q.left ? 'Маргааш дахин тоглоно'
+      : q.wait ? pn + ' хариулаад чамайг хүлээж байна' : 'Өнөөдөр ' + q.left + ' асуулт';
+    $('tb-quiz').hidden = !q.wait; $('tb-quiz').textContent = q.wait > 9 ? '9+' : String(q.wait || '');
     box.appendChild(el('p', 'small', 'Эхлээд өөрийнхөө хариултыг сонго. Дараа нь ' + (more.partner || 'хайрт чинь') + ' юу гэж хариулахыг таа. Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.'));
     if (q.n) {
       const sc = el('div', 'score');
@@ -2952,7 +2988,7 @@ details.pq textarea{min-height:90px}
     if (!more) return loadingP(box);
     box.textContent = '';
     box.appendChild(el('h2', null, 'Асуултын багц'));
-    box.appendChild(el('p', 'small', 'Сэдвээ сонгоод хүссэн асуултдаа хариул. Хоёулаа хариулсны дараа нээгдэнэ.'));
+    box.appendChild(el('p', 'small', 'Сэдвээ сонгоод хариул. Хоёулаа хариулсны дараа нээгдэнэ.'));
     const list = el('div', 'plist');
     const today = ubToday(), on = k => seasonOn(k, today) ? 1 : 0;
     (more.packs || []).slice().sort((a, b) => on(b) - on(a)).forEach(k => {
@@ -2960,7 +2996,8 @@ details.pq textarea{min-height:90px}
       b.appendChild(el('span', 'pe', k.e));
       const t = el('span', 'pt');
       t.appendChild(el('b', null, k.t));
-      t.appendChild(el('span', null, k.d + ' · хоёулаа ' + k.both + '/' + k.n));
+      t.appendChild(el('span', null, 'Хоёулаа ' + k.both + '/' + k.n));
+      b.title = k.d;
       const bar = el('span', 'pbar'); const i = el('i'); i.style.width = (k.n ? Math.round(k.both / k.n * 100) : 0) + '%'; bar.appendChild(i);
       t.appendChild(bar);
       if (on(k)) t.appendChild(el('span', 'chip hot', 'Баяр ойртлоо'));
@@ -3367,7 +3404,7 @@ details.pq textarea{min-height:90px}
     renderTabs();
     window.scrollTo(0, 0);
     if (t !== 'today') { renderMore(); loadMore(); }
-    if (t === 'us' && !['mem', 'dates', 'test'].includes(g)) closeUsTools();
+    if (!['mem', 'dates', 'test', 'quiz'].includes(g)) closeUsTools();
     const reveal = id => {
       const n = $(id); if (!n) return;
       const d = n.closest('details');
@@ -3525,7 +3562,12 @@ details.pq textarea{min-height:90px}
         tl.appendChild(it);
       });
       box.appendChild(tl);
-    } else if (!memForm) box.appendChild(el('p', 'small mt', 'Анхны дурсамжаа нэм: анх уулзсан өдөр, анхны аялал, ой…'));
+    } else if (!memForm) {
+      const e = el('div', 'memempty');
+      e.appendChild(catsEl('both'));
+      e.appendChild(el('p', 'small', 'Анхны дурсамжаа нэм: анх уулзсан өдөр, анхны аялал, ой…'));
+      box.appendChild(e);
+    }
   }
 
   // ── Өдрийн сэтгэл санаа (2026-12-09, Paired, Couple Joy-д бий): нэг товчоор, хайрт нь шууд харна (tf_mood) ──
@@ -4225,17 +4267,18 @@ details.pq textarea{min-height:90px}
   function renderPlayNext() {
     const box = $('play-next');
     if (!more) { box.hidden = true; return; }
-    const pn = more.partner || 'Хайрт чинь', q = more.quiz || {}, packs = more.packs || [];
-    let txt = '', go = null, label = 'Үргэлжлүүлэх';
+    // Зөвхөн багцын санал (2026-12-10): «Хэр сайн мэдэх вэ?» өөрийн хавтантай тул энд давхардуулахгүй.
+    const pn = more.partner || 'Хайрт чинь', packs = more.packs || [];
+    let txt = '', go = null;
+    const label = 'Үргэлжлүүлэх';
     const waitPack = packs.filter(k => k.wait > 0).sort((a, b) => b.wait - a.wait)[0];
     const midPack = packs.filter(k => k.mine > 0 && k.mine < k.n).sort((a, b) => b.mine / b.n - a.mine / a.n)[0];
     if (waitPack) { txt = pn + ' «' + waitPack.t + '» багцад ' + waitPack.wait + ' асуултад хариулаад чамайг хүлээж байна.'; go = () => openPack(waitPack.id); }
-    else if (q.wait && q.next && q.left) { txt = pn + ' «Хэр сайн мэдэх вэ?» асуултад хариулаад чамайг хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
     else if (midPack) { txt = '«' + midPack.t + '» багцаа үргэлжлүүл: ' + midPack.mine + '/' + midPack.n + ' асуулт.'; go = () => openPack(midPack.id); }
-    else if (q.next && q.left) { txt = 'Өнөөдрийн «Хэр сайн мэдэх вэ?» ' + q.left + ' асуулт хүлээж байна.'; go = () => $('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' }); label = 'Тоглох'; }
     box.hidden = !go;
     if (!go) return;
     box.textContent = '';
+    box.appendChild(catsEl('both'));
     box.appendChild(el('p', 'step', '▶ Дараагийнх'));
     box.appendChild(el('p', 'ptx', txt));
     box.appendChild(btn('btn wide', label, go));
