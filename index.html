@@ -739,8 +739,8 @@ details.pq textarea{min-height:90px}
     </div>
 
     <div class="card" id="mood" hidden></div>
-    <div class="card" id="lltip" hidden></div>
     <div class="card" id="ctip" hidden></div>
+    <div class="card" id="lltip" hidden></div>
     <div class="card hint" id="season" hidden></div>
 
     <div class="card streak" id="streak" hidden>
@@ -2842,11 +2842,12 @@ details.pq textarea{min-height:90px}
   // ── үндсэн дэлгэцийн сануулга: нэг удаад нэг зүйл (имэйл, дараа нь мэдэгдэл). «Дараа» = 3 хоног нуух ──
   const HINT_SNOOZE = 3 * 24 * 3600 * 1000;
   // Өнөөдрийн дэлгэцэд нэг удаад НЭГ санал (2026-12-10, CEO «шавааралдсан»): имэйл/мэдэгдэл → хосын тухай → баярын багц →
-  // хайрын хэлний санаа ба хосын зөвлөмж (хоёулаа байвал өдөр ээлжилнэ). Эхнийх нь «Дараа» дарагдвал дараагийнх нь гарна.
+  // хайрын хэлний санаа. Эхнийх нь «Дараа» дарагдвал дараагийнх нь гарна.
+  // ⛔ Өдрийн зөвлөмж (#ctip) энд ОРОХГҮЙ: санал биш, өдөр бүрийн агуулга. Мэдэгдэл асаагаагүй хос (ихэнх нь) мэдэгдлийн
+  // саналыг байнга харах тул жагсаалтад байхад зөвлөмж бараг хэзээ ч гардаггүй байв (2026-12-10, CEO «гараагүй байна»).
   function oneTip() {
     let shown = false;
-    const tail = dnum(ubToday()) % 2 ? ['ctip', 'lltip'] : ['lltip', 'ctip'];
-    ['acc-hint', 'about', 'season', ...tail].forEach(id => { const n = $(id); if (!n || n.hidden) return; if (shown) n.hidden = true; shown = true; });
+    ['acc-hint', 'about', 'season', 'lltip'].forEach(id => { const n = $(id); if (!n || n.hidden) return; if (shown) n.hidden = true; shown = true; });
   }
   function hintKind() {
     if (!st || st.ended) return '';
@@ -3245,7 +3246,7 @@ details.pq textarea{min-height:90px}
     tipsBusy = true;
     const r = await rpc('tf_tips', { token });
     tipsBusy = false;
-    if (r.ok) { tips = r.tips || []; renderTips(); renderCTip(); oneTip(); }
+    if (r.ok) { tips = r.tips || []; renderTips(); renderCTip(); }
     else if (r.why !== 'net') tips = [];   // сервер танихгүй бол дахин дахин асуухгүй
   }
   // Өдрийн зөвлөмж: «Хамтдаа» дахь онцлох ба «Өнөөдөр» табын карт ИЖИЛ зөвлөмж.

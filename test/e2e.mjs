@@ -386,9 +386,17 @@ try {
     await A.until(A.visible('#tips .tip-today h3') + ' && document.querySelectorAll("#tips details.tip").length > 0', 'өнөөдрийн зөвлөмж');
     await A.click('#tips-tool > summary');
     await A.click('.tab[data-tab="today"]');
-    // «Өнөөдөр» табад ч өдрийн зөвлөмж (Хамтдаа-гийн онцлохтой ижил), нэг удаад нэг л санал харагдана
-    await A.until(`${A.text('#ctip .lday')} !== '' && ${A.text('#ctip .lday')} === ${A.text('#tips .tip-today h3')}`, 'Өнөөдөр табад өдрийн зөвлөмж');
-    await A.until("['acc-hint', 'about', 'season', 'lltip', 'ctip'].filter(id => !document.getElementById(id).hidden).length === 1", 'нэг удаад нэг санал');
+    // «Өнөөдөр» табад өдрийн зөвлөмж ҮРГЭЛЖ ХАРАГДАНА (Хамтдаа-гийн онцлохтой ижил), санал (мэдэгдэл г.м.) түүнийг нуухгүй.
+    // ⛔ Бичвэрийг биш, харагдаж байгааг шалга: нуугдсан картын бичвэр ч уншигддаг тул өмнөх шалгалт нуугдсан картыг давуулсан.
+    await A.until(`${A.visible('#ctip .lday')} && ${A.text('#ctip .lday')} === ${A.text('#tips .tip-today h3')}`, 'Өнөөдөр табад өдрийн зөвлөмж харагдана');
+    // CEO-гийн хос яг ийм байдалд зөвлөмжийг хараагүй: мэдэгдэл асаагаагүй хосод «Мэдэгдэл асаах» санал гарна. Тэр үед ч зөвлөмж харагдана.
+    // headless Chrome мэдэгдлийг «denied» гэдэг тул санал гарахгүй: энэ шалгалтад л энгийн утасны төлөвийг («default») дуурайна.
+    const { identifier: permStub } = await send('Page.addScriptToEvaluateOnNewDocument',
+      { source: "try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); } catch (e) {}" }, A.S);
+    await A.ev("(localStorage.removeItem('tf_hint'), location.reload(), 1)");
+    await A.until(A.visible('#acc-hint') + ' && ' + A.visible('#ctip .lday'), 'мэдэгдлийн санал ба зөвлөмж зэрэг харагдана');
+    await A.until("['acc-hint', 'about', 'season', 'lltip'].filter(id => !document.getElementById(id).hidden).length === 1", 'нэг удаад нэг санал');
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: permStub }, A.S);
     await A.ev("(document.querySelector('#ctip .linkbtn').click(), 1)");
     await A.until("document.getElementById('tips-tool').open && " + A.visible('#tips .tip-today h3'), '«Бүх зөвлөмж» Хамтдаа-гийн хавтанг нээв');
     await A.click('#tips-tool > summary');
