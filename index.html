@@ -27,7 +27,8 @@
 :root{color-scheme:light dark;--bg:#f7f2ee;--card:#fff;--ink:#1f1a17;--mut:#6b625c;--line:#e7ddd5;--acc:#6c3adc;--acc2:#5527b8;--soft:#f1eaff;--r:18px;
   --lift:0 12px 32px rgba(31,26,23,.08);--tab-lift:0 1px 4px rgba(31,26,23,.10);
   --field:#fff;--on-ink:#fff;--lockb:#cdb9f5;--okc:#1f8a4c;--okbg:#e3f4ea;
-  --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad;--p2:#e0567a}
+  --focus:#6c3adc;--acc-shade:#542cb5;--danger:#b8352c;--danger-text:#b8352c;--danger-line:#e8b2ad;--p2:#e0567a;
+  --on-acc:#fff;--art-bg:#ebe2ff;--art-line:#7c4dff}
 /* Харанхуй горим (2026-12-08, Paired-д бий): утасны тохиргоог дагана. Өнгө бүр хувьсагчаар. */
 @media (prefers-color-scheme: dark){
   :root{--bg:#171311;--card:#221c19;--ink:#f3ece6;--mut:#ab9f97;--line:#3b312c;--acc:#7043d8;--acc2:#cbb6ff;--soft:#302449;
@@ -162,12 +163,15 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
 .qhead .qnum{margin:0}
 .question-card{--question-pad:18px;padding:var(--question-pad);box-shadow:var(--lift)}
-.question-intro{margin:calc(-1 * var(--question-pad)) calc(-1 * var(--question-pad)) 16px;padding:var(--question-pad);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;background:var(--soft)}
-.question-intro .qnum{font-size:13px;text-transform:none;letter-spacing:.015em}
+/* Асуултын толгой = тод өнгө (2026-12-10, CEO «уйтгартай»): дэлгэцийн гол зүйл эхний харцаар ялгарна. */
+.question-intro{margin:calc(-1 * var(--question-pad)) calc(-1 * var(--question-pad)) 16px;padding:var(--question-pad);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;background:var(--acc);color:var(--on-acc)}
+.question-intro .qnum{font-size:13px;text-transform:none;letter-spacing:.015em;color:var(--on-acc);opacity:.8}
 .question-intro .q{margin:0;font-size:clamp(22px,5.6vw,26px);font-weight:700;line-height:1.22;letter-spacing:-.02em;overflow-wrap:anywhere}
 .question-card textarea{display:block;min-height:108px;background:var(--bg)}
 @media (min-width:820px){#v-welcome .question-card{--question-pad:24px}}
 .skpill{flex:none;font-size:14px;font-weight:800;color:var(--acc2);background:var(--soft);border-radius:20px;padding:3px 10px;white-space:pre}
+button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.streak.in-sheet{border:0;padding:4px 0 0;margin:0}
 #answers{margin:4px 0 14px}
 #answers:has(.ans:not(.lock)){margin-bottom:0}
 .ans.lock{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
@@ -198,15 +202,19 @@ details.cal summary{cursor:pointer;color:var(--mut);font-size:14px;list-style-po
 .skpill.meet{color:var(--ink);background:var(--bg)}
 .remind{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc2);font-size:14px;font-weight:600;line-height:1.4}
 .remind[hidden]{display:none}
-:is(#b-try,#b-ans):disabled{background:var(--soft);color:var(--acc2);opacity:1}
+:is(#b-try,#b-ans):disabled{opacity:.5}
 #try .try-from{margin:0 0 14px}
 #try-done .ans{border-top:0;margin:0;padding:0}
 #try-done .remind{margin-top:14px}
 #try-have{justify-content:center;margin-top:12px;border-top:1px solid var(--line)}
 #try-have .linkbtn{min-height:44px;text-decoration:none;font-weight:650}
 #mood h2,#about h2,#meet h2{margin:0 0 4px}
-.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
-.mgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
+#mood h2{font-size:17px}
+#mood>.small{margin:0}
+/* Сэтгэл санаа = нэг мөр, хажуу тийш гүйлгэнэ (2026-12-10): өнөөдрийн дэлгэц асуултаас бусдаар дүүрэхгүй. */
+.mgrid{display:flex;gap:6px;margin:10px -18px 0;padding:0 18px 2px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mgrid::-webkit-scrollbar{display:none}
+.mgrid button{flex:0 0 66px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;padding:6px 2px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;font-size:12px;color:var(--mut);cursor:pointer}
 .mgrid button span{font-size:26px;line-height:1.1}
 .mgrid button.on{border-color:var(--acc);background:var(--soft);color:var(--ink)}
 .mnow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0 0}
@@ -314,12 +322,23 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .tab.on{background:var(--card);box-shadow:var(--tab-lift);color:var(--acc2)}
 .tbadge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;vertical-align:1px}
 .tab .tbadge{flex:none;min-width:17px;height:17px;padding:0 3px;margin:0;font-size:10px}
-.us-tools{display:grid;gap:8px;margin-top:16px}
-.us-tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
-.us-tool>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 16px;list-style:none;font-weight:700;cursor:pointer}
+/* Хамтдаа = хавтан (2026-12-10, CEO «шавааралдсан»): хаалттай үед 2 багана, нэгийг нээхэд тэр л харагдана (тусдаа дэлгэц шиг,
+   #t-us.sub). Дотор нь details хэвээр: goNote, e2e, ноорог хадгалалт өөрчлөгдөхгүй. */
+.us-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.us-tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.us-tool>summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:116px;padding:14px;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .us-tool>summary::-webkit-details-marker{display:none}
-.us-tool>summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:rotate(45deg)}
-.us-tool[open]>summary::after{transform:rotate(225deg)}
+.ut-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--soft);font-size:22px;line-height:1}
+.ut-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ut-tx b{font-size:16px;font-weight:750;line-height:1.25}
+.ut-sub{font-size:13px;color:var(--mut);line-height:1.3}
+.ut-sub:empty{display:none}
+#t-us.sub #us-agenda,#t-us.sub .us-tool:not([open]){display:none}
+#t-us.sub .us-tools{grid-template-columns:minmax(0,1fr);margin-top:12px}
+.us-tool[open]>summary{flex-direction:row;align-items:center;min-height:56px;gap:12px;padding:10px 16px}
+.us-tool[open]>summary::before{content:"";flex:none;width:10px;height:10px;margin:0 2px 0 4px;border-left:2.5px solid var(--acc2);border-bottom:2.5px solid var(--acc2);transform:rotate(45deg)}
+.us-tool[open] :is(.ut-ic,.ut-sub){display:none}
+.us-tool[open] .ut-tx b{font-size:19px}
 .us-panel{margin:0 16px;padding:12px 0 16px;border-top:1px solid var(--line)}
 .us-panel>:last-child{margin-bottom:0}
 #us-agenda h3{margin:0 0 6px;font-size:17px}
@@ -414,6 +433,15 @@ details.pq textarea{min-height:90px}
 .bdg.off{background:var(--bg);color:var(--mut)}
 .bdg.off i{filter:grayscale(1);opacity:.4}
 .bdg small{display:block;font-weight:400;color:var(--mut)}
+/* Хоёр муур (2026-12-10): хоосон, хүлээж буй, хариулт нээгдсэн мөчид. Зураг = апп-ын тэмдгийн муурнууд, файл татахгүй (catsSvg). */
+.cats{display:block;line-height:0}
+.cats svg{display:block;width:100%;height:auto}
+.cats.hero{width:min(210px,58vw);margin:0 0 4px -10px}
+#invite .cats,#anniv .cats,.talk .cats,.ans.lock .cats{float:right;margin:-6px -6px 4px 10px}
+#invite .cats{width:96px}
+#anniv .cats{width:104px}
+.talk .cats{width:78px}
+.ans.lock .cats{width:72px;margin-top:-2px}
 </style>
 </head>
 <body>
@@ -430,6 +458,7 @@ details.pq textarea{min-height:90px}
 
   <section id="v-welcome" hidden>
     <div class="welcome-intro">
+      <span class="cats hero" data-cats="both" aria-hidden="true"></span>
       <h1>Хайртайгаа <span>өдөр бүр нэг асуулт</span></h1>
       <ol class="welcome-steps" role="list" aria-label="Хэрхэн эхлэх вэ">
         <li>Хариултаа бич</li>
@@ -577,6 +606,7 @@ details.pq textarea{min-height:90px}
     </div>
 
     <div class="card" id="invite" hidden>
+      <span class="cats" data-cats="alone" aria-hidden="true"></span>
       <h2>Хайртаа урь</h2>
       <p class="small">Энэ холбоосыг хайртдаа илгээ. Тэр нээгээд бүртгүүлэхэд та хоёр холбогдоно.</p>
       <div class="row">
@@ -596,7 +626,7 @@ details.pq textarea{min-height:90px}
     <div id="t-today">
     <div class="card question-card" id="today">
       <div class="question-intro">
-        <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><span class="skpill" id="sk-pill" hidden></span></span></div>
+        <div class="qhead"><p class="qnum" id="qnum"></p><span class="pills"><span class="skpill meet" id="meet-pill" hidden></span><button type="button" class="skpill" id="sk-pill" hidden></button></span></div>
         <p class="q" id="qtext"></p>
         <div class="duo" id="duo" hidden></div>
       </div>
@@ -662,10 +692,10 @@ details.pq textarea{min-height:90px}
         <div class="card" id="us-match" hidden></div>
       </div>
       <div class="us-tools">
-        <details class="us-tool" id="mem-tool"><summary>Дурсамж</summary><div class="us-panel" id="memories"></div></details>
-        <details class="us-tool"><summary><span>Болзооны санаа<span class="tbadge" id="tb-us-date" hidden></span></span></summary><div class="us-panel" id="dates"></div></details>
-        <details class="us-tool"><summary><span>Хайрын хэлний тест<span class="tbadge" id="tb-us-test" hidden></span></span></summary><div class="us-panel" id="ltest"></div></details>
-        <details class="us-tool"><summary>Шагнал</summary><div class="us-panel" id="badges"></div></details>
+        <details class="us-tool" id="mem-tool"><summary><span class="ut-ic" aria-hidden="true">📸</span><span class="ut-tx"><b>Дурсамж</b><span class="ut-sub" id="us-sub-mem"></span></span></summary><div class="us-panel" id="memories"></div></details>
+        <details class="us-tool"><summary><span class="ut-ic" aria-hidden="true">🌹</span><span class="ut-tx"><b>Болзооны санаа<span class="tbadge" id="tb-us-date" hidden></span></b><span class="ut-sub" id="us-sub-date"></span></span></summary><div class="us-panel" id="dates"></div></details>
+        <details class="us-tool"><summary><span class="ut-ic" aria-hidden="true">💗</span><span class="ut-tx"><b>Хайрын хэлний тест<span class="tbadge" id="tb-us-test" hidden></span></b><span class="ut-sub" id="us-sub-test"></span></span></summary><div class="us-panel" id="ltest"></div></details>
+        <details class="us-tool"><summary><span class="ut-ic" aria-hidden="true">🏆</span><span class="ut-tx"><b>Шагнал</b><span class="ut-sub" id="us-sub-badge"></span></span></summary><div class="us-panel" id="badges"></div></details>
       </div>
     </div>
 
@@ -1027,6 +1057,35 @@ details.pq textarea{min-height:90px}
     return t.replace(/\{n\}/g, (m, i) => who || (i === 0 ? 'Хайрт чинь' : 'хайрт чинь'));
   }
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  // ── Хоёр муур (2026-12-10, CEO «уйтгартай»): апп-ын тэмдгийн (icon.svg) муурнууд. both = хамт, wait = хайрт хариулаагүй,
+  // alone = хайрт нэгдээгүй. Зөвхөн тогтмол SVG, хэрэглэгчийн бичвэр орохгүй. ──
+  const CAT_B = 'M100 166 C60 166 30 150 30 119 C30 99 37 86 47 77 L46 46 Q46 33 57 38 L84 59 Q100 54 116 59 L143 38 Q154 33 154 46 L153 77 C163 86 170 99 170 119 C170 150 140 166 100 166 Z';
+  function catG(tf, body, eye, mouth) {
+    return '<g transform="' + tf + '"><path d="' + CAT_B + '" fill="' + body + '"/>' +
+      '<path d="M54 49 L77 63 Q64 66 56 73 Z M146 49 L123 63 Q136 66 144 73 Z" fill="#FF9EB1" stroke="#FF9EB1" stroke-width="5" stroke-linejoin="round"/>' +
+      '<path d="M60 121 Q72 107 84 121 M116 121 Q128 107 140 121" fill="none" stroke="' + eye + '" stroke-width="7.5" stroke-linecap="round"/>' +
+      '<ellipse cx="57" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/><ellipse cx="143" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/>' +
+      '<path d="M96.2 129 h7.6 q2.2 0 1 2 l-2.9 3.2 q-1.9 1.8 -3.8 0 l-2.9 -3.2 q-1.2 -2 1 -2z" fill="#FF9EB1"/>' +
+      '<path d="M90.5 139.5 Q95.3 145.5 100 139 Q104.7 145.5 109.5 139.5" fill="none" stroke="' + mouth + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  }
+  function catsSvg(kind) {
+    const L = 'translate(22 50) scale(.62) rotate(12 100 104)', Rt = 'translate(218 50) scale(-.62 .62) rotate(12 100 104)';
+    let s = '<svg viewBox="0 0 240 160" xmlns="http://www.w3.org/2000/svg" focusable="false"><circle cx="120" cy="98" r="62" style="fill:var(--art-bg)"/>';
+    s += catG(L, '#191919', '#FFC529', '#fff');
+    if (kind === 'both') {
+      s += catG(Rt, '#fff', '#191919', '#191919');
+      s += '<path transform="translate(20 -10)" fill="#FF8FA3" d="M100 46 c-7 -10 -24 -6 -22 7 c1 9 12 15 22 23 c10 -8 21 -14 22 -23 c2 -13 -15 -17 -22 -7z"/>';
+    } else {
+      s += '<g transform="' + Rt + '"><path d="' + CAT_B + '" fill="none" stroke-width="6" stroke-dasharray="14 11" stroke-linejoin="round" style="stroke:var(--art-line)"/></g>';
+      s += kind === 'wait'
+        ? '<g style="fill:var(--art-line)"><circle cx="144" cy="118" r="5"/><circle cx="157" cy="118" r="5"/><circle cx="170" cy="118" r="5"/></g>'
+        : '<text x="157" y="132" text-anchor="middle" font-size="44" font-weight="800" font-family="Golos,system-ui,sans-serif" style="fill:var(--art-line)">?</text>';
+    }
+    return s + '</svg>';
+  }
+  function catsEl(kind) { const n = el('span', 'cats'); n.setAttribute('aria-hidden', 'true'); n.innerHTML = catsSvg(kind); return n; }
+  document.querySelectorAll('[data-cats]').forEach(n => { n.innerHTML = catsSvg(n.dataset.cats); });
   function ansBlock(who, text, media) {
     const d = el('div', 'ans');
     d.appendChild(el('p', 'who', who));
@@ -1232,6 +1291,38 @@ details.pq textarea{min-height:90px}
 
   // ── Дараалсан өдрийн хуанли (сүүлийн 5 долоо хоног) ба тасарсан дарааллыг нөхөх (2026-12-09, Paired/Couple Joy-д бий) ──
   let calOpen = false;
+  // 🔥 товч: дараалсан өдрийн карт (тайлбар, хамгаалалт, хуанли, хуваалцах) доороос гарах хуудсанд. Карт өөрөө шилжинэ, хаахад буцна.
+  let streakSheet = null;
+  function openStreak() {
+    if (!st || !st.partner || streakSheet) return;
+    const card = $('streak'), home = card.parentNode, next = card.nextSibling;
+    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Дараалсан өдөр');
+    const head = el('div', 'shead');
+    head.appendChild(el('h2', null, 'Дараалсан өдөр'));
+    const x = btn('sx', '×', () => close()); x.setAttribute('aria-label', 'Хаах');
+    head.appendChild(x);
+    sh.appendChild(head);
+    streakSheet = bg; calOpen = true;
+    card.classList.add('in-sheet');
+    sh.appendChild(card);
+    bg.appendChild(sh);
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    function close() {
+      if (streakSheet !== bg) return;
+      streakSheet = null;
+      card.classList.remove('in-sheet');
+      home.insertBefore(card, next && next.parentNode === home ? next : null);
+      bg.remove(); document.removeEventListener('keydown', onKey); sheetBack(bg);
+      if (st) render($('in-ans').value);
+    }
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    render($('in-ans').value);
+    sheetFocus(bg, sh);
+  }
+  $('sk-pill').addEventListener('click', openStreak);
   function renderStreakExtra(s) {
     const box = $('sk-extra');
     box.textContent = '';
@@ -1389,6 +1480,7 @@ details.pq textarea{min-height:90px}
         // Хариулт нээгдэх мөч (аудит 2026-12-09): дараагийн гол алхам = ярилцах. Хуваалцах нь доор туслах холбоос.
         if (s.x) {
           const tk = el('div', 'talk');
+          tk.appendChild(catsEl('both'));
           tk.appendChild(el('p', 'tk', '💬 Ярилцах'));
           tk.appendChild(el('p', 'tq', TALK[(s.day || 0) % TALK.length]));
           tk.appendChild(btn('btn ghost', 'Хариу бичих', () => {
@@ -1398,7 +1490,7 @@ details.pq textarea{min-height:90px}
           box.appendChild(tk);
         }
       } else if (s.mine_pass && s.partner) box.appendChild(lockBlock(partner, 'Чи өнжсөн тул энэ асуултын хариулт нээгдэхгүй.', false));
-      else if (s.partner) box.appendChild(lockBlock(partner, 'Хариулмагц энд харагдана.', false));
+      else if (s.partner) { const lb = lockBlock(partner, 'Хариулмагц энд харагдана.', false); lb.prepend(catsEl('wait')); box.appendChild(lb); }
     } else if (peek) box.appendChild(lockBlock(partner, 'Хариулчихсан. Чи хариулбал нээгдэнэ.', true));
     // Хоёулаа хариулсан: сэтгэл хөдлөл, сэтгэгдэл (2026-12-08)
     const tt = $('today-thread');
@@ -1439,14 +1531,15 @@ details.pq textarea{min-height:90px}
 
     // Дараалсан өдөр (2026-12-08): хоёулаа хариулсан өдрүүд дараалан. Тоог сервер бодно (tf_streak).
     const n = s.streak || 0, best = s.best || 0, fz = s.freezes || 0;
-    $('streak').hidden = !s.partner;
+    // Өнөөдрийн дэлгэцэд зөвхөн асуулт (2026-12-10): дэлгэрэнгүй карт 🔥 товчоор нээгдэх хуудсанд. Нөхөх боломж гарвал л асуултын доор.
+    $('streak').hidden = !s.partner || (!streakSheet && !(s.repair > 0));
     $('streak').classList.toggle('off', !n);
-    // Асуултын дээр жижиг 🔥 тоо: дэлгэрэнгүй нь доорх картад. Гол үйлдэл (асуулт) эхэнд харагдана.
     $('b-sk-share').hidden = !s.partner || n < 2;
     renderStreakExtra(s);
-    $('sk-pill').hidden = !s.partner || !n;
+    $('sk-pill').hidden = !s.partner;
     $('sk-pill').textContent = '🔥 ' + n + (fz ? '  🛡️ ' + fz : '');
     $('sk-pill').title = n + ' өдөр дараалан' + (fz ? ', хамгаалалт ' + fz : '');
+    $('sk-pill').setAttribute('aria-label', 'Дараалсан өдөр: ' + n + (fz ? ', хамгаалалт ' + fz : '') + '. Дэлгэрэнгүй');
     // Хамгаалалт (2026-12-08): 7 өдөр тутамд нэг, нэг өдөр алгасахад дараалал тасрахгүй. Тоог сервер бодно.
     $('sk-shield').hidden = !n || !fz;
     $('sk-shield').textContent = '🛡️ ' + fz;
@@ -1481,6 +1574,7 @@ details.pq textarea{min-height:90px}
     renderLLTip();
     renderAbout(s);
     renderSeason(s);
+    oneTip();
     // Уулзалтын тоолуур «Хамтдаа»-д (аудит 2026-12-09): асуултын толгойд зөвхөн дараалал.
     $('meet-pill').hidden = true;
 
@@ -2569,6 +2663,12 @@ details.pq textarea{min-height:90px}
 
   // ── үндсэн дэлгэцийн сануулга: нэг удаад нэг зүйл (имэйл, дараа нь мэдэгдэл). «Дараа» = 3 хоног нуух ──
   const HINT_SNOOZE = 3 * 24 * 3600 * 1000;
+  // Өнөөдрийн дэлгэцэд нэг удаад НЭГ санал (2026-12-10, CEO «шавааралдсан»): имэйл/мэдэгдэл → хосын тухай → баярын багц →
+  // хайрын хэлний санаа. Эхнийх нь «Дараа» дарагдвал дараагийнх нь гарна.
+  function oneTip() {
+    let shown = false;
+    ['acc-hint', 'about', 'season', 'lltip'].forEach(id => { const n = $(id); if (!n || n.hidden) return; if (shown) n.hidden = true; shown = true; });
+  }
   function hintKind() {
     if (!st || st.ended) return '';
     if (st.mail && !st.email) return 'email';
@@ -2597,6 +2697,7 @@ details.pq textarea{min-height:90px}
     $('hint-text').textContent = T[0];
     $('b-hint').textContent = T[1];
     $('b-hint').disabled = false;
+    oneTip();
   }
   $('b-hint').addEventListener('click', e => {
     const k = hintKind();
@@ -2653,8 +2754,38 @@ details.pq textarea{min-height:90px}
     badge('tb-us', td.test || 0);
     badge('tb-us-test', td.test || 0);
   }
+  // ── Хамтдаа (2026-12-10): хавтан дарахад тэр хэсэг л нээгдэнэ (тусдаа дэлгэц шиг, #t-us.sub). Гарчиг эсвэл утасны «буцах»
+  // дарахад хавтан руу буцна. Нэг удаад нэг хэсэг нээлттэй. ──
+  const usTools = [...document.querySelectorAll('.us-tool')];
+  let usBackSkip = false;
+  usTools.forEach(d => d.addEventListener('toggle', () => {
+    if (d.open) usTools.forEach(o => { if (o !== d && o.open) o.open = false; });
+    const any = usTools.some(o => o.open);
+    $('t-us').classList.toggle('sub', any);
+    const inState = !!(history.state && history.state.tfus);
+    if (any && !inState) { try { history.pushState({ tfus: 1 }, ''); } catch (e) {} }
+    else if (!any && inState) { usBackSkip = true; history.back(); }
+    if (d.open) window.scrollTo(0, 0);
+  }));
+  window.addEventListener('popstate', () => {
+    if (usBackSkip) { usBackSkip = false; return; }
+    if (history.state && history.state.tfus) return;
+    usTools.forEach(o => { o.open = false; });
+  });
+  function closeUsTools() { usTools.forEach(o => { o.open = false; }); }
+  // Хавтан бүрийн доорх төлөв: хэд байгаа, хайрт хүлээж байгаа эсэх.
+  function usSubs() {
+    const set = (id, t) => { $(id).textContent = t; };
+    const pn = (more && more.partner) || 'Хайрт чинь';
+    set('us-sub-mem', mem ? (mem.length ? mem.length + ' дурсамж' : 'Анхны дурсамжаа нэм') : '');
+    const D = more && more.dates, mt = D ? (D.match || []).length : 0, wt = D ? Math.max(0, (D.theirs || 0) - mt) : 0;
+    set('us-sub-date', !D ? '' : mt ? 'Хоёулаа сонгосон: ' + mt : wt ? pn + ' хүлээж байна' : DI.length + ' санаа');
+    const t = more && more.test;
+    set('us-sub-test', !t ? '' : t.mine && t.theirs ? 'Хоёулангийн дүн гарсан' : t.mine ? 'Чиний дүн гарсан' : t.theirs_done ? pn + ' бөглөчихсөн' : '30 асуулт');
+  }
   document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
     if (!st || st.ended) return;
+    closeUsTools();
     tab = b.dataset.tab;
     try { sessionStorage.setItem('tf_tab', tab); } catch (e) {}
     if (tab === 'play') { packOpen = ''; packData = null; }
@@ -2685,6 +2816,7 @@ details.pq textarea{min-height:90px}
       const agenda = $('us-agenda'), first = $(st.meet ? 'meet' : 'anniv');
       if (agenda.firstElementChild !== first) agenda.prepend(first);
       renderAnniv(); renderMeet(); renderMemories(); renderTest(); renderDates(); renderBadges();
+      usSubs();
     }
     restoreFocus(f);
   }
@@ -3233,6 +3365,7 @@ details.pq textarea{min-height:90px}
     renderTabs();
     window.scrollTo(0, 0);
     if (t !== 'today') { renderMore(); loadMore(); }
+    if (t === 'us' && !['mem', 'dates', 'test'].includes(g)) closeUsTools();
     const reveal = id => {
       const n = $(id); if (!n) return;
       const d = n.closest('details');
@@ -3319,7 +3452,7 @@ details.pq textarea{min-height:90px}
     memBusy = true;
     const r = await rpc('tf_memories', { token });
     memBusy = false;
-    if (r.ok) { mem = r.list || []; memAt = Date.now(); if (tab === 'us') renderMemories(); }
+    if (r.ok) { mem = r.list || []; memAt = Date.now(); if (tab === 'us') { renderMemories(); usSubs(); } }
   }
   function renderMemories() {
     const box = $('memories');
@@ -3464,7 +3597,9 @@ details.pq textarea{min-height:90px}
     const box = $('about');
     let later = '';
     try { later = localStorage.getItem(ABOUT_LATER) || ''; } catch (e) {}
-    box.hidden = !s.partner || (!!s.together && !!s.living) || later === ubToday();
+    // Нэг л удаа асууна (2026-12-10): хоёулангийн хариулт анх нээгдсэний дараа, «Дараа» дарвал дахин гарахгүй («Миний бүртгэл»-д байна).
+    const revealed = (s.answered || 0) > 0 || (s.mine != null && s.theirs != null);
+    box.hidden = !s.partner || (!!s.together && !!s.living) || !revealed || later === 'skip' || later === ubToday();
     if (box.hidden) return;
     const a = document.activeElement;
     if (a && a.tagName === 'INPUT' && box.contains(a)) return;   // огноо бичиж байхад шинэчлэл дарахгүй
@@ -3500,7 +3635,12 @@ details.pq textarea{min-height:90px}
       load(true);
     });
     row.appendChild(sb);
-    row.appendChild(btn('btn ghost', 'Дараа', () => { try { localStorage.setItem(ABOUT_LATER, ubToday()); } catch (e) {} box.hidden = true; }));
+    row.appendChild(btn('btn ghost', 'Дараа', () => {
+      try { localStorage.setItem(ABOUT_LATER, 'skip'); } catch (e) {}
+      box.hidden = true;
+      toast('Дараа нь «Миний бүртгэл» хэсгээс бөглөж болно');
+      if (st) render($('in-ans').value);
+    }));
     box.appendChild(row);
   }
   function renderAccAbout(s) {
@@ -3618,6 +3758,7 @@ details.pq textarea{min-height:90px}
     const box = $('anniv');
     if (annivEdit && document.activeElement?.matches('input') && box.contains(document.activeElement)) return;
     box.textContent = '';
+    box.appendChild(catsEl('both'));
     const a = st.anniv;
     const title = el('h3', null, 'Та хоёрын ой');
     if (a && !annivEdit) {
@@ -3949,6 +4090,7 @@ details.pq textarea{min-height:90px}
       box.appendChild(el('p', 'lday', tip));
       box.appendChild(el('p', 'small', st.partner + ' хайрын хэлний тестэд «' + LL[lang].t + '» төрлийг их сонгосон.'));
       box.hidden = false;
+      oneTip();
     } catch (e) { box.hidden = true; }
   }
 
@@ -4122,6 +4264,7 @@ details.pq textarea{min-height:90px}
       ['💗', 'Хайрын хэлээ мэдсэн', tBoth ? 1 : 0, 1], ['🌹', 'Анхны болзоо', dd, 1], ['🗺️', '5 болзоо', dd, 5]
     ];
     const g = el('div', 'bgrid');
+    $('us-sub-badge').textContent = B.filter(b => b[2] >= b[3]).length + ' / ' + B.length;
     B.forEach(([e, t, v, need]) => {
       const on = v >= need;
       const b = el('div', 'bdg' + (on ? '' : ' off'));

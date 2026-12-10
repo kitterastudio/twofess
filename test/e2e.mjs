@@ -291,6 +291,8 @@ try {
     await A.until("document.querySelector('#us-agenda').firstElementChild.id === 'meet' && document.querySelector('#meet .big')?.textContent.includes('Өнөөдөр')", 'товлосон уулзалт эхэнд гарсан');
     await A.click('.us-tool:has(#memories) > summary');
     await A.until(A.visible('#memories button'), 'дурсамж нээгдсэн');
+    // Хавтан дарахад тэр хэсэг л харагдана (2026-12-10): бусад хавтан, ой, уулзалт нуугдана.
+    if (await A.ev(A.visible('#us-agenda')) || await A.ev(A.visible('.us-tool:has(#dates)'))) throw new Error('Дэд хэсэг нээгдэхэд бусад нь нуугдаагүй');
     await A.click('#memories button');
     await A.type('#memories input[aria-label="Гарчиг"]', 'Туршилтын дурсамж');
     await A.click('.us-tool:has(#memories) > summary');
@@ -323,6 +325,9 @@ try {
     await A.until("(document.querySelector('#ltest') || {}).textContent.includes('Чиний таамаг')", 'таамаг хадгалагдсан');
     await A.click('.us-tool:has(#badges) > summary');
     await A.until(A.visible('#badges .bdg'), 'шагнал нээгдсэн');
+    if (!/\d+ \/ \d+/.test(await A.ev(A.text('#us-sub-badge')))) throw new Error('шагналын хавтан дээр тоо алга');
+    await A.click('.us-tool:has(#badges) > summary');
+    await A.until(A.visible('#anniv .us-setup button') + ' && ' + A.visible('.us-tool:has(#dates)'), 'хавтан руу буцсан');
     await A.click('#anniv .us-setup button');
     await A.type('#anniv input[type="date"]', day);
     await A.submit('#anniv form');
