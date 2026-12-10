@@ -354,6 +354,11 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 #packs .pitem .pt b{font-size:16px;line-height:1.25}
 #packs .pitem .chip{white-space:normal}
 .pnext .cats{float:right;width:84px;margin:-8px -6px 4px 10px}
+.pk-card{margin-top:16px}
+.pk-head{display:flex;align-items:center;gap:12px;margin:-6px -4px 6px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.pk-head .ut-tx b{font-size:19px}
+.pk-back{flex:none;display:grid;place-items:center;width:40px;height:40px;margin:0 -6px 0 -8px;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pk-back::before{content:"";width:10px;height:10px;margin-left:4px;border-left:2.5px solid var(--acc2);border-bottom:2.5px solid var(--acc2);transform:rotate(45deg)}
 .us-tool[open]>summary{flex-direction:row;align-items:center;min-height:56px;gap:12px;padding:10px 16px}
 .us-tool[open]>summary::before{content:"";flex:none;width:10px;height:10px;margin:0 2px 0 4px;border-left:2.5px solid var(--acc2);border-bottom:2.5px solid var(--acc2);transform:rotate(45deg)}
 .us-tool[open] :is(.ut-ic,.ut-sub){display:none}
@@ -2660,7 +2665,7 @@ details.pq textarea{min-height:90px}
   // Гарсны дараа: энэ утас токеноо мартана. Сервер дээр хос, хариулт хэвээр.
   // Өмнөх хүний/хосын тоглоом, тест, багцын өгөгдөл дэлгэцэнд үлдэхгүй (2026-12-08 засвар).
   function resetPlay() {
-    more = null; packData = null; packOpen = ''; tab = 'today';
+    more = null; packData = null; packOpen = ''; tab = 'today'; aboutOpen = false;
     document.querySelectorAll('.us-tool[open]').forEach(tool => { tool.open = false; });
     Object.keys(cdraft).forEach(k => delete cdraft[k]);
     try { sessionStorage.removeItem('tf_tab'); } catch (e) {}
@@ -3047,12 +3052,16 @@ details.pq textarea{min-height:90px}
     const v = $('pack-view');
     const f = keepFocus();
     v.textContent = '';
-    const top = el('div', 'acc-top'); top.appendChild(btn('linkbtn back', '‹ Багцууд', closePack)); v.appendChild(top);
-    if (!packData) { v.appendChild(el('p', 'small', 'Ачаалж байна…')); return; }
+    // Толгой = нээгдсэн хавтантай ижил (2026-12-10): ‹ товч, тэмдэг, нэр, тайлбар нэг картанд.
+    const card = el('div', 'card pk-card'), head = el('div', 'pk-head');
+    const back = btn('pk-back back', '', closePack); back.setAttribute('aria-label', 'Багцууд руу буцах');
+    head.appendChild(back);
+    card.appendChild(head);
+    v.appendChild(card);
+    if (!packData) { head.appendChild(el('b', null, 'Ачаалж байна…')); return; }
     const k = packData.pack, pn = packData.partner || 'Хайрт чинь';
-    v.appendChild(el('h1', 'acc-h', k.e + ' ' + k.t));
-    v.appendChild(el('p', 'small', k.d));
-    const card = el('div', 'card');
+    head.appendChild(el('span', 'ut-ic', k.e)).setAttribute('aria-hidden', 'true');
+    const ht = el('span', 'ut-tx'); ht.appendChild(el('b', null, k.t)); ht.appendChild(el('span', 'ut-sub', k.d)); head.appendChild(ht);
     packData.qs.forEach(q => {
       const d = el('details', 'pq');
       const sum = el('summary');
@@ -3645,7 +3654,7 @@ details.pq textarea{min-height:90px}
   const TOGETHER = [['lt1', '1 жил хүрэхгүй'], ['1to3', '1-3 жил'], ['3to10', '3-10 жил'], ['10p', '10-аас дээш жил']];
   const LIVING = [['together', 'Хамт'], ['near', 'Тусдаа, ойрхон'], ['far', 'Хол зайтай']];
   const ABOUT_LATER = 'tf_about_later';
-  let aboutPick = {};
+  let aboutPick = {}, aboutOpen = false;
   function aboutSeg(opts, cur, cls, onPick) {
     const sg = el('div', 'seg ' + cls);
     opts.forEach(([v, t]) => sg.appendChild(btn(cur === v ? 'on' : '', t, () => onPick(v, sg))));
@@ -3663,7 +3672,22 @@ details.pq textarea{min-height:90px}
     if (a && a.tagName === 'INPUT' && box.contains(a)) return;   // огноо бичиж байхад шинэчлэл дарахгүй
     box.textContent = '';
     box.appendChild(el('h2', null, 'Та хоёрын тухай'));
-    box.appendChild(el('p', 'small', 'Бөглөвөл та хоёрт тохирох асуулт ирнэ. Энэ мэдээллийг хоёулаа харж, засаж болно.'));
+    const skipAbout = () => {
+      try { localStorage.setItem(ABOUT_LATER, 'skip'); } catch (e) {}
+      box.hidden = true; aboutOpen = false;
+      toast('Дараа нь «Миний бүртгэл» хэсгээс бөглөж болно');
+      if (st) render($('in-ans').value);
+    };
+    // Эхлээд жижиг урилга (2026-12-10): хариулт нээгдсэн мөчид дэлгэцийг маягтаар дүүргэхгүй. «Бөглөх» дарвал л асуулт гарна.
+    if (!aboutOpen) {
+      box.appendChild(el('p', 'small', 'Хоёр асуултад хариулбал та хоёрт тохирох асуулт ирнэ.'));
+      const r0 = el('div', 'row');
+      r0.appendChild(btn('btn', 'Бөглөх', () => { aboutOpen = true; renderAbout(st); }));
+      r0.appendChild(btn('btn ghost', 'Дараа', skipAbout));
+      box.appendChild(r0);
+      return;
+    }
+    box.appendChild(el('p', 'small', 'Энэ мэдээллийг хоёулаа харж, засаж болно.'));
     const t = aboutPick.t || s.together, l = aboutPick.l || s.living;
     box.appendChild(el('p', 'aq', 'Хэр удаан хамт байгаа вэ?'));
     box.appendChild(aboutSeg(TOGETHER, t, 's4', v => { aboutPick.t = v; renderAbout(st); }));
@@ -3693,12 +3717,7 @@ details.pq textarea{min-height:90px}
       load(true);
     });
     row.appendChild(sb);
-    row.appendChild(btn('btn ghost', 'Дараа', () => {
-      try { localStorage.setItem(ABOUT_LATER, 'skip'); } catch (e) {}
-      box.hidden = true;
-      toast('Дараа нь «Миний бүртгэл» хэсгээс бөглөж болно');
-      if (st) render($('in-ans').value);
-    }));
+    row.appendChild(btn('btn ghost', 'Дараа', skipAbout));
     box.appendChild(row);
   }
   function renderAccAbout(s) {
