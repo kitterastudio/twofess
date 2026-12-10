@@ -72,6 +72,9 @@ begin
   update tf_couples set cur = (select min(pos) from tf_questions where depth = 3 and pos > 3), depth = 3, done_day = null where id = cid;
   perform tf_depth(json_build_object('token', ta, 'depth', 2));
   assert (select q.depth from tf_couples c join tf_questions q on q.pos = c.cur where c.id = cid) <= 2, 'deep current replaced';
+  -- Гүнийг үгээр ангилах (2026-12-10): «байдаг» нь «айдаг» биш, том үсгээр эхэлсэн түлхүүр үг ч таарна
+  assert (select depth from tf_questions where pos = 139) = 2 and (select depth from tf_questions where pos = 335) = 2, 'байдаг is not fear';
+  assert (select depth from tf_questions where pos = 293) = 3 and (select depth from tf_questions where pos = 83) = 3, 'capitalised deep keyword';
   raise notice 'STREAK FIX AND DEPTH OK';
 end $$;
 
