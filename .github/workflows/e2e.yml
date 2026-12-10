@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Зураг хуваалцах (iPhone, Android, Instagram, Facebook доторх хөтөч, компьютер)
+        run: node test/share.mjs
+        env:
+          CHROME: /usr/bin/google-chrome
       - name: Бүртгүүлэх, урих, нэгдэх, хариулах, Google
         run: node test/e2e.mjs
         env:

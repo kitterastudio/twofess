@@ -237,6 +237,7 @@ button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;curs
 .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(20,14,30,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 10px}
+.sheet .shprev.save{-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .sheet .shprev{display:block;width:auto;max-width:100%;max-height:48vh;margin:0 auto 10px;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.18)}
 .sheet .tgl{font-size:14px}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
@@ -3484,20 +3485,56 @@ details.pq textarea{min-height:90px}
     } catch (e) { toast('Зураг үүсгэж чадсангүй'); }
     if (b) b.disabled = false;
   }
-  // Утсанд «Хуваалцах» цонх (Instagram, Facebook сторид шууд), дэмжихгүй хөтөчид зургийг татна.
+  // Хуваалцах (2026-12-10): утсанд системийн «Хуваалцах» цонх нээгдэж Instagram, Facebook, Messenger тэнд гарна (апп нь суусан бол).
+  // ⛔ iPhone-д зурагтай хамт бичвэр БҮҮ дамжуул: Safari бичвэрийг аваад зургийг хаядаг тул Instagram-д зураг очихгүй
+  //   (WebKit bug 251500). Хаяг зургийн доод хэсэгт бичээстэй. Android-д бичвэр Messenger-т холбоос болж очно.
+  // Instagram, Facebook доторх хөтөч зураг хуваалцах, татахыг дэмждэггүй: зургийг томоор харуулж удаан дарж хадгалуулна.
+  // Зураг бэлтгэх хооронд хөтөч «товч дарсан» эрхийг алдвал (NotAllowedError) мөн тэр цонх нээгдэж дахин дарахад хуваалцана.
+  const SHARE_TEXT = 'Хайртайгаа өдөр бүр нэг асуултад хариулаарай.\nhttps://twofess.kittera.com/?s=share';
+  const shareData = file => IOS ? { files: [file] } : { files: [file], text: SHARE_TEXT };
+  const canShareFile = d => !!(navigator.share && navigator.canShare && navigator.canShare(d));
+  const sharedOk = () => rpc('tf_visit', { device: DEV, kind: 'share', src: SRC });
   async function shareBlob(blob) {
     const file = new File([blob], 'twofess.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Twofess', text: 'Хайртайгаа өдөр бүр нэг асуултад хариулаарай.\nhttps://twofess.kittera.com/?s=share' }); rpc('tf_visit', { device: DEV, kind: 'share', src: SRC }); }
-      catch (e) { if (!e || e.name !== 'AbortError') throw e; }
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('Зургийг татлаа. Сторидоо оруулаарай');
-      rpc('tf_visit', { device: DEV, kind: 'share', src: SRC });
+    const data = shareData(file);
+    if (canShareFile(data)) {
+      try { await navigator.share(data); sharedOk(); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+      return saveSheet(blob, data);
     }
+    if (INAPP || IOS || /Android/i.test(UA)) return saveSheet(blob, null);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'twofess.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Зургийг татлаа. Сторидоо оруулаарай');
+    sharedOk();
+  }
+  function saveSheet(blob, data) {
+    const bg = el('div', 'sheet-bg'), sh = el('div', 'sheet');
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Зураг хадгалах');
+    sh.appendChild(el('h2', null, data ? 'Зургаа хуваалцах' : 'Зургаа хадгалаад сторидоо оруулаарай'));
+    const img = el('img', 'shprev save'); img.alt = 'Хуваалцах зураг';
+    const rd = new FileReader(); rd.onload = () => { img.src = rd.result; }; rd.readAsDataURL(blob);
+    sh.appendChild(img);
+    sh.appendChild(el('p', 'small', 'Зураг дээр удаан дараад хадгална уу. Дараа нь Instagram эсвэл Facebook стори дээрээ оруулаарай.'));
+    if (INAPP && !data) sh.appendChild(el('p', 'small', 'Хадгалагдахгүй бол баруун дээд буланд байгаа ⋯ товчийг дараад хөтөч дээр нээгээрэй.'));
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    function close() { bg.remove(); document.removeEventListener('keydown', onKey); sheetBack(bg); }
+    const row = el('div', 'row mt');
+    if (data) row.appendChild(btn('btn', 'Хуваалцах', async () => {
+      try { await navigator.share(data); sharedOk(); close(); }
+      catch (e) { if (!e || e.name !== 'AbortError') toast('Хуваалцаж чадсангүй. Зургаа удаан дарж хадгална уу'); }
+    }));
+    row.appendChild(btn(data ? 'btn ghost' : 'btn', 'Хаах', () => close()));
+    sh.appendChild(row);
+    bg.appendChild(sh);
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    // Хариултын цонхноос нээгдвэл тэр цонх хаагдсаны ДАРАА фокус авна (эс бөгөөс фокус арын товч руу үсэрнэ).
+    setTimeout(() => sheetFocus(bg, sh));
+    if (!data) sharedOk();
   }
 
   // ── Хариултын хуваалцах карт (2026-12-09): асуулт + миний хариулт, хүсвэл хайртынх. Хариулт хувийн тул хуваалцахаас
