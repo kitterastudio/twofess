@@ -386,6 +386,13 @@ try {
     await A.until(A.visible('#tips .tip-today h3') + ' && document.querySelectorAll("#tips details.tip").length > 0', 'өнөөдрийн зөвлөмж');
     await A.click('#tips-tool > summary');
     await A.click('.tab[data-tab="today"]');
+    // «Өнөөдөр» табад ч өдрийн зөвлөмж (Хамтдаа-гийн онцлохтой ижил), нэг удаад нэг л санал харагдана
+    await A.until(`${A.text('#ctip .lday')} !== '' && ${A.text('#ctip .lday')} === ${A.text('#tips .tip-today h3')}`, 'Өнөөдөр табад өдрийн зөвлөмж');
+    await A.until("['acc-hint', 'about', 'season', 'lltip', 'ctip'].filter(id => !document.getElementById(id).hidden).length === 1", 'нэг удаад нэг санал');
+    await A.ev("(document.querySelector('#ctip .linkbtn').click(), 1)");
+    await A.until("document.getElementById('tips-tool').open && " + A.visible('#tips .tip-today h3'), '«Бүх зөвлөмж» Хамтдаа-гийн хавтанг нээв');
+    await A.click('#tips-tool > summary');
+    await A.click('.tab[data-tab="today"]');
     await B.click('.tab[data-tab="today"]');
   });
 

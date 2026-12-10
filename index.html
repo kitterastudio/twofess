@@ -333,6 +333,8 @@ button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;curs
 .tip-today{background:var(--soft);border-radius:var(--r);padding:14px 16px;margin:4px 0 8px}
 .tip-today h3{margin:0 0 6px;font-size:18px}
 .tip-today p:last-child{margin:0}
+#ctip .step{margin:0}
+#ctip .ctip-b{margin:0 0 6px}
 details.tip{border-top:1px solid var(--line)}
 details.tip>summary{padding:12px 0;font-weight:700;cursor:pointer;list-style:none}
 details.tip>summary::-webkit-details-marker{display:none}
@@ -738,6 +740,7 @@ details.pq textarea{min-height:90px}
 
     <div class="card" id="mood" hidden></div>
     <div class="card" id="lltip" hidden></div>
+    <div class="card" id="ctip" hidden></div>
     <div class="card hint" id="season" hidden></div>
 
     <div class="card streak" id="streak" hidden>
@@ -1743,6 +1746,7 @@ details.pq textarea{min-height:90px}
 
     renderMood(s);
     renderLLTip();
+    renderCTip();
     renderAbout(s);
     renderSeason(s);
     oneTip();
@@ -2838,10 +2842,11 @@ details.pq textarea{min-height:90px}
   // ── үндсэн дэлгэцийн сануулга: нэг удаад нэг зүйл (имэйл, дараа нь мэдэгдэл). «Дараа» = 3 хоног нуух ──
   const HINT_SNOOZE = 3 * 24 * 3600 * 1000;
   // Өнөөдрийн дэлгэцэд нэг удаад НЭГ санал (2026-12-10, CEO «шавааралдсан»): имэйл/мэдэгдэл → хосын тухай → баярын багц →
-  // хайрын хэлний санаа. Эхнийх нь «Дараа» дарагдвал дараагийнх нь гарна.
+  // хайрын хэлний санаа ба хосын зөвлөмж (хоёулаа байвал өдөр ээлжилнэ). Эхнийх нь «Дараа» дарагдвал дараагийнх нь гарна.
   function oneTip() {
     let shown = false;
-    ['acc-hint', 'about', 'season', 'lltip'].forEach(id => { const n = $(id); if (!n || n.hidden) return; if (shown) n.hidden = true; shown = true; });
+    const tail = dnum(ubToday()) % 2 ? ['ctip', 'lltip'] : ['lltip', 'ctip'];
+    ['acc-hint', 'about', 'season', ...tail].forEach(id => { const n = $(id); if (!n || n.hidden) return; if (shown) n.hidden = true; shown = true; });
   }
   function hintKind() {
     if (!st || st.ended) return '';
@@ -3240,15 +3245,35 @@ details.pq textarea{min-height:90px}
     tipsBusy = true;
     const r = await rpc('tf_tips', { token });
     tipsBusy = false;
-    if (r.ok) { tips = r.tips || []; renderTips(); }
+    if (r.ok) { tips = r.tips || []; renderTips(); renderCTip(); oneTip(); }
     else if (r.why !== 'net') tips = [];   // сервер танихгүй бол дахин дахин асуухгүй
+  }
+  // Өдрийн зөвлөмж: «Хамтдаа» дахь онцлох ба «Өнөөдөр» табын карт ИЖИЛ зөвлөмж.
+  const tipOfDay = () => tips && tips.length ? tips[((dnum(ubToday()) % tips.length) + tips.length) % tips.length] : null;
+  // Өнөөдөр табын карт (2026-12-10, CEO «нууц газар байна»): сан «Хамтдаа»-д, өдрийн нэг зөвлөмж энд.
+  function renderCTip() {
+    const box = $('ctip');
+    if (!box) return;
+    if (!st || st.ended) { box.hidden = true; return; }
+    if (tips === null) { box.hidden = true; loadTips(); return; }
+    const x = tipOfDay();
+    if (!x) { box.hidden = true; return; }
+    const key = ubToday() + ':' + x.t;
+    if (box.dataset.k !== key) {
+      box.dataset.k = key;
+      box.textContent = '';
+      const all = el('button', 'linkbtn', 'Бүх зөвлөмж'); all.type = 'button';
+      all.addEventListener('click', () => goNote('tips'));
+      box.append(el('p', 'step', '💡 Өнөөдрийн зөвлөмж · ' + x.topic), el('p', 'lday', x.t), el('p', 'ctip-b', x.b), all);
+    }
+    box.hidden = false;
   }
   function renderTips() {
     const box = $('tips'), tool = $('tips-tool');
     if (tips === null) { tool.hidden = true; loadTips(); return; }
     tool.hidden = !tips.length;
     if (!tips.length) return;
-    const t = ubToday(), today = tips[((dnum(t) % tips.length) + tips.length) % tips.length];
+    const t = ubToday(), today = tipOfDay();
     $('us-sub-tips').textContent = today.t;
     const key = t + ':' + tips.length;
     if (box.dataset.k === key) return;     // нээсэн зөвлөмж 30 секунд тутмын шинэчлэлээр хаагдахгүй
