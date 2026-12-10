@@ -380,10 +380,12 @@ try {
     await B.click('.tab[data-tab="us"]');
     await B.until(`${B.text('#us-sub-week')}.includes('хийчихсэн')`, 'Б-д А хийсэн гэж харагдана');
 
-    // Хосын зөвлөмж: өнөөдрийн зөвлөмж онцлогдоно
+    // Хосын зөвлөмж: өдөр бүр нэг нээгдэнэ. Хос дөнгөж үүссэн тул зөвхөн өнөөдрийнх, маргаашийнх харагдахгүй
+    // (өдрөөр нээгдэхийг db/twofess_play2_test.sql шалгана).
     await A.until(A.visible('#tips-tool'), 'зөвлөмжийн хавтан');
     await A.click('#tips-tool > summary');
-    await A.until(A.visible('#tips .tip-today h3') + ' && document.querySelectorAll("#tips details.tip").length > 0', 'өнөөдрийн зөвлөмж');
+    await A.until(A.visible('#tips .tip-today h3') + " && document.querySelectorAll('#tips details.tip').length === 0 && " +
+      A.text('#tips .tip-prog') + ".includes(' 1 нь нээгдсэн')", 'эхний өдөр зөвхөн өнөөдрийн зөвлөмж');
     await A.click('#tips-tool > summary');
     await A.click('.tab[data-tab="today"]');
     // «Өнөөдөр» табад өдрийн зөвлөмж ҮРГЭЛЖ ХАРАГДАНА (Хамтдаа-гийн онцлохтой ижил), санал (мэдэгдэл г.м.) түүнийг нуухгүй.
@@ -397,10 +399,7 @@ try {
     await A.until(A.visible('#acc-hint') + ' && ' + A.visible('#ctip .lday'), 'мэдэгдлийн санал ба зөвлөмж зэрэг харагдана');
     await A.until("['acc-hint', 'about', 'season', 'lltip'].filter(id => !document.getElementById(id).hidden).length === 1", 'нэг удаад нэг санал');
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: permStub }, A.S);
-    await A.ev("(document.querySelector('#ctip .linkbtn').click(), 1)");
-    await A.until("document.getElementById('tips-tool').open && " + A.visible('#tips .tip-today h3'), '«Бүх зөвлөмж» Хамтдаа-гийн хавтанг нээв');
-    await A.click('#tips-tool > summary');
-    await A.click('.tab[data-tab="today"]');
+    if (await A.ev("!!document.querySelector('#ctip .linkbtn')")) throw new Error('эхний өдөр «Өмнөх зөвлөмжүүд» гарлаа');
     await B.click('.tab[data-tab="today"]');
   });
 

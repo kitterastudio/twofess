@@ -2104,16 +2104,28 @@ exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
 
--- ── POST /rpc/tf_tips  {token}  →  {ok, tips:[{n, topic, t, b}]} | why: auth ──
+-- ── POST /rpc/tf_tips  {token}  →  {ok, tips:[{n, topic, t, b}], today, total} | why: auth ──
+-- Өдөр бүр НЭГ зөвлөмж нээгдэнэ (2026-12-10, CEO «бүгдийг харуулах нь дэмий, өдөр бүр апп руу татах хүчин зүйл»):
+-- хосын эхний өдөр (tf_couples.created_at, УБ-ын огноо) 1-р зөвлөмж, дараагийн өдөр 2-р гэх мэт. ⛔ Маргаашийнх ХЭЗЭЭ Ч явахгүй
+-- (апп дотроос ч харагдах ёсгүй). tips = өнөөдрийг хүртэл нээгдсэн (n-ээр), today = өнөөдрийн n, total = нийт тоо.
+-- Бүгд нээгдсэний дараа өнөөдрийнх эхнээс нь эргэнэ (жагсаалт бүтэн).
 create or replace function public.tf_tips(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; m record;
+declare p jsonb; m record; d int; tot int; td int;
 begin
   begin p := payload::jsonb; exception when others then p := null; end;
   select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
-  return jsonb_build_object('ok', true, 'tips', (select coalesce(jsonb_agg(jsonb_build_object('n', n, 'topic', topic, 't', t, 'b', b) order by n), '[]'::jsonb)
-    from tf_tips where tf_sees(m.couple_id, live)));
+  select greatest(0, (now() at time zone 'Asia/Ulaanbaatar')::date - (c.created_at at time zone 'Asia/Ulaanbaatar')::date)
+    into d from tf_couples c where c.id = m.couple_id;
+  d := coalesce(d, 0);
+  select count(*) into tot from tf_tips where tf_sees(m.couple_id, live);
+  if tot = 0 then return jsonb_build_object('ok', true, 'tips', '[]'::jsonb, 'today', null, 'total', 0); end if;
+  with v as (select n, topic, t, b, row_number() over (order by n) - 1 as i from tf_tips where tf_sees(m.couple_id, live))
+  select (select n from v where i = d % tot) into td;
+  return jsonb_build_object('ok', true, 'today', td, 'total', tot, 'tips', (
+    with v as (select n, topic, t, b, row_number() over (order by n) - 1 as i from tf_tips where tf_sees(m.couple_id, live))
+    select coalesce(jsonb_agg(jsonb_build_object('n', n, 'topic', topic, 't', t, 'b', b) order by n), '[]'::jsonb) from v where i <= d));
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;

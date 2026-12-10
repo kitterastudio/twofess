@@ -334,6 +334,7 @@ button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;curs
 .tip-today{background:var(--soft);border-radius:var(--r);padding:14px 16px;margin:4px 0 8px}
 .tip-today h3{margin:0 0 6px;font-size:18px}
 .tip-today p:last-child{margin:0}
+.tip-prog{margin:0 0 10px}
 #ctip .step{margin:0}
 #ctip .ctip-b{margin:0 0 6px}
 details.tip{border-top:1px solid var(--line)}
@@ -3240,59 +3241,71 @@ details.pq textarea{min-height:90px}
     box.appendChild(card);
   }
 
-  // ── Хосын зөвлөмж (2026-12-10): өдөр бүр нэгийг онцолно, бусад нь сэдвээр. tf_tips нэг удаа татна. ──
-  let tips = null, tipsBusy = false;
+  // ── Хосын зөвлөмж (2026-12-10, CEO «бүгдийг харуулах нь дэмий, өдөр бүр апп руу татах хүчин зүйл»): өдөр бүр НЭГ нээгдэнэ.
+  // Сервер (tf_tips) өнөөдрийг хүртэл нээгдсэнийг л явуулна: tips, today (өнөөдрийн n), total. ⛔ Маргаашийнхыг апп мэдэхгүй.
+  // Өдөр солигдвол (апп шөнө дундыг давж нээлттэй байвал) дахин татна.
+  let tips = null, tipsBusy = false, tipsDay = '', tipsToday = null, tipsTotal = 0;
   async function loadTips() {
     if (tipsBusy || !token) return;
     tipsBusy = true;
     const r = await rpc('tf_tips', { token });
     tipsBusy = false;
-    if (r.ok) { tips = r.tips || []; renderTips(); renderCTip(); }
-    else if (r.why !== 'net') tips = [];   // сервер танихгүй бол дахин дахин асуухгүй
+    if (r.ok) {
+      tips = r.tips || []; tipsToday = r.today == null ? null : r.today; tipsTotal = r.total || tips.length; tipsDay = ubToday();
+      renderTips(); renderCTip();
+    } else if (r.why !== 'net') { tips = []; tipsDay = ubToday(); }   // сервер танихгүй бол дахин дахин асуухгүй
   }
-  // Өдрийн зөвлөмж: «Хамтдаа» дахь онцлох ба «Өнөөдөр» табын карт ИЖИЛ зөвлөмж.
-  const tipOfDay = () => tips && tips.length ? tips[((dnum(ubToday()) % tips.length) + tips.length) % tips.length] : null;
-  // Өнөөдөр табын карт (2026-12-10, CEO «нууц газар байна»): сан «Хамтдаа»-д, өдрийн нэг зөвлөмж энд.
+  const tipsStale = () => tips === null || tipsDay !== ubToday();
+  // Өдрийн зөвлөмж: «Хамтдаа» дахь онцлох ба «Өнөөдөр» табын карт ИЖИЛ зөвлөмж. Өмнөх = нээгдсэнээс өнөөдрийнхийг хассан, шинэ нь эхэнд.
+  const tipOfDay = () => tips && tips.length ? (tips.find(x => x.n === tipsToday) || tips[tips.length - 1]) : null;
+  const tipsBefore = () => { const x = tipOfDay(); return (tips || []).filter(y => y !== x).reverse(); };
+  // Өнөөдөр табын карт (2026-12-10, CEO «нууц газар байна»): өдрийн нэг зөвлөмж энд, өмнөх нь «Хамтдаа»-д.
   function renderCTip() {
     const box = $('ctip');
     if (!box) return;
     if (!st || st.ended) { box.hidden = true; return; }
-    if (tips === null) { box.hidden = true; loadTips(); return; }
+    if (tipsStale()) loadTips();
+    if (tips === null) { box.hidden = true; return; }
     const x = tipOfDay();
     if (!x) { box.hidden = true; return; }
-    const key = ubToday() + ':' + x.t;
+    const prev = tipsBefore().length;
+    const key = tipsDay + ':' + x.n + ':' + prev;
     if (box.dataset.k !== key) {
       box.dataset.k = key;
       box.textContent = '';
-      const all = el('button', 'linkbtn', 'Бүх зөвлөмж'); all.type = 'button';
-      all.addEventListener('click', () => goNote('tips'));
-      box.append(el('p', 'step', '💡 Өнөөдрийн зөвлөмж · ' + x.topic), el('p', 'lday', x.t), el('p', 'ctip-b', x.b), all);
+      box.append(el('p', 'step', '💡 Өнөөдрийн зөвлөмж · ' + x.topic), el('p', 'lday', x.t), el('p', 'ctip-b', x.b));
+      if (prev) {
+        const all = el('button', 'linkbtn', 'Өмнөх зөвлөмжүүд (' + prev + ')'); all.type = 'button';
+        all.addEventListener('click', () => goNote('tips'));
+        box.appendChild(all);
+      }
     }
     box.hidden = false;
   }
   function renderTips() {
     const box = $('tips'), tool = $('tips-tool');
-    if (tips === null) { tool.hidden = true; loadTips(); return; }
+    if (tipsStale()) loadTips();
+    if (tips === null) { tool.hidden = true; return; }
     tool.hidden = !tips.length;
     if (!tips.length) return;
-    const t = ubToday(), today = tipOfDay();
+    const today = tipOfDay(), before = tipsBefore();
     $('us-sub-tips').textContent = today.t;
-    const key = t + ':' + tips.length;
+    const key = tipsDay + ':' + today.n + ':' + tips.length;
     if (box.dataset.k === key) return;     // нээсэн зөвлөмж 30 секунд тутмын шинэчлэлээр хаагдахгүй
     box.dataset.k = key;
     box.textContent = '';
     const td = el('div', 'tip-today');
     td.append(el('p', 'qnum', 'Өнөөдрийн зөвлөмж · ' + today.topic), el('h3', null, today.t), el('p', null, today.b));
     box.appendChild(td);
-    const topics = [];
-    tips.forEach(x => { if (!topics.includes(x.topic)) topics.push(x.topic); });
-    topics.forEach(tp => {
-      box.appendChild(el('p', 'step', tp));
-      tips.filter(x => x.topic === tp).forEach(x => {
-        const d = el('details', 'tip');
-        d.append(el('summary', null, x.t), el('p', null, x.b));
-        box.appendChild(d);
-      });
+    box.appendChild(el('p', 'small tip-prog', tips.length < tipsTotal
+      ? tipsTotal + ' зөвлөмжийн ' + tips.length + ' нь нээгдсэн. Маргааш дараагийнх нь нээгдэнэ.'
+      : 'Бүх ' + tipsTotal + ' зөвлөмж нээгдсэн. Өдөр бүр нэгийг нь онцолно.'));
+    if (!before.length) return;
+    box.appendChild(el('p', 'step', 'Өмнөх зөвлөмжүүд'));
+    before.forEach(x => {
+      const d = el('details', 'tip');
+      d.append(el('summary', null, x.t), el('p', null, x.b));
+      box.appendChild(d);
     });
   }
 

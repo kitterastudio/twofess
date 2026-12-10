@@ -34,7 +34,24 @@ begin
   r := tf_more(json_build_object('token', ta));
   assert exists (select 1 from jsonb_array_elements(r->'packs') x where x->>'id' = 'zz_test'), 'test pack visible';
   assert (tf_pack(json_build_object('token', ta, 'pack', 'zz_test'))->>'ok')::boolean, 'test pack open';
-  assert exists (select 1 from jsonb_array_elements((tf_tips(json_build_object('token', ta)))->'tips') x where (x->>'n')::int = 9000), 'test tip';
+  -- Зөвлөмж өдөр бүр нэгээр нээгдэнэ: эхний өдөр ЗӨВХӨН эхнийх, маргаашийнх ирэхгүй.
+  r := tf_tips(json_build_object('token', ta));
+  select count(*) into i from tf_tips;
+  assert (r->>'total')::int = i and jsonb_array_length(r->'tips') = 1, 'tips day0 ' || (r->>'total') || ' ' || jsonb_array_length(r->'tips');
+  assert (r->>'today')::int = (r->'tips'->0->>'n')::int and (r->>'today')::int = (select min(n) from tf_tips), 'tips day0 today';
+  -- 3 хоногийн өмнө үүссэн хос: 4 нээгдсэн, өнөөдрийнх = 4 дэх, түүнээс цааших нь ирэхгүй.
+  update tf_couples set created_at = now() - interval '3 days' where id = cid;
+  r := tf_tips(json_build_object('token', ta));
+  assert jsonb_array_length(r->'tips') = 4, 'tips day3 count ' || jsonb_array_length(r->'tips');
+  assert (r->>'today')::int = (r->'tips'->3->>'n')::int, 'tips day3 today';
+  assert (r->'tips'->3->>'n')::int = (select n from tf_tips order by n offset 3 limit 1), 'tips day3 order';
+  -- Бүгд нээгдсэний дараа: жагсаалт бүтэн, өнөөдрийнх эргэнэ. Туршилтын хос live биш зөвлөмжийг ч харна.
+  update tf_couples set created_at = now() - make_interval(days => i + 2) where id = cid;
+  r := tf_tips(json_build_object('token', ta));
+  assert jsonb_array_length(r->'tips') = i, 'tips all count';
+  assert (r->>'today')::int = (r->'tips'->2->>'n')::int, 'tips wrap today ' || (r->>'today');
+  assert exists (select 1 from jsonb_array_elements(r->'tips') x where (x->>'n')::int = 9000), 'test tip';
+  update tf_couples set created_at = now() where id = cid;
 
   -- ── «Хэн нь илүү?»: хоёулаа сонгосон бол л нээгдэнэ, тохирсон = өөр өөр тал ──
   assert tf_who_answer(json_build_object('token', ta, 'n', 9000, 'pick', 2))->>'why' = 'bad', 'who bad pick';
