@@ -30,7 +30,9 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--
   '--disable-extensions', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 setTimeout(() => { console.log('TIMEOUT'); chrome.kill(); process.exit(3); }, 90000);
-let port = 0; for (let i = 0; i < 100 && !port; i++) { await sleep(100); try { port = +fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) {} }
+// CI-д Chrome анх асахдаа 10 секундээс удаж болно (2026-12-10-нд хоёр удаа дараалан унасан): 30 секунд хүлээнэ.
+let port = 0; for (let i = 0; i < 300 && !port; i++) { await sleep(100); try { port = +fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch (e) {} }
+if (!port) { console.error('Chrome эхэлсэнгүй'); chrome.kill(); process.exit(2); }
 const ver = await (await fetch('http://127.0.0.1:' + port + '/json/version')).json();
 const ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
 let seq = 0; const wait = new Map();
