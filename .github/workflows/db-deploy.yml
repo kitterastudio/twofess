@@ -30,7 +30,7 @@ jobs:
         id: pick
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            files="${{ inputs.files }}"
+            files=$(echo "${{ inputs.files }}" | tr ' ' '\n')
           else
             files=$(git diff --name-only HEAD~1 HEAD -- 'db/*.sql')
           fi
