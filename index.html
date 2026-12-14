@@ -893,6 +893,96 @@ details.pq textarea{min-height:90px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/* Англи хэл (2026-12-14). ?lang=en эсвэл localStorage tf_lang=en үед идэвхжинэ (одоохондоо сонгож байж). Монгол текстийг
+   яг таарвал англиар сольдог: статик HTML ба JS-ээр нэмэгдсэн текст (MutationObserver). Шинэ текст нэмбэл EN-д нэмнэ. */
+(function () {
+  var q = new URLSearchParams(location.search).get('lang');
+  try { if (q === 'en' || q === 'mn') localStorage.setItem('tf_lang', q); } catch (e) {}
+  var L = q || (function () { try { return localStorage.getItem('tf_lang'); } catch (e) { return null; } })() || 'mn';
+  window.TF_LANG = L === 'en' ? 'en' : 'mn';
+  if (window.TF_LANG !== 'en') return;
+  var EN = {
+    'Ачаалж байна…': 'Loading…',
+    'Хайртайгаа': 'With your love,',
+    'өдөр бүр нэг асуулт': 'one question a day',
+    'Хариултаа бич': 'Write your answer',
+    'Хайртаа урь': 'Invite your partner',
+    'Хамтдаа унш': 'Read them together',
+    'Эхний асуулт': 'First question',
+    'Хариултаа бичээд бүртгэлээ үүсгэнэ, дараа нь хайртаа урина. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.': 'Write your answer and create your account, then invite your partner. Once you both answer, you see each other’s answers.',
+    'Хариулах': 'Answer',
+    'Чиний хариулт': 'Your answer',
+    'Засах': 'Edit',
+    'Бүртгэлтэй юу? Нэвтрэх': 'Have an account? Sign in',
+    'Google бүртгэлээр нэвтрэх': 'Continue with Google',
+    'эсвэл': 'or',
+    'Үргэлжлүүлэх': 'Continue',
+    'Код дахин илгээх': 'Resend code',
+    'Өөр имэйл': 'Use another email',
+    'Эхлэх': 'Start',
+    'Урилгын код': 'Invite code',
+    'Нээх': 'Open',
+    'Өөрийн холбоосоор орох': 'Sign in with your own link',
+    'Өмнө нь «Өөрийн холбоосыг хуулах» дарж хадгалсан бол энд буулга.': 'If you saved your link with “Copy my link”, paste it here.',
+    'Хуулсан холбоосоо буулгах': 'Paste my copied link',
+    'Чамайг урьж байна': 'You’re invited',
+    'Имэйлээрээ бүртгүүлээд нэгд. Өдөр бүр нэг асуулт ирнэ. Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.': 'Sign up with your email to join. One question arrives every day. Once you both answer, you see each other’s answers.',
+    'Чиний нэр': 'Your name',
+    'Нэгдэх': 'Join',
+    'Урилга олдсонгүй': 'Invite not found',
+    'Урилгын холбоосоо шалгаад дахин нээгээрэй. Хүсвэл шинээр эхэлж болно.': 'Check your invite link and open it again. Or start fresh.',
+    'Шинээр эхлэх': 'Start fresh',
+    'Би энэ хосын нэг нь': 'I’m part of this couple',
+    'Нээж чадсангүй': 'Couldn’t open',
+    'Интернэтээ шалгаад дахин оролдоорой.': 'Check your connection and try again.',
+    'Дахин оролдох': 'Try again',
+    'Twofess түгжээтэй': 'Twofess is locked',
+    '4 оронтой кодоо оруул.': 'Enter your 4-digit code.',
+    'Кодоо мартсан': 'Forgot code',
+    'Кодоо мартсан бол энэ утаснаас гараад имэйлээрээ дахин нэвтэр. Хос, хариултууд чинь хадгалагдана.': 'Forgot your code? Sign out on this phone and sign in again with your email. Your couple and answers are kept.',
+    'Гарах': 'Sign out',
+    'Хайрт чинь чамайг юу гэж дуудах вэ?': 'What does your partner call you?',
+    'Хайртын чинь дэлгэц, мэдэгдэл дээр энэ нэр гарна. Дараа нь «Миний бүртгэл»-ээс сольж болно.': 'Your partner sees this name on screen and in notifications. You can change it later in “My account”.',
+    'Нэр чинь латин үсгээр орж иржээ. Хайртдаа танил нэрээрээ сольж болно.': 'Your name came through from your account. You can change it to the name your partner knows.',
+    'Хэрхэн эхлэх вэ': 'How it works',
+    'Хариулт': 'Answer',
+    'Имэйл': 'Email',
+    '6 оронтой код': '6-digit code',
+    'Холбоос эсвэл код': 'Link or code',
+    'Урилгын холбоос эсвэл код': 'Invite link or code',
+    'Эсвэл холбоосоо энд буулга': 'Or paste your link here',
+    'Өөрийн холбоос': 'Your link',
+    'Жишээ нь: Бат': 'e.g. Alex',
+    '4 оронтой код': '4-digit code',
+    'Жишээ нь: Сараа': 'e.g. Sam'
+  };
+  window.TF_EN = EN;
+  document.documentElement.lang = 'en';
+  var ATTR = ['placeholder', 'aria-label', 'title'];
+  function tr(n) {
+    if (n.nodeType === 3) {
+      var t = n.nodeValue, k = t.trim().replace(/\s+/g, ' ');
+      if (k && EN[k]) n.nodeValue = t.replace(t.trim(), EN[k]);
+      return;
+    }
+    if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
+    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]); if (v && EN[v]) n.setAttribute(ATTR[i], EN[v]); }
+    for (var c = n.firstChild; c; c = c.nextSibling) tr(c);
+  }
+  function run() {
+    tr(document.body);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.type === 'characterData') tr(m.target);
+        else if (m.type === 'attributes') tr(m.target);
+        else m.addedNodes.forEach(tr);
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR });
+  }
+  if (document.body) run(); else document.addEventListener('DOMContentLoaded', run);
+})();
+</script>
+<script>
 (() => {
   'use strict';
   const API = 'https://api.kittera.com/rpc/';
