@@ -1,0 +1,62 @@
+# Өгөгдлийн сангийн өөрчлөлтийг серверт автоматаар хэрэглэнэ (2026-12-14, CEO «SSH нээх»).
+# main-д нэгтгэсэн PR-д өөрчлөгдсөн db/*.sql файлуудыг (тест биш) Kittera-гийн серверт ажиллуулна.
+# Түлхүүр = тусгай deploy түлхүүр. Серверт зөвхөн psql ажиллуулах эрхтэй (authorized_keys-ийн command=), өөр команд, shell БАЙХГҮЙ.
+# Тохируулах: эзний Mac дээр scripts/setup-deploy-key.sh (нэг удаа).
+# ⛔ *_test.sql, *_backfill.sql автоматаар ажиллахгүй: гараар.
+name: db-deploy
+on:
+  push:
+    branches: [main]
+    paths: ['db/*.sql']
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Ажиллуулах файлууд (зайгаар тусгаарлана, жишээ: db/twofess.sql)'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: db-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Ажиллуулах файл сонгох
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            files="${{ inputs.files }}"
+          else
+            files=$(git diff --name-only HEAD~1 HEAD -- 'db/*.sql')
+          fi
+          keep=""
+          # Үндсэн схем эхэлж, дараа нь бусад
+          for f in db/twofess.sql $files; do
+            case "$f" in *_test.sql|*_backfill.sql) continue;; esac
+            [ -f "$f" ] || continue
+            echo "$files" | grep -qx "$f" || continue
+            echo " $keep " | grep -q " $f " && continue
+            keep="$keep $f"
+          done
+          echo "files=$keep" >> "$GITHUB_OUTPUT"
+          echo "Ажиллуулах:$keep"
+      - name: Серверт хэрэглэх
+        if: steps.pick.outputs.files != ''
+        env:
+          KEY: ${{ secrets.KITTERA_DEPLOY_KEY }}
+          KNOWN: ${{ secrets.KITTERA_KNOWN_HOSTS }}
+        run: |
+          [ -n "$KEY" ] || { echo "KITTERA_DEPLOY_KEY тохируулаагүй (scripts/setup-deploy-key.sh)"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          for f in ${{ steps.pick.outputs.files }}; do
+            echo "── $f"
+            ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o BatchMode=yes root@api.kittera.com < "$f"
+          done
+          rm -f ~/.ssh/deploy
