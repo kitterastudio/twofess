@@ -47,6 +47,7 @@ const UAS = {
 };
 // share: 'ok' | 'none' | 'notallowed-once'
 const stub = mode => `(() => {
+  try { if (!localStorage.getItem('tf_lang')) localStorage.setItem('tf_lang', 'mn'); } catch (e) {}
   window.__shares = []; window.__toasts = [];
   const of = window.fetch; window.fetch = (u, o) => String(u).includes('api.kittera.com') ? Promise.resolve(new Response('{}', { headers: { 'Content-Type': 'application/json' } })) : of(u, o);
   if ('${mode}' === 'none') { delete Navigator.prototype.share; delete Navigator.prototype.canShare; return; }
