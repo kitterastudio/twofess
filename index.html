@@ -1839,13 +1839,15 @@ details.pq textarea{min-height:90px}
   var ATTR = ['placeholder', 'aria-label', 'title'];
   function tr(n) {
     if (n.nodeType === 3) {
-      var t = n.nodeValue, k = t.trim().replace(/\s+/g, ' ');
+      var pe = n.parentNode; if (pe && (pe.nodeName === 'SCRIPT' || pe.nodeName === 'STYLE')) return;
+      var t = n.nodeValue; if (t.length > 600) return;
+      var k = t.trim().replace(/\s+/g, ' ');
       var v0 = k ? en(k) : null;
-      if (v0 != null) n.nodeValue = t.replace(t.trim(), v0);
+      if (v0 != null && v0 !== k) { var nv = t.replace(t.trim(), v0); if (nv !== t) n.nodeValue = nv; }
       return;
     }
     if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
-    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]), w = v ? en(v) : null; if (w != null) n.setAttribute(ATTR[i], w); }
+    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]), w = v ? en(v) : null; if (w != null && w !== v) n.setAttribute(ATTR[i], w); }
     for (var c = n.firstChild; c; c = c.nextSibling) tr(c);
   }
   function run() {
