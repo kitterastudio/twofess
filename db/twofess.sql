@@ -427,6 +427,13 @@ create table if not exists tf_tips (
   edited_at  timestamptz,
   constraint tf_tips_len_chk check (char_length(t) between 2 and 80 and char_length(b) between 8 and 800)
 );
+-- Англи хэл (2026-12-18): хүн бүрийн хэл (апп tf_state-д lang илгээж шинэчилнэ), зөвлөмжийн англи хувилбар.
+alter table tf_members add column if not exists lang text not null default 'mn';
+alter table tf_members drop constraint if exists tf_members_lang_chk;
+alter table tf_members add constraint tf_members_lang_chk check (lang in ('mn', 'en'));
+alter table tf_tips add column if not exists topic_en text;
+alter table tf_tips add column if not exists t_en text;
+alter table tf_tips add column if not exists b_en text;
 
 -- ── туслах ────────────────────────────────────────────────────────────────
 create or replace function public.tf_today()
@@ -708,7 +715,7 @@ begin
   end loop;
   insert into tf_couples (invite, cur_day, ip_hash, is_test) values (v_inv, tf_today(), v_hash, coalesce((p->>'test')::boolean, false)) returning id into v_cid;
   v_tok := tf_new_token();
-  insert into tf_members (couple_id, name, token_hash, device, src) values (v_cid, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'))
+  insert into tf_members (couple_id, name, token_hash, device, src, lang) values (v_cid, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'), case when p->>'lang' = 'en' then 'en' else 'mn' end)
     returning id into v_mid;
   -- Хонх хоосон байхгүй (2026-12-09): эхний мөр нь юу энд гарахыг тайлбарлана.
   insert into tf_notes (member_id, kind, body, go)
@@ -743,12 +750,11 @@ begin
     return jsonb_build_object('ok', true, 'check', true,
       'from', (select name from tf_members where couple_id = c.id order by id limit 1),
       'pos', c.cur,
-      'q', (select replace(q.q, '{n}', coalesce((select name from tf_members where couple_id = c.id order by id limit 1), 'хайрт чинь'))
-              from tf_questions q where q.pos = c.cur),
+      'q', replace(tf_qtext(c.cur, p->>'lang'), '{n}', coalesce((select name from tf_members where couple_id = c.id order by id limit 1), tf_nobody(p->>'lang'))),
       'answered', exists (select 1 from tf_answers a where a.couple_id = c.id and a.pos = c.cur));
   end if;
   v_tok := tf_new_token();
-  insert into tf_members (couple_id, name, token_hash, device, src) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'))
+  insert into tf_members (couple_id, name, token_hash, device, src, lang) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'), case when p->>'lang' = 'en' then 'en' else 'mn' end)
     returning id into v_mid;
   insert into tf_notes (member_id, kind, body, go)
     values (v_mid, 'system', 'Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна.', 'today');
@@ -760,13 +766,21 @@ exception when others then
 end $$;
 
 
+-- Асуултын бичвэр хүний хэлээр (2026-12-18): англи хувилбар байхгүй бол монголоор.
+create or replace function public.tf_qtext(qpos int, lng text)
+returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select case when lng = 'en' then coalesce(q_en, q) else q end from tf_questions where pos = qpos $$;
+-- Хайрт нэгдээгүй үеийн {n}.
+create or replace function public.tf_nobody(lng text)
+returns text language sql immutable as $$ select case when lng = 'en' then 'your partner' else 'хайрт чинь' end $$;
+
 -- Өмнөх асуултын мөрүүд (аудит 2026-12-09): before-оос өмнөх, хамгийн шинэ нь эхэнд, lim ширхэг. Хоёулаа хариулсан нь л.
 -- Өнжсөн асуулт: миний өнжсөнд хайртынх нээгдэхгүй (theirs = null), сэтгэгдэл хаалттай (tf_k_extra-г дуудахгүй).
 create or replace function public.tf_hist_rows(cid bigint, me bigint, pid bigint, before int, lim int)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   -- plpgsql: tf_media_ref доор тодорхойлогддог тул шинэ суулгацад биеийг үүсгэх үед шалгахгүй.
-  return (select coalesce(jsonb_agg(jsonb_build_object('pos', x.pos, 'q', q.q, 'mine', x.mine, 'theirs', x.theirs, 'at', x.at,
+  return (select coalesce(jsonb_agg(jsonb_build_object('pos', x.pos, 'q', case when (select lang from tf_members where id = me) = 'en' then coalesce(q.q_en, q.q) else q.q end, 'mine', x.mine, 'theirs', x.theirs, 'at', x.at,
            'mm', tf_media_ref(x.mm), 'tm', tf_media_ref(x.tm),
            'x', case when not x.np then tf_k_extra(cid, me, 'd' || x.pos) end, 'pass', x.np) order by x.pos desc), '[]'::jsonb)
     from (
@@ -809,6 +823,11 @@ begin
   select * into m from tf_members where id = tf_auth(p->>'token');
   if not found then return jsonb_build_object('ok', false, 'why', 'auth'); end if;
   update tf_members set last_seen = now() where id = m.id;
+  -- Апп хэлээ илгээнэ (2026-12-18): өөр бол хадгална, мэдэгдэл, зөвлөмж тэр хэлээр.
+  if p->>'lang' in ('mn', 'en') and p->>'lang' <> m.lang then
+    update tf_members set lang = p->>'lang' where id = m.id;
+    m.lang := p->>'lang';
+  end if;
   perform tf_advance(m.couple_id);
   select * into c from tf_couples where id = m.couple_id;
   select * into partner from tf_members where couple_id = c.id and id <> m.id order by id limit 1;
@@ -818,7 +837,7 @@ begin
       'hour', m.notify_hour, 'push', exists (select 1 from tf_push where member_id = m.id),
       'mail', tf_mail_on(), 'email', m.email_hint);
   end if;
-  select q into v_q from tf_questions where pos = c.cur;
+  v_q := tf_qtext(c.cur, m.lang);
   select count(*) into n_q from tf_questions;
   select a, media_id, pass into mine, v_mm, v_mpass from tf_answers where member_id = m.id and pos = c.cur;
   if partner.id is not null then
@@ -1599,7 +1618,7 @@ create or replace function public.tf_info(payload json)
 returns jsonb language sql security definer set search_path = public, pg_temp as $$
   select jsonb_build_object('ok', true, 'mail', tf_mail_on(),
     'google', coalesce((select value from tf_config where key = 'google_client'), ''),
-    'q0', (select replace(q, '{n}', 'хайрт чинь') from tf_questions where pos = 0)) $$;
+    'q0', replace(tf_qtext(0, payload::jsonb->>'lang'), '{n}', tf_nobody(payload::jsonb->>'lang'))) $$;
 
 -- ── POST /rpc/tf_visit  {device, kind, src}  →  {ok} ── нэвтрээгүй хүний алхам (удирдлагын шилжилтийн самбарт).
 -- Хөтөчийн автомат тест (HeadlessChrome), ботыг тоолохгүй. Нэг IP-ээс цагт 120.
@@ -2135,8 +2154,10 @@ begin
   with v as (select n, topic, t, b, row_number() over (order by n) - 1 as i from tf_tips where tf_sees(m.couple_id, live))
   select (select n from v where i = d % tot) into td;
   return jsonb_build_object('ok', true, 'today', td, 'total', tot, 'tips', (
-    with v as (select n, topic, t, b, row_number() over (order by n) - 1 as i from tf_tips where tf_sees(m.couple_id, live))
-    select coalesce(jsonb_agg(jsonb_build_object('n', n, 'topic', topic, 't', t, 'b', b) order by n), '[]'::jsonb) from v where i <= d));
+    with v as (select n, topic, t, b, topic_en, t_en, b_en, row_number() over (order by n) - 1 as i from tf_tips where tf_sees(m.couple_id, live))
+    select coalesce(jsonb_agg(case when m.lang = 'en' and t_en is not null and b_en is not null
+        then jsonb_build_object('n', n, 'topic', coalesce(topic_en, topic), 't', t_en, 'b', b_en)
+        else jsonb_build_object('n', n, 'topic', topic, 't', t, 'b', b) end order by n), '[]'::jsonb) from v where i <= d));
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
@@ -2359,7 +2380,7 @@ declare r record; c record; v_q text;
 begin
   -- Хонх (2026-12-09): өдрийн асуулт ба урилгын сануулга утасны мэдэгдэлгүй хүний хонхонд ч бичигдэнэ (push = зөвхөн бүртгэлтэй, унтраагаагүй).
   for r in
-    select m.id, m.couple_id, exists (select 1 from tf_push x where x.member_id = m.id) and not ('daily' = any(m.notify_off)) as push
+    select m.id, m.couple_id, m.lang, exists (select 1 from tf_push x where x.member_id = m.id) and not ('daily' = any(m.notify_off)) as push
       from tf_members m
      where m.notify_hour <= v_hour
        and m.daily_sent is distinct from v_day
@@ -2373,11 +2394,11 @@ begin
     select * into c from tf_couples where id = r.couple_id;
     continue when c.done_day is not null;
     continue when exists (select 1 from tf_answers a where a.member_id = r.id and a.pos = c.cur);
-    select q into v_q from tf_questions where pos = c.cur;
+    v_q := tf_qtext(c.cur, r.lang);
     continue when v_q is null;
     -- {n} = хайртынх нь нэр (апп-тай ижил дүрэм).
-    body := 'Өнөөдрийн асуулт: ' || replace(v_q, '{n}', coalesce((select y.name from tf_members y
-              where y.couple_id = r.couple_id and y.id <> r.id order by y.id limit 1), 'хайрт чинь'));
+    body := case when r.lang = 'en' then 'Today''s question: ' else 'Өнөөдрийн асуулт: ' end || replace(v_q, '{n}', coalesce((select y.name from tf_members y
+              where y.couple_id = r.couple_id and y.id <> r.id order by y.id limit 1), tf_nobody(r.lang)));
     -- Өмнөх өдрийн асуултын мөр хуучирлаа (уншсанд тооцно), өнөөдрийнх шинээр.
     update tf_notes n set read_at = coalesce(n.read_at, now()), seen_at = coalesce(n.seen_at, now())
      where n.member_id = r.id and n.kind = 'daily' and n.read_at is null;
