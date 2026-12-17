@@ -81,7 +81,7 @@ const b64 = s => Buffer.from(s).toString('base64');
 const CORS = [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }];
 
 // Нэг хэрэглэгч = тусдаа хөтчийн профайл (cookie, localStorage тусдаа), утасны дэлгэц.
-async function user(label) {
+async function user(label, lang = 'mn') {
   const { browserContextId } = await send('Target.createBrowserContext');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId: S } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -90,6 +90,10 @@ async function user(label) {
   await send('Runtime.enable', {}, S);
   await send('Network.enable', {}, S);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, S);
+  await send('Emulation.setTimezoneOverride', { timezoneId: lang === 'en' ? 'America/New_York' : 'Asia/Ulaanbaatar' }, S).catch(() => {});
+  await send('Emulation.setLocaleOverride', { locale: lang === 'en' ? 'en-US' : 'mn-MN' }, S).catch(() => {});
+  await send('Page.addScriptToEvaluateOnNewDocument', { source:
+    "try{if(!localStorage.getItem('tf_lang'))localStorage.setItem('tf_lang','" + lang + "')}catch(e){}" }, S);
   await send('Browser.grantPermissions', { origin: APP.slice(0, -1), browserContextId,
     permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }).catch(() => {});
   await send('Fetch.enable', { patterns: [
@@ -462,6 +466,22 @@ try {
     await G.type('#in-gname', 'Тест Г');
     await G.submit('#f-gname');
     await G.until(G.visible('#invite'), 'хайртаа урих карт');
+  });
+
+  await step('English: гадаад утсанд англиар нээгдэж, хэл солих товч ажиллана', async () => {
+    const E = await user('en', 'en');
+    await E.go(APP);
+    await E.until(E.visible('#b-have'), 'welcome');
+    await E.until(`/[a-z]/i.test(document.querySelector('#v-welcome h1')?.textContent || '')`, 'English heading');
+    const cyr = await E.ev(`(() => { const w = document.querySelector('#v-welcome'); return (w.innerText.match(/[\\u0400-\\u04FF][^\\n]*/g) || []).filter(l => !/Монгол хэл/.test(l) && !/\\?$/.test(l.trim())); })()`);
+    if (cyr.length) throw new Error('Англи нүүрэнд кирилл үлдсэн: ' + cyr.slice(0, 3).join(' | '));
+    // Асуулт өгөгдлийн сангаас ирдэг: db-deploy (main) дараа англиар ирэх ёстой.
+    const info = await api('tf_info', { lang: 'en' }).catch(e => ({ err: String(e) }));
+    log('Сервер tf_info(en).q0: ' + (info && (info.q0 || info.err || JSON.stringify(info)).slice(0, 80)) +
+      (/[\u0400-\u04FF]/.test(info && info.q0 || '') ? '  (сервер хараахан шинэчлэгдээгүй)' : '  (англи OK)'));
+    await E.click('[data-lang-toggle]');
+    await sleep(800);
+    await E.until(`localStorage.getItem('tf_lang') === 'mn'`, 'хэл монгол болсон');
   });
 
   console.log(failed ? 'АМЖИЛТГҮЙ' : 'БҮГД АМЖИЛТТАЙ');

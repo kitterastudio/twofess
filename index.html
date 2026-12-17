@@ -122,6 +122,7 @@ input.code{font-size:24px;font-weight:700;letter-spacing:.3em;text-align:center}
 .or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--acc2);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;-webkit-tap-highlight-color:transparent}
 .links{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0}
+.lang-row{justify-content:center;margin-top:16px}
 .btn.gbtn{background:#fff;color:#1f1f1f;border:1px solid #747775;margin-top:0}
 .gbtn svg{width:20px;height:20px;flex:none}
 #a-social .or{margin:16px 0 4px}
@@ -619,6 +620,7 @@ details.pq textarea{min-height:90px}
         </details>
       </div>
     </div>
+    <div class="links lang-row"><button class="linkbtn" type="button" data-lang-toggle>🌐 English</button></div>
   </section>
 
   <section id="v-join" hidden>
@@ -811,6 +813,7 @@ details.pq textarea{min-height:90px}
         <button class="btn ghost" type="submit">Нэр солих</button>
       </form>
       <p class="err" id="err-rename" hidden></p>
+      <div class="links lang-row"><button class="linkbtn" type="button" id="b-lang" data-lang-toggle>🌐 English</button></div>
     </div>
 
     <div id="email-home" hidden></div>
@@ -898,8 +901,28 @@ details.pq textarea{min-height:90px}
 (function () {
   var q = new URLSearchParams(location.search).get('lang');
   try { if (q === 'en' || q === 'mn') localStorage.setItem('tf_lang', q); } catch (e) {}
-  var L = q || (function () { try { return localStorage.getItem('tf_lang'); } catch (e) { return null; } })() || 'mn';
+  var L = q || (function () { try { return localStorage.getItem('tf_lang'); } catch (e) { return null; } })();
+  // Хэл сонгоогүй бол (2026-12-18): Монголын цагийн бүс эсвэл монгол хэлтэй утас, хуучин хэрэглэгч = монгол; бусад = англи.
+  if (L !== 'en' && L !== 'mn') {
+    var tz = '', langs = '', old = false;
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    try { langs = (navigator.languages || [navigator.language || '']).join(',').toLowerCase(); } catch (e) {}
+    try { old = !!localStorage.getItem('tf_token'); } catch (e) {}
+    L = old || /(^|,)mn/.test(langs) || /^Asia\/(Ulaanbaatar|Hovd|Choibalsan)$/.test(tz) ? 'mn' : 'en';
+    try { localStorage.setItem('tf_lang', L); } catch (e) {}
+  }
   window.TF_LANG = L === 'en' ? 'en' : 'mn';
+  // Хэл солих товч (data-lang-toggle): сонголтыг хадгалаад дахин ачаална.
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-lang-toggle]');
+    if (!b) return;
+    try { localStorage.setItem('tf_lang', window.TF_LANG === 'en' ? 'mn' : 'en'); } catch (err) {}
+    var u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString());
+  });
+  function langBtns() {
+    document.querySelectorAll('[data-lang-toggle]').forEach(function (b) { b.textContent = window.TF_LANG === 'en' ? '🌐 Монгол хэл' : '🌐 English'; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langBtns); else langBtns();
   if (window.TF_LANG !== 'en') return;
   var EN = {
     'Ачаалж байна…': 'Loading…',
@@ -1391,17 +1414,440 @@ details.pq textarea{min-height:90px}
     'Twofess · Хосуудын өдөр бүрийн асуулт': "Twofess · A daily question for couples"
   };
   window.TF_EN = EN;
+  // Хэд хэдэн хэсгээс угсардаг мөр (2026-12-18): EN-д яг таарахгүй бол өгүүлбэр болгон хувааж, доорх загвараар орчуулна.
+  // Шинэ угсардаг мөр нэмбэл энд загвар нэм. Загвар = [regex, англи ($1… = бүлэг, бүлэг бүр өөрөө орчуулагдана)].
+  var EN2 = {
+    'Сард нэг удаа, үнэгүй.': 'Once a month, free.',
+    'Чи хосоо дуусгасан.': 'You ended the couple.',
+    'Хайрт чинь бүртгэлээ устгасан.': 'Your partner deleted their account.',
+    'Хуучин хариултууд харагдахгүй ч устаагүй.': 'Old answers are hidden but not deleted.',
+    'Алгассан өдрийг хамгаалалт нөхлөө.': 'A shield covered the missed day.',
+    'Өнөөдөр хоёулаа хариулсан.': 'You both answered today.',
+    'Маргааш үргэлжлүүл.': 'Keep it going tomorrow.',
+    'Өнөөдрөөс дахин эхлүүл.': 'Start again today.',
+    'Хайртын мэдэгдэл шөнө 23:00-08:00 хооронд ирэхгүй, өглөө ирнэ.': 'Notifications about your partner wait between 23:00 and 08:00 and arrive in the morning.',
+    'Асуулт ирэх цагаа сонго.': 'Pick when your question arrives.',
+    'Тэгээд мэдэгдлээ асаа.': 'Then turn on notifications.',
+    'Messenger, Facebook зэрэг аппын доторх хөтөч мэдэгдэл дэмждэггүй.': 'In-app browsers like Messenger and Facebook don’t support notifications.',
+    'Бүртгүүлээд нэгдэхэд хариулт чинь илгээгдэнэ.': 'Your answer is sent once you sign up and join.',
+    'Тэгээд хоёулаа хариултаа харна.': 'Then you’ll both see your answers.',
+    'Хайрт чинь хариулсны дараа л хоёулаа хариултаа харна.': 'You’ll both see your answers once your partner answers.',
+    'Имэйлээ шалга, Spam хавтсыг ч.': 'Check your email, including Spam.',
+    'Одоо нэрээ бич: хайрт чинь чамайг энэ нэрээр харна.': 'Now enter your name. Your partner will see you by this name.',
+    'Чи бүртгэлтэй тул өөрийн хос руугаа орлоо': 'You already have an account, so we opened your couple',
+    'Эсвэл өөрийн холбоосоо хадгалаад тэнд буулга.': 'Or save your own link and paste it there.',
+    'Энэ холбоосыг хадгалаад шинэ утас, хөтөч эсвэл нүүр дэлгэцийн аппад буулга.': 'Save this link and paste it on a new phone, browser or Home Screen app.',
+    'Хэнд ч бүү өг: холбоосыг нээсэн хүн чиний нэрээр хариулна.': 'Never share it: anyone who opens it can answer as you.',
+    'Олон удаа буруу оруулсан.': 'Too many wrong tries.',
+    'Хос, хариултууд чинь хадгалагдана.': 'Your couple and answers are kept.',
+    'Мэдэгдэл асаавал утсанд чинь ирнэ.': 'Turn on notifications to get it on your phone.',
+    'Эхлээд өөрийнхөө хариултыг сонго.': 'First pick your own answer.',
+    'Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.': 'Once you both answer, you’ll see who guessed right.',
+    'Маргааш дахин тоглоорой.': 'Play again tomorrow.',
+    'Бүгдийг хийсэн': 'All done',
+    'Өнөөдөр энэ долоо хоногийн сүүлийн өдөр.': 'Today is the last day of this week.',
+    'Тэмдэглэлээ.': 'Marked.',
+    'Маргааш дараагийнх нь нээгдэнэ.': 'The next one unlocks tomorrow.',
+    'Өдөр бүр нэгийг нь онцолно.': 'One is highlighted each day.',
+    'Хариулт хувийн зүйл.': 'Answers are private.',
+    'Нэг товчоор хуваалц.': 'Share in one tap.',
+    'Өнөөдөр 🎉': 'Today 🎉',
+    'Хэзээ уулзах вэ?': 'When will you meet?',
+    'Чи бөглөвөл хоёулангийн дүн гарна.': 'Fill it in to see both results.',
+    'Зөв таажээ ✓': 'Right ✓',
+    'Таагаагүй.': 'Not quite.',
+    'Таагаад үз.': 'Take a guess.',
+    'Зөв таалаа ✓': 'You guessed right ✓',
+    'Бөглөмөгц хайртаа юугаар баярлуулахаа хоёулаа харна.': 'Once they do, you’ll both see how to make each other happy.',
+    'Хийж үзмээр санагдсан болзоогоо сонго.': 'Pick the dates you’d like to try.',
+    '«Тоглох» хэсгийг нээхэд эхэнд нь гарна, сонгомогц үр дүн энд нээгдэнэ.': 'will see them first in «Play», and the results open here once they pick.',
+    'Бүх асуултад хариуллаа.': 'You’ve answered every question.',
+    'Шинэ асуулт удахгүй нэмэгдэнэ.': 'New questions are coming soon.',
+    'Одоохондоо асуулт дууслаа.': 'You’re out of questions for now.',
+    'Тавтай морил!': 'Welcome!',
+    'Өнөөдрийн асуулт хүлээж байна.': 'Today’s question is waiting.',
+    'Нэг өдөр алгасахад дараалал тасрахгүй.': 'Missing one day won’t break your streak.',
+    'Та хоёрын хариулт нээгдлээ.': 'Your answers are open.',
+    'Одоо чиний ээлж.': 'Now it’s your turn.',
+    'Чиний ээлж.': 'Your turn.',
+    'Хүсвэл шинэ хос эхлүүлж болно.': 'You can start a new couple if you like.',
+    'Та хоёр энэ долоо хоногийн даалгаврыг биелүүллээ.': 'You both completed this week’s challenge.',
+    'Чи ч хийгээд тэмдэглээрэй.': 'Do it too and mark it.',
+    'Та хоёрын тестийн дүн гарлаа.': 'Your test results are in.',
+    'Хүсвэл чи ч тестээ бөглөж болно.': 'You can take the test too if you like.',
+    'Тааврын дүн гарлаа.': 'The guessing results are in.',
+    'Та хоёрын сонголт нээгдлээ.': 'Your picks are open.',
+    'Та хоёр ижил болзооны санаа сонгожээ.': 'You both picked the same date idea.',
+    'Хүсвэл чи ч таалагдсан санаагаа сонгож болно.': 'You can pick the ideas you like too.',
+    '«Хамтдаа» хэсэгт хараарай.': 'Take a look in «Together».',
+    'Хос': "Couple",
+    'Өөрийн холбоосыг хуулах': "Copy your own link",
+    'Нэр': "Name",
+    'Чи': "You",
+    'Би': "Me",
+    'Зураг': "Photo",
+    'Да': "Mo",
+    'Мя': "Tu",
+    'Лх': "We",
+    'Пү': "Th",
+    'Ба': "Fr",
+    'Бя': "Sa",
+    'Ня': "Su",
+    'хоёулаа': "both",
+    'чи': "you",
+    'нөхсөн': "covered",
+    'Хариулмагц энд харагдана.': "It will show here once they answer.",
+    'Бүх асуултад хариулсан.': "You’ve answered every question.",
+    'Шинэ асуулт нэмэгдэхэд дараалал үргэлжилнэ.': "Your streak continues when new questions are added.",
+    'Өдөр бүрийн асуулт ирэх цаг': "Daily question time",
+    'Тэнд «Өөрийн холбоосоор орох» хэсэгт «Хуулсан холбоосоо буулгах» дар.': "There, open «Sign in with your own link» and tap «Paste your copied link».",
+    'Сэтгэл хөдлөл, сэтгэгдэл': "Reactions and comments",
+    'Имэйлээрээ бүртгүүлээд нэгд.': "Sign up with your email and join.",
+    'Өдөр бүр нэг асуулт ирнэ.': "A new question arrives every day.",
+    'Хоёулаа хариулсны дараа бие биеийнхээ бичсэнийг харна.': "Once you both answer, you’ll see what the other wrote.",
+    'Нэгдэж хариултаа илгээсний дараа хоёулаа хариултаа харна.': "Join and send your answer, then you’ll both see your answers.",
+    'Эхэлсэн': "Started",
+    'Хоёулаа хариулсны дараа л бичиж болно.': "You can write once you’ve both answered.",
+    'Та хоёрын хариулт хаана ижил, хаана өөр байна?': "Where are your answers the same, and where are they different?",
+    'Хайрт чинь нэгдсэний дараа хоёулаа тоглоно.': "You’ll play together once your partner joins.",
+    'Чи одоо ч хариулж болно.': "You can answer now anyway.",
+    'Чи одоо ч сонгож болно.': "You can pick now anyway.",
+    'Үлдсэн асуулт': "Questions left",
+    'Хайрт чинь нэгдсэний дараа хамт хийнэ.': "You’ll do it together once your partner joins.",
+    'Сэдвээ сонгоод хариул.': "Pick a topic and answer.",
+    'Хоёулаа хариулсны дараа нээгдэнэ.': "Opens once you both answer.",
+    'Хоёулаа': "Both",
+    'Шинэ': "New",
+    'Илгээсний дараа засах боломжгүй.': "You can’t edit it after sending.",
+    '🔥 өдөр дараалан': "🔥 days in a row",
+    '❤️ өдөр хамтдаа': "❤️ days together",
+    'Хадгалагдахгүй бол баруун дээд буланд байгаа ⋯ товчийг дараад хөтөч дээр нээгээрэй.': "If it doesn’t save, tap ⋯ in the top right corner and open it in your browser.",
+    'Өмнө нь': "Earlier",
+    'хайрт минь': "my love",
+    'Анхны дурсамжаа нэм: анх уулзсан өдөр, анхны аялал, ой…': "Add your first memory: the day you met, your first trip, an anniversary…",
+    'Хамт': "Together",
+    'өдөр': "days",
+    'Хэсэгчлэн': "Partly",
+    'Бие биеэсээ аль сонголт хамгийн их таалагдсаныг асуугаарай.': "Ask each other which pick you liked most.",
+    '💗 Өнөөдрийн санаа': "💗 Today’s idea",
+    '▶ Дараагийнх': "▶ Next",
+    'Сайхан': "Good",
+    'Хайртай': "Loving",
+    'Тайван': "Calm",
+    'Ядарсан': "Tired",
+    'Гунигтай': "Sad",
+    'Санаа зовсон': "Worried",
+    'Бухимдсан': "Upset",
+    'Өвчтэй': "Sick",
+    '😊 Сайхан': "😊 Good",
+    '🥰 Хайртай': "🥰 Loving",
+    '😌 Тайван': "😌 Calm",
+    '😴 Ядарсан': "😴 Tired",
+    '😔 Гунигтай': "😔 Sad",
+    '😟 Санаа зовсон': "😟 Worried",
+    '😤 Бухимдсан': "😤 Upset",
+    '🤒 Өвчтэй': "🤒 Sick",
+    'Өдөр бүр нэг зүйлд нь талархаж байгаагаа хэл': "Thank them for one thing every day",
+    'Хийсэн зүйлийг нь бусдын өмнө сайшаа': "Praise what they did in front of others",
+    'Өдрийн дундуур «санаж байна» гэж гэнэт бичээрэй': "Text «I miss you» out of the blue during the day",
+    'Чамд таалагддаг нэг зан чанарыг нь нэрлэж хэл': "Name one trait of theirs you love",
+    'Өнөөдөр гаргасан хичээл зүтгэлийг нь анзаараад магт': "Notice the effort they made today and praise it",
+    'Унтахын өмнө «чамтай байгаадаа баяртай байна» гэж хэл': "Before bed, say «I’m glad I’m with you»",
+    'Жижиг цаасан дээр урам өгөх үг бичээд үлдээ': "Leave an encouraging note on a small piece of paper",
+    'Түүнд итгэж, бахархаж байгаагаа хэл': "Tell them you believe in them and you’re proud of them",
+    'Ярилцахдаа утсаа хол тавь': "Put your phone away when you talk",
+    'Долоо хоногт нэг орой зөвхөн хоёулаа байх цаг товло': "Set one evening a week just for the two of you",
+    'Өдөр нь хэрхэн өнгөрснийг асуугаад анхааралтай сонс': "Ask how their day went and really listen",
+    'Өнөө орой 20 минут утасгүйгээр хамт алх': "Take a 20-minute phone-free walk together tonight",
+    'Хамтдаа цай ууж, юу бодож байгааг нь асуу': "Have tea together and ask what’s on their mind",
+    'Дуртай зүйлийг нь хамт хий': "Do something they love together",
+    'Ирэх амралтын өдөр хамт юу хийхээ төлөвлө': "Plan what you’ll do together next weekend",
+    'Хоол идэхдээ зурагт, утсаа унтраа': "Turn off the TV and phones when you eat",
+    'Дуртай жижиг зүйлийг нь санаж аваад очоорой': "Remember a small thing they love and bring it",
+    'Аяллаас дурсгалын зүйл авчир': "Bring back a souvenir from a trip",
+    'Төрсөн өдөр, ойн бэлгээ урьдчилан бодож бэлд': "Plan birthday and anniversary gifts ahead",
+    'Замдаа түүнд таалагдах жижиг амттан ав': "Pick up a little treat they like on your way",
+    'Хэрэгтэй гэж хэлж байсан зүйлийг нь санаж аваад өг': "Remember something they said they needed and get it",
+    'Гэнэт жижиг бэлэг бариад оч': "Surprise them with a small gift",
+    'Хамт авахуулсан зургаа хэвлээд бэлэглэ': "Print a photo of you two and give it to them",
+    'Жижиг бэлгээ гоё боож өг': "Wrap your small gift nicely",
+    'Гуйлгалгүйгээр нэг ажлыг нь хийчих': "Do one of their tasks without being asked",
+    'Ядарсан өдөр нь хоол хийж өг': "Cook for them on a tiring day",
+    '«Чамд юугаар туслах вэ?» гэж асуу': "Ask «How can I help you?»",
+    'Өнөөдөр гэрийн нэг ажлыг түүний оронд хий': "Do one household chore for them today",
+    'Өглөө цайг нь бэлдээд өг': "Make their morning tea",
+    'Хойш тавьсан ажлыг нь хамт дуусга': "Finish a task they’ve put off, together",
+    'Дэлгүүр орохдоо түүнд хэрэгтэй зүйлийг асуугаад ав': "Ask what they need when you go to the store and get it",
+    'Санаа зовоож буй нэг асуудлыг нь шийдэхэд тусал': "Help solve one thing that’s worrying them",
+    'Уулзахдаа, салахдаа заавал тэвэр': "Always hug when you meet and when you part",
+    'Хамт алхахдаа гарыг нь хөтөл': "Hold their hand when you walk together",
+    'Хүнд өдөр нь үгээр биш тэврэлтээр дэмж': "On a hard day, support them with a hug, not words",
+    'Өнөө орой мөрөнд нь иллэг хий': "Give them a shoulder massage tonight",
+    'Кино үзэхдээ ойрхон суу': "Sit close when you watch a movie",
+    'Өглөө сэрэнгүүт нь үнс': "Kiss them as soon as they wake up",
+    'Хажуугаар нь өнгөрөхдөө мөрөн дээр нь гараа тавь': "Touch their shoulder as you walk by",
+    'Унтахын өмнө удаан тэвэр': "Hug for a long time before bed",
+    '«Чамаар бахархаж байна» гэж хэлэх': "Saying «I’m proud of you»",
+    'Гоё харагдаж байна гэж магтах': "Telling me I look good",
+    'Өдрийн дундуур «санаж байна» гэж бичих': "Texting «I miss you» during the day",
+    'Хүмүүсийн өмнө чамайг сайнаар ярих': "Speaking well of me in front of others",
+    'Хийсэн зүйлд чинь баярлалаа гэж хэлэх': "Thanking me for what I did",
+    'Хайртай гэдгээ үгээр хэлэх': "Saying «I love you» out loud",
+    'Хэцүү үед чинь «чи чадна» гэж урамшуулах': "Cheering me on with «you can do it» in hard times",
+    'Чамд яагаад хайртайгаа мессежээр бичих': "Texting me why they love me",
+    'Чиний санааг «гоё санаа байна» гэж дэмжих': "Backing my ideas with «great idea»",
+    '«Чи надад их чухал» гэж хэлэх': "Saying «You mean a lot to me»",
+    'Чиний юунд дуртайгаа тодорхой хэлэх': "Telling me exactly what they love about me",
+    'Алдаа гаргахад чинь зэмлэхгүй, зөөлөн үг хэлэх': "Being kind instead of blaming me when I slip up",
+    'Утсаа тавиад зөвхөн чамтай ярилцах': "Putting the phone down and talking just with me",
+    'Хоёулаа алхаж зугаалах': "Going for a walk together",
+    'Хоёулаа кафед суух': "Sitting in a café together",
+    'Хоёулаа дуртай хоббигоо хамт хийх': "Doing a hobby we both love together",
+    'Хоёулаа шинэ газар очих': "Going somewhere new together",
+    'Орой бүр чамтай ярилцах цаг гаргах': "Making time to talk with me every evening",
+    'Хоёулаа ширээний тоглоом тоглох': "Playing a board game together",
+    'Оройн хоолоо хамтдаа идэх': "Having dinner together",
+    'Өглөөний цайгаа чамтай яаралгүй уух': "Having a slow morning tea with me",
+    'Ажлаасаа эрт гараад чамтай уулзах': "Leaving work early to see me",
+    'Хоёулаа хамт шинэ зүйл сурах': "Learning something new together",
+    'Ярьж байхад чинь таслахгүй, анхааралтай сонсох': "Listening closely without interrupting me",
+    'Гэнэтийн жижиг бэлэг өгөх': "Giving me a small surprise gift",
+    'Аяллаас чамд дурсгалын зүйл авчрах': "Bringing me a souvenir from a trip",
+    'Чамд таарах зүйлийг бодож сонгоод бэлэглэх': "Picking a gift that really suits me",
+    'Дуртай чихрийг чинь авч ирэх': "Bringing my favorite candy",
+    'Онцгой өдрийг чинь санаж бэлэг өгөх': "Remembering my special days with a gift",
+    'Чамд хэрэгтэй байсан зүйлийг санаж аваад өгөх': "Remembering something I needed and getting it",
+    'Чамд зориулж гоё аяга авч өгөх': "Getting me a nice mug",
+    'Гараараа хийсэн жижиг зүйл бэлэглэх': "Giving me something small they made by hand",
+    'Дэлгүүр явахдаа чамд таалагдах зүйл авчрах': "Bringing something I’d like from the store",
+    'Хамт авахуулсан зургаа жаазлаад өгөх': "Framing a photo of us for me",
+    'Чиний хүсэж байсан номыг авч өгөх': "Getting me a book I wanted",
+    'Бэлгээ гоё боож бэлдэх': "Wrapping a gift beautifully",
+    'Ядарсан үед чинь хоол хийж өгөх': "Cooking for me when I’m tired",
+    'Гэрийн ажлыг чамаас түрүүлж хийх': "Doing chores before I get to them",
+    'Завгүй үед чинь ажлыг чинь хөнгөлөх': "Lightening my load when I’m busy",
+    'Гуйлгалгүйгээр ажлыг чинь хийж өгөх': "Doing my tasks without being asked",
+    'Өглөө цайг чинь бэлдэх': "Making my morning tea",
+    'Санаа зовоож буй асуудлыг чинь шийдэхэд туслах': "Helping solve what’s worrying me",
+    'Чиний бичиг цаасны ажлыг хийж өгөх': "Doing my paperwork for me",
+    'Мартсан ажлыг чинь хийчих': "Taking care of a task I forgot",
+    'Чиний оронд дэлгүүрээс хүнс авч ирэх': "Doing the grocery run for me",
+    'Өвдсөн үед чинь эм, хоол авч ирж өгөх': "Bringing me medicine and food when I’m sick",
+    'Хэцүү ажлыг чинь эхнээс нь дуустал хамт хийх': "Doing a hard task with me from start to finish",
+    'Аялалд явахад хэрэгтэй зүйлсийг чинь бэлдэх': "Packing what I need for a trip",
+    'Ирэнгүүт чамайг тэврэх': "Hugging me as soon as they arrive",
+    'Хөтлөлцөөд алхах': "Walking hand in hand",
+    'Кино үзэхдээ чамд наалдаж суух': "Cuddling up to me during a movie",
+    'Нуруу, мөрөнд чинь иллэг хийх': "Massaging my back and shoulders",
+    'Хажуугаар чинь өнгөрөхдөө үнсэх': "Kissing me as they walk by",
+    'Санаа зовсон үед чинь тэвэрч тайвшруулах': "Hugging me to calm me when I’m worried",
+    'Унтахын өмнө чамайг тэвэрч хэвтэх': "Holding me before we fall asleep",
+    'Үсийг чинь илэх': "Stroking my hair",
+    'Хүмүүсийн дунд гарыг чинь атгах': "Holding my hand in public",
+    'Өглөө сэрэнгүүт үнсэх': "Kissing me first thing in the morning",
+    'Хоол идэхдээ хажууд чинь ойрхон суух': "Sitting close to me at meals",
+    'Уулзаад харихын өмнө удаан тэврэх': "A long hug before saying goodbye",
+    'Хайрт чинь': 'Your partner',
+    'хайрт чинь': 'your partner'
+  };
+  for (var k2 in EN2) if (!EN[k2]) EN[k2] = EN2[k2];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var RX = [
+    [/^(.+) хариулчихсан\.$/, '$1 already answered.'],
+    [/^(.+) энэ асуултад чамтай хамт хариулахыг хүсэж байна\.$/, '$1 wants to answer this question with you.'],
+    [/^(.+)\. «(.+)» асуултын багц та хоёрыг хүлээж байна\.$/, '$1. The «$2» question pack is waiting for you two.'],
+    [/^Өнөөдрийн асуулт: (.+)$/, 'Today’s question: $1'],
+    [/^Та хоёр (\d+) өдөр дараалан хариуллаа 🔥$/, 'You’ve answered $1 days in a row 🔥'],
+    [/^(.+) өнөөдрийн асуултыг өнжлөө\.$/, '$1 skipped today’s question.'],
+    [/^(.+) хариуллаа\.$/, '$1 answered.'],
+    [/^(.+) шинэ дурсамж нэмлээ: (.+)$/, '$1 added a new memory: $2'],
+    [/^(.+) шинэ дурсамж нэмлээ\.$/, '$1 added a new memory.'],
+    [/^(.+) сэтгэл санаагаа хуваалцлаа: (.+)$/, '$1 shared how they feel: $2'],
+    [/^(.+) дараагийн уулзалтын өдрийг тэмдэглэлээ: (.+)$/, '$1 set the date of your next visit: $2'],
+    [/^(.+) дарааллыг сэргээлээ 🔥$/, '$1 restored your streak 🔥'],
+    [/^Одоо (\d+) өдөр дараалан хариулж байна\.$/, 'You’re now at $1 days in a row.'],
+    [/^(.+) өнөөдрийн асуултыг санууллаа\.$/, '$1 reminded you about today’s question.'],
+    [/^(.+) хосоо дуусгалаа\.$/, '$1 ended the couple.'],
+    [/^(.+) бүртгэлээ устгасан\.$/, '$1 deleted their account.'],
+    [/^(.+) чамтай нэгдлээ\.$/, '$1 joined you.'],
+    [/^(.+) чиний хариултад (.+) дарлаа\.$/, '$1 reacted $2 to your answer.'],
+    [/^(.+) хариултын доор сэтгэгдэл бичлээ\.$/, '$1 commented on an answer.'],
+    [/^(.+) «(.+)» даалгаврыг хийлээ гэж тэмдэглэлээ\.$/, '$1 marked «$2» as done.'],
+    [/^(.+) хайрын хэлний тест бөглөлөө\.$/, '$1 took the love language test.'],
+    [/^(.+) чиний хайрын хэлийг тааж үзлээ\.$/, '$1 guessed your love language.'],
+    [/^(.+) болзооны санаа сонголоо\.$/, '$1 picked date ideas.'],
+    [/^(.+) «(.+)» багцын нэг асуултад хариуллаа\.$/, '$1 answered a question in «$2».'],
+    [/^(.+) «Хэр сайн мэдэх вэ\?» тоглолоо\.$/, '$1 played «How well do you know me?».'],
+    [/^(.+) «Хэн нь илүү\?» тоглолоо\.$/, '$1 played «Who’s more likely?».'],
+    [/^(\d+) цаг (\d+) минутын дараа$/, 'in $1 h $2 min'],
+    [/^(\d+) цагийн дараа$/, 'in $1 h'],
+    [/^(\d+) минутын дараа$/, 'in $1 min'],
+    [/^(.+) чамайг урьж байна$/, '$1 is inviting you'],
+    [/^⏺ (\d+) сек$/, '⏺ $1 s'],
+    [/^(.+) чамайг юу гэж дуудах вэ\?$/, 'What does $1 call you?'],
+    [/^Тавтай морил, (.+)$/, 'Welcome, $1'],
+    [/^Дараалал тасарсан ч (\d+) өдрийг нөхөж сэргээж болно\.$/, 'Your streak broke, but you can restore $1 days.'],
+    [/^Дараалал сэргэлээ: (\d+) өдөр 🔥$/, 'Streak restored: $1 days 🔥'],
+    [/^(.+) хариулчихсан тул засах боломжгүй$/, '$1 already answered, so it can’t be edited'],
+    [/^(.+) хосоо дуусгасан\.$/, '$1 ended the couple.'],
+    [/^Асуулт (\d+)$/, 'Question $1'],
+    [/^Асуулт (\d+) \/ (\d+)$/, 'Question $1 / $2'],
+    [/^(.+) хариулахаас өмнө засаж болно\.$/, 'You can edit it until $1 answers.'],
+    [/^🙈 (.+) өнжсөн$/, '🙈 $1 skipped'],
+    [/^✓ (.+) хариулсан$/, '✓ $1 answered'],
+    [/^⏳ (.+) хариулаагүй$/, '⏳ $1 hasn’t answered'],
+    [/^Дараагийн асуулт (.+) нээгдэнэ\.$/, 'The next question opens $1.'],
+    [/^(\d+) өдөр дараалан, хамгаалалт (\d+)$/, '$1-day streak, $2 shields'],
+    [/^(\d+) өдөр дараалан$/, '$1-day streak'],
+    [/^Дараалсан өдөр: (\d+), хамгаалалт (\d+)\. Дэлгэрэнгүй$/, 'Streak: $1 days, $2 shields. Details'],
+    [/^Дараалсан өдөр: (\d+)\. Дэлгэрэнгүй$/, 'Streak: $1 days. Details'],
+    [/^Өнөөдөр хоёулаа хариулбал (\d+) болно\.$/, 'If you both answer today, it becomes $1.'],
+    [/^(\d+) өдрийн дараа хамгаалалт авна\.$/, 'You get a shield in $1 days.'],
+    [/^Хамгийн урт: (\d+)\.$/, 'Longest: $1.'],
+    [/^Хамгийн урт: (\d+) өдөр\.$/, 'Longest: $1 days.'],
+    [/^Сануулсан\. (\d+) цагийн дараа дахин$/, 'Reminded. Again in $1 h'],
+    [/^Сануулсан\. (\d+) минутын дараа дахин$/, 'Reminded. Again in $1 min'],
+    [/^Өдөр бүр (\S+)-д асуулт ирэхэд, (.+) хариулахад энэ утсанд мэдэгдэл ирнэ\.$/, 'This phone gets a notification when the question arrives at $1 every day and when $2 answers.'],
+    [/^Асуулт (\S+)-д ирнэ$/, 'Questions arrive at $1'],
+    [/^Мэдэгдэл асаавал асуулт ирэхэд, (.+) хариулахад утсанд чинь мэдэгдэл ирнэ\.$/, 'Turn on notifications to hear when a question arrives and when $1 answers.'],
+    [/^Нүүр дэлгэц дээрх Twofess аппыг нээгээд имэйлээрээ \((.+)\) нэвтэр\.$/, 'Open the Twofess app on your Home Screen and sign in with your email ($1).'],
+    [/^Энэ хуудсыг (Safari|Chrome) хөтчөөр нээ\.$/, 'Open this page in $1.'],
+    [/^Баруун дээд буланд ••• товчийг дараад «Open in (Safari|Chrome)» эсвэл «Open in browser» сонго\.$/, 'Tap ••• in the top right corner and choose «Open in $1» or «Open in browser».'],
+    [/^Тэнд имэйлээрээ \((.+)\) нэвтэр\.$/, 'Sign in there with your email ($1).'],
+    [/^(.+) хаяг руу 6 оронтой код илгээлээ\.$/, 'We sent a 6-digit code to $1.'],
+    [/^(.+) баталгаажлаа\.$/, '$1 is verified.'],
+    [/^Шинэ утас, хөтөч эсвэл нүүр дэлгэцийн апп дээр имэйлээрээ \((.+)\) нэвтэрнэ\.$/, 'On a new phone, browser or Home Screen app, sign in with your email ($1).'],
+    [/^(.+) аль хэдийн хариулсан$/, '$1 already answered'],
+    [/^(\d+) секундын дараа оролдоорой\.$/, 'Try again in $1 seconds.'],
+    [/^Имэйл: (.+)$/, 'Email: $1'],
+    [/^(\d+) асуулт$/, '$1 questions'],
+    [/^(\d+) \(хамгийн урт (\d+)\)$/, '$1 (longest $2)'],
+    [/^Асуултын гүн: (.+)$/, 'Question depth: $1'],
+    [/^Дахин орохдоо имэйлээрээ \((.+)\) нэвтэрнэ\.$/, 'To come back, sign in with your email ($1).'],
+    [/^Маргааш (.+) хариулмагц шууд мэдмээр байна уу\?$/, 'Want to know the moment $1 answers tomorrow?'],
+    [/^(\d+) дурсамж$/, '$1 memories'],
+    [/^Хоёулаа сонгосон: (.+)$/, 'You both picked: $1'],
+    [/^(\d+) санаа үлдсэн$/, '$1 ideas left'],
+    [/^(\d+) санаа$/, '$1 ideas'],
+    [/^Өнөөдөр (\d+) асуулт үлдсэн$/, '$1 questions left today'],
+    [/^Өнөөдөр (\d+) асуулт$/, '$1 questions today'],
+    [/^Дараа нь (.+) юу гэж хариулахыг таа\.$/, 'Then guess what $1 will answer.'],
+    [/^2\. (.+) юу гэж хариулах бол\?$/, '2. What will $1 answer?'],
+    [/^(.+) (\d+) асуултад хариулчихаад чамайг хүлээж байна\.$/, '$1 answered $2 questions and is waiting for you.'],
+    [/^(.+) (\d+) асуултад сонгочихоод чамайг хүлээж байна\.$/, '$1 picked $2 and is waiting for you.'],
+    [/^(.+) «Хэн нь илүү\?»-д (\d+) асуултад сонгочихоод чамайг хүлээж байна\.$/, '$1 picked $2 in «Who’s more likely?» and is waiting for you.'],
+    [/^(.+) «Хэр сайн мэдэх вэ\?»-д (\d+) асуултад хариулаад чамайг хүлээж байна\.$/, '$1 answered $2 in «How well do you know me?» and is waiting for you.'],
+    [/^(.+) «(.+)» багцад (\d+) асуултад хариулаад чамайг хүлээж байна\.$/, '$1 answered $3 questions in «$2» and is waiting for you.'],
+    [/^«(.+)» багцаа үргэлжлүүл: (\d+)\/(\d+) асуулт\.$/, 'Continue «$1»: $2/$3 questions.'],
+    [/^(.+) хариулаад чамайг хүлээж байна$/, '$1 answered and is waiting for you'],
+    [/^(.+) сонгочихоод чамайг хүлээж байна$/, '$1 picked and is waiting for you'],
+    [/^Өнөөдрийн (\d+) асуултад хариуллаа\.$/, 'You answered today’s $1 questions.'],
+    [/^Чиний (\d+) сонголт хайртынхаа хариуг хүлээж байна\.$/, '$1 of your picks are waiting for your partner.'],
+    [/^Чи: хийсэн ✓$/, 'You: done ✓'],
+    [/^Чи: хараахан$/, 'You: not yet'],
+    [/^Чи: (.+) · (.+): (.+)$/, 'You: $1 · $2: $3'],
+    [/^Ням гараг хүртэл (\d+) өдөр байна\.$/, '$1 days until Sunday.'],
+    [/^(.+) ч хийгээд тэмдэглэнэ\.$/, '$1 will mark it too once it’s done.'],
+    [/^Хамт биелүүлсэн: (\d+) даалгавар$/, 'Done together: $1 challenges'],
+    [/^💡 Өнөөдрийн зөвлөмж · (.+)$/, '💡 Today’s tip · $1'],
+    [/^Өнөөдрийн зөвлөмж · (.+)$/, 'Today’s tip · $1'],
+    [/^Өмнөх зөвлөмжүүд \((\d+)\)$/, 'Past tips ($1)'],
+    [/^(\d+) зөвлөмжийн (\d+) нь нээгдсэн\.$/, '$2 of $1 tips unlocked.'],
+    [/^Бүх (\d+) зөвлөмж нээгдсэн\.$/, 'All $1 tips unlocked.'],
+    [/^Хоёулаа (\d+)\/(\d+)$/, 'Both $1/$2'],
+    [/^(.+) (\d+) асуултад хариулсан$/, '$1 answered $2'],
+    [/^(.+) хариулмагц хоёулаа харна\.$/, 'You’ll both see it once $1 answers.'],
+    [/^(\d+) шинэ мэдэгдэл$/, '$1 new notifications'],
+    [/^(\d+) минутын өмнө$/, '$1 min ago'],
+    [/^(\d+) цагийн өмнө$/, '$1 h ago'],
+    [/^Өчигдөр (.+)$/, 'Yesterday $1'],
+    [/^(\d+)-р сарын (\d+), (.+)$/, function (m, a, b, c) { return (MON[a - 1] || a) + ' ' + b + ', ' + c; }],
+    [/^(.+) зөвшөөрвөл л оруулаарай\.$/, 'Only add it if $1 agrees.'],
+    [/^(.+) өнөөдөр хараахан хуваалцаагүй байна\.$/, '$1 hasn’t shared today yet.'],
+    [/^(.+) шууд харна\.$/, '$1 will see it right away.'],
+    [/^(.+) ч харна\.$/, '$1 will see it too.'],
+    [/^үлдлээ · (.+)$/, 'to go · $1'],
+    [/^(.+) хамт байна$/, function (m, a) { return 'Together for ' + a.replace(/(\d+) жил/, '$1 y').replace(/(\d+) сар/, '$1 mo').replace(/(\d+) өдөр/, '$1 d'); }],
+    [/^Хамт байж эхэлсэн өдөр: (.+)$/, 'Together since: $1'],
+    [/^🎉 Өнөөдөр та хоёрын (\d+) жилийн ой!$/, '🎉 Today is your $1-year anniversary!'],
+    [/^(\d+) жилийн ой (\d+) өдрийн дараа \((.+)\)$/, '$1-year anniversary in $2 days ($3)'],
+    [/^(\d+) дахь өдөр: (.+) \((\d+) өдрийн дараа\)$/, 'Day $1: $2 (in $3 days)'],
+    [/^(\d+) өдөр$/, '$1 days'],
+    [/^(.+) чиний хайрын хэлийг «(.+)» гэж таасан\.$/, '$1 guessed your love language is «$2».'],
+    [/^🔮 (.+) ямар хайрын хэлтэй вэ\?$/, '🔮 What is $1’s love language?'],
+    [/^Чиний таамаг: «(.+)»\.$/, 'Your guess: «$1».'],
+    [/^(.+) бөглөмөгц зөв эсэх нь гарна\.$/, 'You’ll see if it’s right once $1 fills it in.'],
+    [/^💗 (.+) юунд хамгийн их баярладаг вэ$/, '💗 What makes $1 happiest'],
+    [/^(.+) хараахан бөглөөгүй\.$/, '$1 hasn’t filled it in yet.'],
+    [/^Өмнөх удаа \((.+)\) ч «(.+)» гарсан\.$/, 'Last time ($1) it was «$2» too.'],
+    [/^Өмнөх удаа ч «(.+)» гарсан\.$/, 'Last time it was «$1» too.'],
+    [/^Өмнөх удаа \((.+)\) «(.+)» гарсан байсан\.$/, 'Last time ($1) it was «$2».'],
+    [/^Өмнөх удаа «(.+)» гарсан байсан\.$/, 'Last time it was «$1».'],
+    [/^(.+) бас сонговол «Хоёулаа сонгосон» хэсэгт гарна\.$/, 'If $1 picks it too, it shows under «Both picked».'],
+    [/^💗 (.+) (\d+) болзоо сонгоод чамайг хүлээж байна\.$/, '💗 $1 picked $2 dates and is waiting for you.'],
+    [/^💞 Хоёулаа сонгосон (\d+) болзоо дээд хэсэгт байна\.$/, '💞 The $1 dates you both picked are at the top.'],
+    [/^Зөвхөн чиний сонгосон \((\d+)\)$/, 'Only you picked ($1)'],
+    [/^(.+) бөглөчихсөн\.$/, '$1 has filled it in.'],
+    [/^(.+) бөглөчихсөн$/, '$1 has filled it in'],
+    [/^(.+) хийчихсэн$/, '$1 has done it'],
+    [/^(.+) зөв таасан$/, '$1 guessed right'],
+    [/^(.+) зөв таалаа$/, '$1 guessed right'],
+    [/^(.+) «(.+)» гэж таасан$/, '$1 guessed «$2»'],
+    [/^(.+) хүлээж байна$/, '$1 is waiting'],
+    [/^(.+) хариулахад$/, 'When $1 answers'],
+    [/^(.+) сануулахад$/, 'When $1 sends a reminder'],
+    [/^(.+) хариулаагүй$/, '$1 hasn’t answered'],
+    [/^(.+) хариулсан$/, '$1 answered'],
+    [/^(.+) ба (.+)$/, '$1 & $2']
+  ];
+  var CYR = /[\u0400-\u04FF]/;
+  // Нэг хэсгийг орчуулна: яг таарвал EN, үгүй бол загвар (бүлэг бүрийг дахин орчуулна). Олдохгүй бол null.
+  function one(k, d) {
+    if (EN[k]) return EN[k];
+    if (d > 3 || !CYR.test(k)) return null;
+    for (var i = 0; i < RX.length; i++) {
+      var m = RX[i][0].exec(k);
+      if (!m) continue;
+      var g = m.slice(1).map(function (x) { return x == null ? x : (one(x, d + 1) || x); });
+      var r = RX[i][1];
+      if (typeof r === 'function') return r.apply(null, [m[0]].concat(g));
+      return r.replace(/\$(\d)/g, function (z, n) { return g[n - 1] == null ? '' : g[n - 1]; });
+    }
+    return null;
+  }
+  // Бүтэн мөр, эс бөгөөс өгүүлбэр бүрийг тусад нь.
+  function en(k) {
+    var r = one(k, 0);
+    if (r != null) return r;
+    if (!CYR.test(k)) return null;
+    var parts = k.replace(/([.!?…])\s+/g, '$1\u0000').split('\u0000'), hit = false;
+    if (parts.length < 2) return null;
+    parts = parts.map(function (p) { var t = one(p, 0); if (t != null) { hit = true; return t; } return p; });
+    return hit ? parts.join(' ') : null;
+  }
+  window.TF_TR = en;
+  if (window.TF_LANG === 'en' && window.CanvasRenderingContext2D) {
+    var _ft = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t) {
+      var a = Array.prototype.slice.call(arguments);
+      if (typeof t === 'string' && /[\u0400-\u04FF]/.test(t)) a[0] = en(t);
+      return _ft.apply(this, a);
+    };
+  }
   document.documentElement.lang = 'en';
   if (EN[document.title]) document.title = EN[document.title];
   var ATTR = ['placeholder', 'aria-label', 'title'];
   function tr(n) {
     if (n.nodeType === 3) {
-      var t = n.nodeValue, k = t.trim().replace(/\s+/g, ' ');
-      if (k && EN[k]) n.nodeValue = t.replace(t.trim(), EN[k]);
+      var pe = n.parentNode; if (pe && (pe.nodeName === 'SCRIPT' || pe.nodeName === 'STYLE')) return;
+      var t = n.nodeValue; if (t.length > 600) return;
+      var k = t.trim().replace(/\s+/g, ' ');
+      var v0 = k ? en(k) : null;
+      if (v0 != null && v0 !== k) { var nv = t.replace(t.trim(), v0); if (nv !== t) n.nodeValue = nv; }
       return;
     }
     if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
-    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]); if (v && EN[v]) n.setAttribute(ATTR[i], EN[v]); }
+    for (var i = 0; i < ATTR.length; i++) { var v = n.getAttribute(ATTR[i]), w = v ? en(v) : null; if (w != null && w !== v) n.setAttribute(ATTR[i], w); }
     for (var c = n.firstChild; c; c = c.nextSibling) tr(c);
   }
   function run() {
@@ -1501,7 +1947,8 @@ details.pq textarea{min-height:90px}
       const r = await fetch(API + fn, {
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
-        body: JSON.stringify(body || {})
+        // Хэл (2026-12-18): сервер асуулт, зөвлөмж, мэдэгдлийг энэ хэлээр өгнө.
+        body: JSON.stringify(body && typeof body === 'object' && !Array.isArray(body) && !('lang' in body) ? Object.assign({}, body, { lang: window.TF_LANG }) : (body || {}))
       });
       if (!r.ok) return { ok: false, why: 'net' };
       return await r.json();
@@ -1676,7 +2123,8 @@ details.pq textarea{min-height:90px}
   // Асуулт {n}-ийг ЗӨВХӨН нэрийн тийн ялгалгүй хэлбэрт хэрэглэдэг тул нэрт нөхцөл залгахгүй.
   function qn(text, who) {
     const t = String(text || '');
-    return t.replace(/\{n\}/g, (m, i) => who || (i === 0 ? 'Хайрт чинь' : 'хайрт чинь'));
+    const en = window.TF_LANG === 'en';
+    return t.replace(/\{n\}/g, (m, i) => who || (i === 0 ? (en ? 'Your partner' : 'Хайрт чинь') : (en ? 'your partner' : 'хайрт чинь')));
   }
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
