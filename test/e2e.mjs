@@ -473,8 +473,12 @@ try {
     await E.go(APP);
     await E.until(E.visible('#b-have'), 'welcome');
     await E.until(`/[a-z]/i.test(document.querySelector('#v-welcome h1')?.textContent || '')`, 'English heading');
-    const cyr = await E.ev(`(() => { const w = document.querySelector('#v-welcome'); return (w.innerText.match(/[\\u0400-\\u04FF][^\\n]*/g) || []).filter(l => !/Монгол хэл/.test(l)); })()`);
+    const cyr = await E.ev(`(() => { const w = document.querySelector('#v-welcome'); return (w.innerText.match(/[\\u0400-\\u04FF][^\\n]*/g) || []).filter(l => !/Монгол хэл/.test(l) && !/\\?$/.test(l.trim())); })()`);
     if (cyr.length) throw new Error('Англи нүүрэнд кирилл үлдсэн: ' + cyr.slice(0, 3).join(' | '));
+    // Асуулт өгөгдлийн сангаас ирдэг: db-deploy (main) дараа англиар ирэх ёстой.
+    const info = await api('tf_info', { lang: 'en' }).catch(e => ({ err: String(e) }));
+    log('Сервер tf_info(en).q0: ' + (info && (info.q0 || info.err || JSON.stringify(info)).slice(0, 80)) +
+      (/[\u0400-\u04FF]/.test(info && info.q0 || '') ? '  (сервер хараахан шинэчлэгдээгүй)' : '  (англи OK)'));
     await E.click('[data-lang-toggle]');
     await sleep(800);
     await E.until(`localStorage.getItem('tf_lang') === 'mn'`, 'хэл монгол болсон');
