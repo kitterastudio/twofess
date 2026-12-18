@@ -23,6 +23,11 @@
   ⚠ iPhone Safari 7 хоног нээгээгүй сайтын хадгалсан мэдээллийг устгаж болно: нүүр дэлгэцэнд нэмэх эсвэл өөрийн холбоосоо хадгалах.
 
 ## Сервер = Kittera-гийн сервер (`/opt/games`, https://api.kittera.com/rpc/)
+- **SQL серверт хүргэх = PR нэгтгэх** (2026-12-18, Mac, SSH хэрэггүй): сервер 5 минут тутам kittera-site-ийн `tools/server_sync.py`-аар энэ
+  репогийн `main`-ыг татаж өөрчлөгдсөн `db/*.sql`-ийг НЭГ транзакцаар ажиллуулна (`db/twofess.sql` эхэлж). Дүрэм бүтнээрээ kittera-site
+  CLAUDE.md «Серверт хүргэх»: зөвхөн kitterastudio дансны PR, дата устгах SQL зөвшөөрөл хүлээнэ, `*_test.sql`-ийг PR-ын тайлбарт
+  `db-apply: db/<файл>_test.sql` гэвэл `begin … rollback` дотор ажиллуулна. Үр дүн: `POST https://api.kittera.com/rpc/ops_status`.
+  Хуучин GitHub Actions `db-deploy` (SSH түлхүүрээр) 2026-12-18-нд хасагдсан.
 - `db/twofess.sql`: хүснэгт `tf_couples`, `tf_members`, `tf_questions`, `tf_answers`, `tf_hits`, `tf_push`, `tf_push_queue`, `tf_config`,
   `tf_tokens`, `tf_email_codes`; anon-д зөвхөн 12 функц: `tf_create`, `tf_join`, `tf_state`, `tf_answer`, `tf_push_save`, `tf_push_off`,
   `tf_info`, `tf_email_start`, `tf_email_verify`, `tf_email_login`, `tf_email_login_verify`, `tf_nudge` (security definer). Хүснэгт гаднаас ХААЛТТАЙ.
