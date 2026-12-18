@@ -86,7 +86,7 @@ create table if not exists tf_hits (
 create index if not exists tf_hits_idx on tf_hits (ip_hash, kind, at desc);
 
 -- ── Мэдэгдэл (2026-12-08) ──────────────────────────────────────────────────
--- notify_hour = өдөр бүрийн асуулт ирэх цаг (УБ), daily_sent = тэр өдрийн мэдэгдэл явсан (давтахгүй).
+-- notify_hour = өдөр бүрийн асуулт ирэх цаг (гишүүний tz цагийн бүсээр, анх УБ), daily_sent = тэр өдрийн мэдэгдэл явсан (давтахгүй).
 alter table tf_members add column if not exists notify_hour smallint not null default 19;
 alter table tf_members add column if not exists daily_sent date;
 -- Хайртаа сануулсан сүүлийн цаг (4 цагт нэг удаа).
@@ -429,6 +429,8 @@ create table if not exists tf_tips (
 );
 -- Англи хэл (2026-12-18): хүн бүрийн хэл (апп tf_state-д lang илгээж шинэчилнэ), зөвлөмжийн англи хувилбар.
 alter table tf_members add column if not exists lang text not null default 'mn';
+-- Утасны цагийн бүс (2026-12-18): өдрийн асуулт гадаад хүнд өөрийнх нь цагаар ирнэ. Апп tf_state-ээр илгээнэ.
+alter table tf_members add column if not exists tz text not null default 'Asia/Ulaanbaatar';
 alter table tf_members drop constraint if exists tf_members_lang_chk;
 alter table tf_members add constraint tf_members_lang_chk check (lang in ('mn', 'en'));
 alter table tf_tips add column if not exists topic_en text;
@@ -549,11 +551,67 @@ end $$;
 -- ⛔ Хайртад очих бүх мэдэгдлийг ЭНЭ функцээр: tf_push_enqueue-г шууд дуудвал хонхонд гарахгүй.
 -- v_push = түгжээтэй дэлгэцэд гарах бичвэр (аудит 2026-12-09): сэтгэл санаа, дурсамжийн гарчиг гэх мэт хувийн агуулгыг
 -- утасны мэдэгдэлд оруулахгүй, зөвхөн апп доторх хонхонд (PIN-ээр хамгаалагдана). Байхгүй бол v_body.
+-- Хайртын мэдэгдлийг англи хэлтэй гишүүнд англиар (2026-12-18, CEO «Монгол болон англи хэл хоёулангоор нь»).
+-- Эхний таарсан хэв загвараар орчуулна; таарахгүй бол эх бичвэр хэвээр (апп доторх хонхонд клиент орчуулна).
+create or replace function public.tf_en_note(t text) returns text language plpgsql immutable set search_path = public, pg_temp as $$
+declare r record; v text;
+begin
+  if t is null or t !~ '[А-Яа-яЁёӨөҮү]' then return t; end if;
+  for r in select * from (values
+    (1, '^(.+?) чамтай нэгдлээ\. Өнөөдрийн асуулт хүлээж байна\.$', '\1 joined you. Today''s question is waiting.'),
+    (2, '^Та хоёр ([0-9]+) өдөр дараалан хариуллаа 🔥 Нэг өдөр алгасахад дараалал тасрахгүй\.$', 'You two answered \1 days in a row 🔥 Skipping one day won''t break your streak.'),
+    (3, '^Та хоёр ([0-9]+) өдөр дараалан хариуллаа 🔥$', 'You two answered \1 days in a row 🔥'),
+    (4, '^(.+?) өнөөдрийн асуултыг өнжлөө\.$', '\1 skipped today''s question.'),
+    (5, '^(.+?) хариуллаа\. Та хоёрын хариулт нээгдлээ\.$', '\1 answered. Your answers are open.'),
+    (6, '^(.+?) хариуллаа\. Одоо чиний ээлж\.$', '\1 answered. Your turn now.'),
+    (7, '^(.+?) хариуллаа\.$', '\1 answered.'),
+    (8, '^(.+?) шинэ дурсамж нэмлээ: (.*)$', '\1 added a new memory: \2'),
+    (9, '^(.+?) шинэ дурсамж нэмлээ\.$', '\1 added a new memory.'),
+    (10, '^(.+?) сэтгэл санаагаа хуваалцлаа: (.*)$', '\1 shared their mood: \2'),
+    (11, '^(.+?) сэтгэл санаагаа хуваалцлаа\.$', '\1 shared their mood.'),
+    (12, '^(.+?) дараагийн уулзалтын өдрийг тэмдэглэлээ: (.*)$', '\1 set the date of your next meeting: \2'),
+    (13, '^(.+?) дараагийн уулзалтын өдрийг тэмдэглэлээ\.$', '\1 set the date of your next meeting.'),
+    (14, '^(.+?) дарааллыг сэргээлээ 🔥 Одоо ([0-9]+) өдөр дараалан хариулж байна\.$', '\1 restored your streak 🔥 You''re now at \2 days in a row.'),
+    (15, '^(.+?) өнөөдрийн асуултыг санууллаа\.$', '\1 reminded you about today''s question.'),
+    (16, '^(.+?) хосоо дуусгалаа\. Хүсвэл шинэ хос эхлүүлж болно\.$', '\1 ended your pair. You can start a new one if you like.'),
+    (17, '^(.+?) бүртгэлээ устгасан\. Хүсвэл шинэ хос эхлүүлж болно\.$', '\1 deleted their account. You can start a new pair if you like.'),
+    (18, '^(.+?) чиний хариултад (.+?) дарлаа\.$', '\1 reacted \2 to your answer.'),
+    (19, '^(.+?) хариултын доор сэтгэгдэл бичлээ\.$', '\1 commented on an answer.'),
+    (20, '^(.+?) «(.*)» багцын нэг асуултад хариуллаа\. Та хоёрын хариулт нээгдлээ\.$', '\1 answered a question in the «\2» pack. Your answers are open.'),
+    (21, '^(.+?) «(.*)» багцын нэг асуултад хариуллаа\. Чиний ээлж\.$', '\1 answered a question in the «\2» pack. Your turn.'),
+    (22, '^(.+?) «Хэр сайн мэдэх вэ\?» тоглолоо\. Тааврын дүн гарлаа\.$', '\1 played «How well do you know me?». The results are in.'),
+    (23, '^(.+?) «Хэр сайн мэдэх вэ\?» тоглолоо\. Чиний ээлж\.$', '\1 played «How well do you know me?». Your turn.'),
+    (24, '^(.+?) «Хэн нь илүү\?» тоглолоо\. Та хоёрын сонголт нээгдлээ\.$', '\1 played «Who''s more likely?». Your picks are open.'),
+    (25, '^(.+?) «Хэн нь илүү\?» тоглолоо\. Чиний ээлж\.$', '\1 played «Who''s more likely?». Your turn.'),
+    (26, '^(.+?) «(.*)» даалгаврыг хийлээ гэж тэмдэглэлээ\. Та хоёр энэ долоо хоногийн даалгаврыг биелүүллээ\.$', '\1 marked «\2» as done. You two finished this week''s challenge.'),
+    (27, '^(.+?) «(.*)» даалгаврыг хийлээ гэж тэмдэглэлээ\. Чи ч хийгээд тэмдэглээрэй\.$', '\1 marked «\2» as done. Do it too and mark it.'),
+    (28, '^(.+?) хайрын хэлний тест бөглөлөө\. Та хоёрын тестийн дүн гарлаа\.$', '\1 took the love language test. Your results are in.'),
+    (29, '^(.+?) хайрын хэлний тест бөглөлөө\. Хүсвэл чи ч тестээ бөглөж болно\.$', '\1 took the love language test. You can take it too if you like.'),
+    (30, '^(.+?) чиний хайрын хэлийг тааж үзлээ\. «Хамтдаа» хэсэгт хараарай\.$', '\1 guessed your love language. Have a look in «Together».'),
+    (31, '^Та хоёр ижил болзооны санаа сонгожээ\.$', 'You two picked the same date idea.'),
+    (32, '^(.+?) болзооны санаа сонголоо\. Хүсвэл чи ч таалагдсан санаагаа сонгож болно\.$', '\1 picked a date idea. You can pick the ones you like too.'),
+    (33, '^Хамт эхлэх бол хайртаа урь\.$', 'Invite your partner to start together.'),
+    (35, '^Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна\.$', 'Welcome! You''ll see a notice here when your partner joins.'),
+    (36, '^Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна\.$', 'Welcome! New answers and memories will show up here.'),
+    (34, '^Хайрт чинь хараахан нэгдээгүй байна\. Хүсвэл урилгаа дахин илгээ\.$', 'Your partner hasn''t joined yet. You can send the invite again.')
+  ) as x(n, rx, rep) order by n loop
+    if t ~ r.rx then v := regexp_replace(t, r.rx, r.rep); exit; end if;
+  end loop;
+  if v is null then return t; end if;
+  v := replace(v, 'Хайрт чинь', 'Your partner');
+  v := replace(replace(replace(replace(v, '😊 Сайхан', '😊 Happy'), '🥰 Хайртай', '🥰 In love'), '😌 Тайван', '😌 Calm'), '😴 Ядарсан', '😴 Tired');
+  v := replace(replace(replace(replace(v, '😔 Гунигтай', '😔 Sad'), '😟 Санаа зовсон', '😟 Worried'), '😤 Бухимдсан', '😤 Upset'), '🤒 Өвчтэй', '🤒 Unwell');
+  return v;
+end $$;
+
 drop function if exists public.tf_note(bigint, text, text, text);
 create or replace function public.tf_note(v_member bigint, v_body text, v_kind text, v_go text default 'today', v_push text default null)
 returns void language plpgsql set search_path = public, pg_temp as $$
+declare v_en boolean;
 begin
   if v_member is null then return; end if;
+  select lang = 'en' into v_en from tf_members where id = v_member;
+  if coalesce(v_en, false) then v_body := tf_en_note(v_body); v_push := tf_en_note(v_push); end if;
   begin
     insert into tf_notes (member_id, kind, body, go) values (v_member, coalesce(v_kind, ''), left(v_body, 200), coalesce(nullif(v_go, ''), 'today'));
   exception when others then null;
@@ -719,7 +777,7 @@ begin
     returning id into v_mid;
   -- Хонх хоосон байхгүй (2026-12-09): эхний мөр нь юу энд гарахыг тайлбарлана.
   insert into tf_notes (member_id, kind, body, go)
-    values (v_mid, 'system', 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.', 'today');
+    values (v_mid, 'system', case when p->>'lang' = 'en' then tf_en_note('Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.') else 'Тавтай морил! Хайрт чинь нэгдэхэд энд мэдэгдэл гарна.' end, 'today');
   return jsonb_build_object('ok', true, 'token', v_tok, 'invite', v_inv);
 exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
@@ -757,7 +815,7 @@ begin
   insert into tf_members (couple_id, name, token_hash, device, src, lang) values (c.id, v_name, tf_hash(v_tok), tf_dev(p->>'device'), tf_src(p->>'src'), case when p->>'lang' = 'en' then 'en' else 'mn' end)
     returning id into v_mid;
   insert into tf_notes (member_id, kind, body, go)
-    values (v_mid, 'system', 'Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна.', 'today');
+    values (v_mid, 'system', case when p->>'lang' = 'en' then tf_en_note('Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна.') else 'Тавтай морил! Шинэ хариулт, дурсамжийн мэдэгдэл энд гарна.' end, 'today');
   perform tf_note((select id from tf_members where couple_id = c.id and id <> v_mid order by id limit 1),
                           v_name || ' чамтай нэгдлээ. Өнөөдрийн асуулт хүлээж байна.', 'join', 'today');
   return jsonb_build_object('ok', true, 'token', v_tok);
@@ -827,6 +885,10 @@ begin
   if p->>'lang' in ('mn', 'en') and p->>'lang' <> m.lang then
     update tf_members set lang = p->>'lang' where id = m.id;
     m.lang := p->>'lang';
+  end if;
+  if coalesce(p->>'tz', '') ~ '^[A-Za-z_]+(/[A-Za-z0-9_+-]+){0,2}$' and p->>'tz' <> m.tz
+     and exists (select 1 from pg_timezone_names where name = p->>'tz') then
+    update tf_members set tz = p->>'tz' where id = m.id;
   end if;
   perform tf_advance(m.couple_id);
   select * into c from tf_couples where id = m.couple_id;
@@ -1372,8 +1434,8 @@ begin
     delete from tf_push where member_id = m.id
        and id not in (select id from tf_push where member_id = m.id order by created_at desc, id desc limit 5);
     -- Цаг нь өнгөрсөн бол өнөөдрийн мэдэгдлийг явуулахгүй: хүн яг одоо апп дотор байна.
-    if extract(hour from now() at time zone 'Asia/Ulaanbaatar') >= (select notify_hour from tf_members where id = m.id) then
-      update tf_members set daily_sent = tf_today() where id = m.id;
+    if extract(hour from now() at time zone m.tz) >= (select notify_hour from tf_members where id = m.id) then
+      update tf_members set daily_sent = (now() at time zone m.tz)::date where id = m.id;
     end if;
   end if;
   return jsonb_build_object('ok', true, 'hour', (select notify_hour from tf_members where id = m.id));
@@ -2380,17 +2442,18 @@ declare r record; c record; v_q text;
 begin
   -- Хонх (2026-12-09): өдрийн асуулт ба урилгын сануулга утасны мэдэгдэлгүй хүний хонхонд ч бичигдэнэ (push = зөвхөн бүртгэлтэй, унтраагаагүй).
   for r in
-    select m.id, m.couple_id, m.lang, exists (select 1 from tf_push x where x.member_id = m.id) and not ('daily' = any(m.notify_off)) as push
+    select m.id, m.couple_id, m.lang, (v_at at time zone m.tz)::date as lday,
+           exists (select 1 from tf_push x where x.member_id = m.id) and not ('daily' = any(m.notify_off)) as push
       from tf_members m
-     where m.notify_hour <= v_hour
-       and m.daily_sent is distinct from v_day
+     where m.notify_hour <= extract(hour from v_at at time zone m.tz)::int
+       and m.daily_sent is distinct from (v_at at time zone m.tz)::date
        and (select count(*) from tf_members y where y.couple_id = m.couple_id) = 2
        and m.moved_to is null
        and not exists (select 1 from tf_couples e where e.id = m.couple_id and e.ended_at is not null)
      order by m.id
   loop
     perform tf_advance_on(r.couple_id, v_day);
-    update tf_members set daily_sent = v_day where id = r.id;
+    update tf_members set daily_sent = r.lday where id = r.id;
     select * into c from tf_couples where id = r.couple_id;
     continue when c.done_day is not null;
     continue when exists (select 1 from tf_answers a where a.member_id = r.id and a.pos = c.cur);
@@ -2412,13 +2475,14 @@ begin
     select m.id, m.couple_id, cp.invite_sent_at from tf_members m join tf_couples cp on cp.id = m.couple_id
      where cp.ended_at is null and cp.invite_reminded is null
        and cp.created_at < v_at - interval '24 hours' and cp.created_at > v_at - interval '7 days'
-       and m.notify_hour <= v_hour and m.moved_to is null
+       and m.notify_hour <= extract(hour from v_at at time zone m.tz)::int and m.moved_to is null
        and (select count(*) from tf_members y where y.couple_id = cp.id) = 1
      order by m.id
   loop
     update tf_couples set invite_reminded = v_day where id = r.couple_id;
     body := case when r.invite_sent_at is null then 'Хамт эхлэх бол хайртаа урь.'
       else 'Хайрт чинь хараахан нэгдээгүй байна. Хүсвэл урилгаа дахин илгээ.' end;
+    if (select lang from tf_members where id = r.id) = 'en' then body := tf_en_note(body); end if;
     insert into tf_notes (member_id, kind, body, go) values (r.id, 'invite', body, 'today');
     continue when not exists (select 1 from tf_push x where x.member_id = r.id);
     member_id := r.id;

@@ -1923,6 +1923,7 @@ details.pq textarea{min-height:90px}
     if (!/^[a-z0-9]{6,24}$/.test(d)) { d = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 14) || 'x000000';
       try { localStorage.setItem('tf_dev', d); } catch (e) {} }
     return d; })();
+  const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   const SRC = (() => {
     const ua = navigator.userAgent || '';
     let q = '', h = '';
@@ -1948,7 +1949,7 @@ details.pq textarea{min-height:90px}
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
         // Хэл (2026-12-18): сервер асуулт, зөвлөмж, мэдэгдлийг энэ хэлээр өгнө.
-        body: JSON.stringify(body && typeof body === 'object' && !Array.isArray(body) && !('lang' in body) ? Object.assign({}, body, { lang: window.TF_LANG }) : (body || {}))
+        body: JSON.stringify(body && typeof body === 'object' && !Array.isArray(body) && !('lang' in body) ? Object.assign({}, body, { lang: window.TF_LANG, tz: TZ }) : (body || {}))
       });
       if (!r.ok) return { ok: false, why: 'net' };
       return await r.json();
