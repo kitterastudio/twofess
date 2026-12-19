@@ -10,6 +10,7 @@
   Өдөр бүрийн шалгалт зөрүүг https://kittera.com/admin/structure.html-д «Засах» гэж гаргаж, эзэнд мэдэгдэнэ.
 - Шар дэвсгэр дээрх ДАН хар муур = студийн лого. Энэ тоглоомын материалд зөвхөн энэ тоглоомын өөрийн дүрсийг (`icon.svg`) ашигла.
 - Репо зөвхөн `kitterastudio` дансанд, commit-ийн зохиогч `Kittera <noreply@kittera.com>`. Өөр компани, хүний нэр, имэйл репод гаргахгүй.
+  Commit бүрийг `git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...`, PR-ыг ЗӨВХӨН rebase-ээр нэгтгэ (author.yml шалгана).
 - Шинэ тоглоом = `kitterastudio` дор шинэ репо + kittera.com-ын жагсаалт + удирдлагын ижил 5 хэмжүүр (kittera-site `CLAUDE.md`, «Шинэ тоглоом нэмэх»).
 
 ## Хэрхэн ажилладаг
@@ -25,7 +26,7 @@
 ## Сервер = Kittera-гийн сервер (`/opt/games`, https://api.kittera.com/rpc/)
 - **SQL серверт хүргэх = PR нэгтгэх** (2026-12-18, Mac, SSH хэрэггүй): сервер 5 минут тутам kittera-site-ийн `tools/server_sync.py`-аар энэ
   репогийн `main`-ыг татаж өөрчлөгдсөн `db/*.sql`-ийг НЭГ транзакцаар ажиллуулна (`db/twofess.sql` эхэлж). Дүрэм бүтнээрээ kittera-site
-  CLAUDE.md «Серверт хүргэх»: зөвхөн kitterastudio дансны PR, дата устгах SQL зөвшөөрөл хүлээнэ, `*_test.sql`-ийг PR-ын тайлбарт
+  CLAUDE.md «Серверт хүргэх»: зөвхөн kitterastudio, Chimunllc (үүлэн Claude) дансны PR, дата устгах SQL зөвшөөрөл хүлээнэ, `*_test.sql`-ийг PR-ын тайлбарт
   `db-apply: db/<файл>_test.sql` гэвэл `begin … rollback` дотор ажиллуулна. Үр дүн: `POST https://api.kittera.com/rpc/ops_status`.
   Хуучин GitHub Actions `db-deploy` (SSH түлхүүрээр) 2026-12-18-нд хасагдсан.
 - `db/twofess.sql`: хүснэгт `tf_couples`, `tf_members`, `tf_questions`, `tf_answers`, `tf_hits`, `tf_push`, `tf_push_queue`, `tf_config`,
