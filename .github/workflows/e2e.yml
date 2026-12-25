@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: «Хэн нь илүү?»-гийн асуулт (дугаар, давхардал, англи орчуулга)
+        run: node test/who-content.mjs
       - name: Зураг хуваалцах (iPhone, Android, Instagram, Facebook доторх хөтөч, компьютер)
         run: node test/share.mjs
         env:
