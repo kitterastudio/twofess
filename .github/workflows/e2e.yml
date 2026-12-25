@@ -1,9 +1,10 @@
-# Үндсэн урсгалын автомат тест (test/e2e.mjs): main-д push хийх бүрд, PR бүрд жинхэнэ сервертэй ажиллана.
+# Үндсэн урсгалын автомат тест (test/e2e.mjs): main ба check/… салбарт push хийх бүрд, PR бүрд жинхэнэ сервертэй ажиллана.
+# check/… = PR нээдэггүй үүлэн сесс main руу хүргэхээс өмнө энд шалгана.
 # Туршилтын хос (is_test) үүсгээд төгсгөлд нь устгана. Жинхэнэ имэйл явахгүй, Google бүртгэл хэрэггүй.
 name: e2e
 on:
   push:
-    branches: [main]
+    branches: [main, 'check/**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -32,3 +33,11 @@ jobs:
           name: e2e-fail
           path: /tmp/tf-e2e-fail.png
           if-no-files-found: ignore
+      - name: Тоглоомын дэлгэцийн зураг (туршилтын хос)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screens
+          path: /tmp/tf-shot-*.png
+          if-no-files-found: ignore
+          retention-days: 7

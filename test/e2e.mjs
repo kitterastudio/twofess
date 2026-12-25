@@ -156,6 +156,13 @@ async function user(label, lang = 'mn') {
     if (r.exceptionDetails) throw new Error(label + ': ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
     return r.result.value;
   };
+  u.size = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }, S);
+  // Дэлгэцийн зураг (CI дээр «e2e-screens» болж хадгалагдана, зөвхөн туршилтын хос).
+  u.shot = async name => {
+    await sleep(600);
+    const r = await send('Page.captureScreenshot', { format: 'png' }, S).catch(() => null);
+    if (r) fs.writeFileSync(path.join(os.tmpdir(), 'tf-shot-' + name + '.png'), Buffer.from(r.data, 'base64'));
+  };
   u.until = async (expr, what, ms = 20000) => {
     const end = Date.now() + ms;
     for (;;) {
@@ -365,7 +372,7 @@ try {
     await A.click('#who .who-btn');
     await A.until("(document.querySelector('#who .qnum') || {}).textContent === 'Асуулт 2 / 10'", '«Хэн нь илүү?» дараагийн асуулт');
     await A.until(`${A.text('#who')}.includes('хайртынхаа хариуг хүлээж')`, 'А-д сонголт нь хайртыг хүлээж байгаа нь харагдана');
-    await A.click('#who-tool > summary');
+    await A.ev('(window.__same = 1)');   // А-гийн дэлгэц нээлттэй хэвээр: үр дүн өөрөө гарч ирэхийг доор шалгана
     await B.click('.tab[data-tab="play"]');
     await B.until(`${B.text('#us-sub-who')}.includes('хүлээж')`, 'Б-д А сонгоод хүлээж байна');
     // «Дараагийнх» карт хайрт хүлээж буй «Хэн нь илүү?»-г санал болгоно (2026-12-10: өмнө нь зөвхөн багцыг, «Хэн нь илүү?» доор нуугддаг байв)
@@ -373,8 +380,39 @@ try {
     await B.click('#play-next .btn');
     await B.until(B.visible('#who .who-btn'), 'Б-гийн сонголт');
     await B.ev("(document.querySelectorAll('#who .who-btn')[1].click(), 1)");
-    await B.until(`${B.text('#who')}.includes('Санал нийллээ')`, '«Хэн нь илүү?» дүн');
+    await B.until(`${B.text('#who .gfresh')}.includes('Санал нийллээ')`, '«Хэн нь илүү?» дүн асуултын дээр');
+    await B.shot('who-result');
+    // 2026-12-25: хоёулаа өдрийн асуултаа хариулчихсан үед хайртын хариу нээлттэй дэлгэц дээр огт гарч ирдэггүй байв.
+    await A.until(`window.__same === 1 && ${A.text('#who .gfresh')}.includes('Санал нийллээ')`, 'А-гийн нээлттэй дэлгэц дээр дүн өөрөө гарна');
+    await A.shot('who-live');
+    await A.click('#who-tool > summary');
     await B.click('#who-tool > summary');
+
+    // «Хэр сайн мэдэх вэ?»: А хариулаад таана → Б хариулна → А-гийн нээлттэй дэлгэц дээр дүн өөрөө гарна.
+    // Бага дэлгэц дээр (375×667) хоёр дахь алхам харагдах ёстой: өмнө нь дэлгэцийн доор нуугдаж, товч ажиллаагүй мэт санагддаг байв.
+    for (const u of [A, B]) await u.size(375, 667);
+    await A.click('#quiz-tool > summary');
+    await A.until(A.visible('#quiz .opt'), '«Хэр сайн мэдэх вэ?» сонголт');
+    await A.shot('quiz-1');
+    await A.click('#quiz .opt');
+    await A.until("(() => { const r = document.querySelector('#quiz .gstep2')?.getBoundingClientRect(); return r && r.bottom <= innerHeight + 1 && r.top >= 0; })()", 'хоёр дахь алхам дэлгэц дээр бүтэн харагдана');
+    await A.shot('quiz-2');
+    await A.click('#quiz .gstep2 .opt');
+    await A.until(`${A.text('#quiz .gfresh')}.includes('Хадгаллаа')`, 'хариулт хадгалагдсаныг хэлнэ');
+    await A.until("(() => { const r = document.querySelector('#quiz .q')?.getBoundingClientRect(); return r && r.top >= 0 && r.bottom <= innerHeight; })()", 'дараагийн асуулт дэлгэц дээр');
+    await A.shot('quiz-saved');
+    await B.click('#quiz-tool > summary');
+    await B.until(`${B.text('#quiz')}.includes('чамайг хүлээж байна')`, 'Б-д А хүлээж байгаа нь харагдана');
+    await B.click('#quiz .opt');
+    await B.until(B.visible('#quiz .gstep2 .opt'), 'Б-гийн хоёр дахь алхам');
+    await B.click('#quiz .gstep2 .opt');
+    await B.until(`${B.text('#quiz .gfresh')}.includes('чи зөв таалаа')`, 'Б зөв таасан нь шууд гарна');
+    await A.until(`window.__same === 1 && ${A.text('#quiz .gfresh')}.includes('чи зөв таалаа')`, 'А-гийн нээлттэй дэлгэц дээр таасан дүн өөрөө гарна');
+    await A.shot('quiz-live');
+    // Хамгийн нарийн утсанд (320) шинэ карт, асуулт хажуу тийш гарахгүй.
+    await A.size(320, 568);
+    await A.until("document.documentElement.scrollWidth <= 320 && [...document.querySelectorAll('#quiz .gfresh, #quiz .opt')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= 320 && e.scrollWidth <= e.clientWidth; })", '320 өргөнд багтана');
+    for (const u of [A, B]) { await u.size(390, 844); await u.click('#quiz-tool > summary'); }
 
     // 7 хоногийн даалгавар: А «Хийлээ» → Б-д «хийчихсэн»
     await A.click('.tab[data-tab="us"]');
