@@ -323,6 +323,12 @@ button.skpill{border:0;font-family:inherit;min-height:32px;padding:3px 12px;curs
 .who-btn .avatar{width:58px;height:58px;font-size:23px}
 .who-btn.on{border-color:var(--acc);background:var(--soft)}
 .who-btn:disabled{opacity:.6;cursor:default}
+/* Хоёр тоглоом: сая хариулсан асуулт + дараагийнх (2026-12-25). Дээд таб наалддаг тул scroll-margin. */
+.gnow{scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
+.gstep2{scroll-margin-bottom:20px}
+.gfresh{background:var(--soft);border-radius:var(--r);padding:12px 14px;margin:14px 0 4px;font-size:15px}
+.gfresh>p{margin:0}
+.gfresh .res{border-top:0;padding:4px 0 0;margin:0}
 /* 7 хоногийн даалгавар (2026-12-10) */
 .wk-e{font-size:40px;line-height:1;margin:2px 0 8px}
 .wk h3{margin:0 0 6px;font-size:19px}
@@ -924,7 +930,161 @@ details.pq textarea{min-height:90px}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', langBtns); else langBtns();
   if (window.TF_LANG !== 'en') return;
+  // «Хэр сайн мэдэх вэ?», «Хэн нь илүү?»-гийн асуулт (2026-12-25): сервер монголоор өгдөг тул англи апп-д энд солино.
+  // Түлхүүр = асуулт|сонголтууд яг таарвал л (удирдлагаас зассан бол монголоороо үлдэнэ). Шинэ асуулт нэмбэл энд ч нэм.
+  var GQ = {
+    "Амралтын өдрөө хаана өнгөрөөх вэ?|Гэртээ|Хөдөө|Хотод найзуудтайгаа|Аялалд": "Where would you spend a day off?|At home|In the countryside|In the city with friends|Traveling",
+    "Өглөө хамгийн түрүүнд юу хийдэг вэ?|Кофе ууна|Цай ууна|Ус ууна|Гүйлтэд гарна": "What’s the first thing you do in the morning?|Drink coffee|Drink tea|Drink water|Go for a run",
+    "Аль хоол илүү таалагддаг вэ?|Бууз|Пицца|Хуушуур|Суши": "Which food do you like most?|Steamed dumplings (buuz)|Pizza|Fried meat pies (khuushuur)|Sushi",
+    "Кино үзэхдээ аль төрлийг сонгох вэ?|Инээдмийн|Аймшгийн|Романтик|Тулаант": "Which kind of movie would you pick?|Comedy|Horror|Romance|Action",
+    "Аль улирал хамгийн сайхан бэ?|Хавар|Зун|Намар|Өвөл": "Which season is the best?|Spring|Summer|Fall|Winter",
+    "Чөлөөт цагаараа юу хийх вэ?|Унтана|Кино үзнэ|Спортоор хичээллэнэ|Найзуудтайгаа уулзана": "What do you do in your free time?|Sleep|Watch movies|Work out|Meet friends",
+    "Өглөө эрт босох, орой унтах хоёрын аль нь чамд илүү тохирдог вэ?|Эрт босох|Орой унтах": "Which suits you better: waking up early or staying up late?|Waking up early|Staying up late",
+    "Ямар бэлэг хамгийн их баярлуулдаг вэ?|Гараар хийсэн зүйл|Үнэтэй бэлэг|Аялал|Гэнэтийн үдэш": "What kind of gift makes you happiest?|Something handmade|An expensive gift|A trip|A surprise evening",
+    "Уурласан үедээ юу хийдэг вэ?|Чимээгүй болно|Шууд хэлнэ|Гараад алхана|Унтаад мартана": "What do you do when you’re angry?|Go quiet|Say it right away|Go out for a walk|Sleep it off",
+    "Гэртээ ямар амьтан тэжээх вэ?|Нохой|Муур|Загас|Амьтан тэжээхгүй": "Which pet would you keep at home?|A dog|A cat|Fish|No pets",
+    "Аяллаар хаашаа явмаар байна?|Далайн эрэг|Уул|Том хот|Монголын хөдөө": "Where would you like to travel?|The seaside|The mountains|A big city|The Mongolian countryside",
+    "Аль ундааг сонгох вэ?|Кофе|Цай|Шүүс|Айраг": "Which drink would you choose?|Coffee|Tea|Juice|Airag (fermented mare’s milk)",
+    "Үдэшлэгт очвол юу хийдэг вэ?|Бүжиглэнэ|Хүмүүстэй ярилцана|Хоол идэнэ|Эрт харина": "What do you do at a party?|Dance|Talk to people|Eat|Go home early",
+    "Аль өнгө хамгийн их таалагддаг вэ?|Хар|Цагаан|Улаан|Цэнхэр": "Which color do you like most?|Black|White|Red|Blue",
+    "Илүү мөнгөтэй болбол эхлээд яах вэ?|Аялна|Хувцас авна|Хуримтлуулна|Гэртээ зарцуулна": "If you had extra money, what would you do first?|Travel|Buy clothes|Save it|Spend it on my home",
+    "Ямар хөгжим сонсох дуртай вэ?|Поп|Рок|Хип хоп|Ардын дуу": "What kind of music do you like?|Pop|Rock|Hip-hop|Folk songs",
+    "Юунд хамгийн их санаа зовдог вэ?|Ажил|Мөнгө|Эрүүл мэнд|Гэр бүл": "What do you worry about most?|Work|Money|Health|Family",
+    "Ядарсан үедээ юу идмээр санагддаг вэ?|Халуун шөл|Чихэр|Мах|Юу ч идэхгүй": "What do you crave when you’re tired?|Hot soup|Sweets|Meat|Nothing at all",
+    "Утсаа хэрэглэхгүй бүтэн өдөр байж чадах уу?|Амархан|Хэцүү ч чадна|Чадахгүй": "Could you go a whole day without your phone?|Easily|It’d be hard, but yes|No",
+    "Эдгээрээс аль нь чамд хамгийн чухал вэ?|Ажил|Гэр бүл|Найзууд|Хобби": "Which of these matters most to you?|Work|Family|Friends|Hobbies",
+    "Шинэ хүнтэй танилцахдаа ямар байдаг вэ?|Түрүүлж ярина|Эхлээд сонсоно|Ичимхий байна": "What are you like when you meet someone new?|I talk first|I listen first|I’m shy",
+    "Юунаас хамгийн их айдаг вэ?|Өндрөөс|Харанхуйгаас|Аалзнаас|Олны өмнө ярихаас": "What scares you most?|Heights|The dark|Spiders|Speaking in public",
+    "Гэрийн ажлаас алинд нь хамгийн дургүй вэ?|Аяга таваг угаах|Хувцас угаах|Шал угаах|Хог гаргах": "Which chore do you dislike most?|Washing dishes|Doing laundry|Mopping floors|Taking out the trash",
+    "Хоол хийх үү, захиалах уу?|Хоол хийнэ|Захиална": "Cook or order in?|Cook|Order in",
+    "Өвчтэй үедээ юу хүсдэг вэ?|Ганцаараа байх|Хэн нэгэнд асруулах|Эм уугаад унтах": "What do you want when you’re sick?|To be alone|Someone to take care of me|To take medicine and sleep",
+    "Цагаан сараар юуг хамгийн их хүлээдэг вэ?|Бууз|Ул боов|Хонины ууц|Хадгаар золгох": "What do you look forward to most at Lunar New Year (Tsagaan Sar)?|Dumplings (buuz)|The festive bread tower|The sheep’s back|Greeting elders with a khadag",
+    "Долоо хоногийн аль өдөр хамгийн их таалагддаг вэ?|Даваа|Баасан|Бямба|Ням": "Which day of the week do you like most?|Monday|Friday|Saturday|Sunday",
+    "Холбоо барихдаа алийг нь илүүд үздэг вэ?|Мессеж бичих|Утсаар ярих": "How do you prefer to keep in touch?|Texting|Talking on the phone",
+    "Ихэнх мөнгөө юунд зарцуулдаг вэ?|Хоол|Хувцас|Гоо сайхан|Техник": "What do you spend most of your money on?|Food|Clothes|Beauty|Tech",
+    "Ажлаасаа нэг өдөр чөлөөтэй бол юу хийх вэ?|Өдөржин унтана|Хотоор зугаална|Хөдөө гарна|Гэртээ кино үзнэ": "What would you do with a day off work?|Sleep all day|Stroll around the city|Get out of town|Watch movies at home",
+    "Юу хамгийн их урам өгдөг вэ?|Магтаал|Мөнгө|Шинэ зүйл сурах|Хайртай хүмүүс": "What motivates you most?|Praise|Money|Learning new things|People I love",
+    "Аль спортод дуртай вэ?|Хөл бөмбөг|Сагсан бөмбөг|Бөх|Спортод дургүй": "Which sport do you like?|Soccer|Basketball|Wrestling|I don’t like sports",
+    "Кофе шопоос юу авах вэ?|Латте|Американо|Цай|Амттан": "What would you get at a coffee shop?|Latte|Americano|Tea|Something sweet",
+    "Маргалдсаны дараа чи түрүүлж эвлэрэхийг хичээдэг үү?|Ихэвчлэн тийм|Заримдаа|Нөгөө хүнээ хүлээнэ": "After an argument, do you try to make up first?|Usually yes|Sometimes|I wait for the other person",
+    "Аль нь илүү романтик вэ?|Цэцэг|Хайртай гэсэн мессеж|Гэнэтийн аялал|Гэртээ хоол хийж өгөх": "Which is more romantic?|Flowers|An “I love you” text|A surprise trip|Cooking a meal at home",
+    "Өдрийн аль цаг хамгийн сайхан бэ?|Өглөө|Өдөр|Орой|Шөнө": "What’s the best time of day?|Morning|Afternoon|Evening|Night",
+    "Хэдэн хүүхэдтэй болмоор байна?|Нэг юм уу хоёр|Гурав ба түүнээс олон|Хараахан бодоогүй|Хүүхэдгүй байхыг хүсдэг": "How many kids would you like to have?|One or two|Three or more|Haven’t thought about it yet|I’d rather not have kids",
+    "Аяллаар ууланд явах уу, далай руу явах уу?|Уул|Далай": "Would you travel to the mountains or the sea?|Mountains|Sea",
+    "Шинэ жилийг хаана тэмдэглэх вэ?|Гэртээ|Найзуудтайгаа|Аялалд|Ажил дээрээ": "Where would you celebrate New Year’s?|At home|With friends|On a trip|At work",
+    "Юу хамгийн их тайвшруулдаг вэ?|Хөгжим|Унтах|Алхах|Ярилцах": "What relaxes you most?|Music|Sleep|A walk|Talking",
+    "Амралтын өдөр хэдэн цагт сэрдэг вэ?|7 цагаас өмнө|8, 9 цагийн үед|10 цагийн үед|Үд дунд": "What time do you wake up on a day off?|Before 7|Around 8 or 9|Around 10|Around noon",
+    "Аль амттанд дуртай вэ?|Шоколад|Зайрмаг|Бялуу|Жимс": "Which treat do you like?|Chocolate|Ice cream|Cake|Fruit",
+    "Бороотой өдөр юу хийх дуртай вэ?|Гэртээ кино үзнэ|Ном уншина|Бороонд алхана|Унтана": "What do you like to do on a rainy day?|Watch a movie at home|Read a book|Walk in the rain|Sleep",
+    "Хаана ажиллах нь чамд илүү тохиромжтой вэ?|Оффист|Гэртээ|Кафед|Хаана ч хамаагүй": "Where do you work best?|In an office|At home|In a café|Anywhere",
+    "Ном уншихдаа аль хэлбэрийг сонгох вэ?|Цаасан ном|Цахим ном|Аудио ном|Ном уншдаггүй": "How do you like to read books?|Paper books|E-books|Audiobooks|I don’t read books",
+    "Ямар цаг агаар хамгийн их таалагддаг вэ?|Нартай, дулаахан|Сэрүүхэн|Цастай|Бороотой": "What weather do you like most?|Sunny and warm|Cool|Snowy|Rainy",
+    "Хоолонд ямар амт илүү таалагддаг вэ?|Халуун ногоотой|Чихэрлэг|Давслаг|Исгэлэн": "Which flavor do you like more in food?|Spicy|Sweet|Salty|Sour",
+    "Шинэ хотод очоод хамгийн түрүүнд юу хийх вэ?|Музей үзнэ|Хоолны газар хайна|Гудамжаар алхана|Дэлгүүр хэснэ": "What do you do first in a new city?|Visit a museum|Look for a place to eat|Walk the streets|Go shopping",
+    "Олон хүнтэй үдэшлэг, цөөхөн найзтай орой хоёрын алийг нь сонгох вэ?|Олон хүнтэй үдэшлэг|Цөөхөн найзтай орой": "A big party or an evening with a few friends?|A big party|An evening with a few friends",
+    "Утсандаа хамгийн их хэрэглэдэг апп юу вэ?|Facebook|Instagram|TikTok|YouTube": "Which app do you use most on your phone?|Facebook|Instagram|TikTok|YouTube",
+    "Аль цайнд дуртай вэ?|Сүүтэй цай|Хар цай|Ногоон цай|Жимсний цай": "Which tea do you like?|Milk tea|Black tea|Green tea|Fruit tea",
+    "Ном уншихдаа ямар төрлийнхийг сонгодог вэ?|Адал явдалт|Романтик|Түүхэн|Шинжлэх ухааны": "What kind of books do you choose?|Adventure|Romance|History|Science",
+    "Унтахын өмнө юу хийдэг вэ?|Утсаа үзнэ|Ном уншина|Кино үзнэ|Шууд унтана": "What do you do before going to sleep?|Look at my phone|Read a book|Watch a movie|Go straight to sleep",
+    "Амралтын өдрийн өглөөний цайндаа юу идэх вэ?|Өндөгтэй хоол|Будаа, бантан|Талх, цай|Өглөөний цай уудаггүй": "What do you have for breakfast on a day off?|Something with eggs|Porridge|Bread and tea|I skip breakfast",
+    "Мөнгө хэрэглэхдээ ямар хүн бэ?|Хэмнэлттэй|Дунд зэрэг|Үрэлгэн|Мөнгө хаашаа явсныг мэддэггүй": "What are you like with money?|Thrifty|Somewhere in the middle|A big spender|I have no idea where it goes",
+    "Гадагшаа гарахаар бэлдэхэд хэр удаан болдог вэ?|10 минут|30 минут|Нэг цаг|Нэг цагаас удаан": "How long do you take to get ready to go out?|10 minutes|30 minutes|An hour|More than an hour",
+    "Гэрийн хоолноос алинд нь хамгийн дуртай вэ?|Цуйван|Банштай шөл|Гурилтай шөл|Шарсан будаа": "Which home-cooked dish do you like most?|Fried noodles with meat (tsuivan)|Dumpling soup|Noodle soup|Fried rice",
+    "Аймшгийн кино үзэхдээ ямар байдаг вэ?|Огт айдаггүй|Нүдээ таглана|Үзэхгүй|Инээгээд сууна": "What are you like when watching a horror movie?|Not scared at all|I cover my eyes|I won’t watch it|I sit there laughing",
+    "Олон хүний дунд ямар дүрд байдаг вэ?|Инээлгэгч|Сонсогч|Зохион байгуулагч|Чимээгүй ажиглагч": "What’s your role in a group?|The funny one|The listener|The organizer|The quiet observer",
+    "Төрсөн өдрөө яаж тэмдэглэх дуртай вэ?|Том үдэшлэг|Цөөхөн найзтайгаа|Хоёулхнаа|Тэмдэглэх дургүй": "How do you like to celebrate your birthday?|A big party|With a few friends|Just the two of us|I don’t like celebrating",
+    "Бэлэг өгөхдөө юуг илүүд үздэг вэ?|Хэрэгтэй зүйл|Гараар хийсэн зүйл|Сэтгэгдэл, аялал|Мөнгө": "What do you prefer to give as a gift?|Something useful|Something handmade|An experience or a trip|Money",
+    "Юу чамайг хамгийн хурдан инээлгэдэг вэ?|Хошин видео|Найзуудын яриа|Амьтдын бичлэг|Өөрийн алдаа": "What makes you laugh the fastest?|Funny videos|Talking with friends|Animal clips|My own mistakes",
+    "Хаана амьдармаар байна?|Хотын төвд|Хотын захад|Хөдөө|Гадаадад": "Where would you like to live?|In the city center|On the edge of the city|In the countryside|Abroad",
+    "Өдөрт утсаа хэр удаан хэрэглэдэг вэ?|2 цаг хүрэхгүй|2-оос 4 цаг|4-өөс 6 цаг|6 цагаас их": "How long do you use your phone each day?|Less than 2 hours|2 to 4 hours|4 to 6 hours|More than 6 hours",
+    "Шинэ зүйл сурахдаа аль аргыг сонгодог вэ?|Видео үзэж|Уншиж|Өөрөө туршиж|Хүнээс асууж": "How do you like to learn something new?|By watching videos|By reading|By trying it myself|By asking someone",
+    "Амралтын өдөр гэртээ юу өмсдөг вэ?|Унтлагын хувцас|Спорт хувцас|Гадуурын хувцас|Юу ч хамаагүй": "What do you wear at home on a day off?|Pajamas|Sweats|Regular clothes|Whatever",
+    "Хүйтэн өвөл, халуун зун хоёрын алийг нь тэсэхэд амархан вэ?|Хүйтэн өвөл|Халуун зун": "Which is easier to put up with: a cold winter or a hot summer?|A cold winter|A hot summer",
+    "Кинонд очихдоо юу авч иддэг вэ?|Попкорн|Чихэр|Ундаа л авна|Юу ч авдаггүй": "What do you get to eat at the movies?|Popcorn|Candy|Just a drink|Nothing",
+    "Ихэвчлэн хаана дуулдаг вэ?|Шүршүүрт|Машинд|Караокед|Дуулдаггүй": "Where do you usually sing?|In the shower|In the car|At karaoke|I don’t sing",
+    "Шинэ хувцас авахдаа ямар байдаг вэ?|Удаан сонгоно|Шууд авна|Онлайнаар захиална|Хүнээр сонгуулна": "What are you like when buying new clothes?|I take ages to choose|I buy right away|I order online|I let someone else choose",
+    "Ихэвчлэн хэдэн цагт унтдаг вэ?|22 цагаас өмнө|23 цагийн үед|Шөнө дунд|Шөнө дундаас хойш": "What time do you usually go to sleep?|Before 10 pm|Around 11 pm|Midnight|After midnight",
+    "Аялалд явахдаа хэр олон юм авч явдаг вэ?|Ганц цүнх|Нэг чемодан|Хоёр чемодан|Байгаа бүхнээ": "How much do you pack for a trip?|Just one bag|One suitcase|Two suitcases|Everything I own",
+    "Уулзалтад ихэвчлэн хэзээ очдог вэ?|Эрт очно|Яг цагтаа|Бага зэрэг хоцорно|Нэлээд хоцорно": "When do you usually show up to meet someone?|Early|Right on time|A little late|Very late",
+    "Дурсамжаа яаж хадгалдаг вэ?|Зураг авна|Тэмдэглэл бичнэ|Видео бичнэ|Санаандаа л хадгална": "How do you keep your memories?|I take photos|I write them down|I shoot videos|I just keep them in my head",
+    "Гэнэтийн бэлэг, хүссэн бэлэг хоёрын алийг нь илүүд үздэг вэ?|Гэнэтийн бэлэг|Хүссэн бэлэг": "Which do you prefer: a surprise gift or one you asked for?|A surprise gift|One I asked for",
+    "Цагаа юунд хамгийн их үрдэг вэ?|Утсаа гүйлгэхэд|Кино, цувралд|Тоглоомд|Унтахад": "What do you waste the most time on?|Scrolling on my phone|Movies and shows|Games|Sleeping",
+    "Хүнээс тусламж хүсэх нь чамд хэр амархан вэ?|Амархан|Заримдаа хэцүү|Их хэцүү|Хэзээ ч хүсдэггүй": "How easy is it for you to ask for help?|Easy|Hard sometimes|Very hard|I never ask",
+    "Ямар машин унамаар байна?|Жийп|Жижиг суудлын|Цахилгаан|Унадаг дугуй л болно": "What would you like to drive?|An SUV|A small car|An electric car|A bicycle is fine",
+    "Шинэ жилийн зорилгоо хэр биелүүлдэг вэ?|Бүгдийг нь|Заримыг нь|Бараг биелүүлдэггүй|Зорилго тавьдаггүй": "How well do you keep your New Year’s resolutions?|All of them|Some of them|Hardly any|I don’t make any",
+    "Хүнтэй анх танилцахдаа юуг нь хамгийн түрүүнд анзаардаг вэ?|Нүд|Инээмсэглэл|Хувцас|Ярианы өнгө": "What do you notice first when you meet someone?|Their eyes|Their smile|Their clothes|Their voice",
+    "Хэн нь илүү их зүүдэлдэг вэ?": "Who dreams more?",
+    "Хэн нь шинэ дууг түрүүлж олж сонсдог вэ?": "Who’s the first to discover new songs?",
+    "Хэн нь илүү олон ном уншдаг вэ?": "Who reads more books?",
+    "Хэн нь шинэ хоол хийж үзэх илүү дуртай вэ?": "Who likes trying new recipes more?",
+    "Хэн нь илүү их инээдэг вэ?": "Who laughs more?",
+    "Хэн нь замаа илүү амархан төөрдөг вэ?": "Who gets lost more easily?",
+    "Хэн нь шийдвэрээ илүү амархан өөрчилдөг вэ?": "Who changes their mind more easily?",
+    "Хэн нь илүү загварлаг хувцасладаг вэ?": "Who dresses more stylishly?",
+    "Хэн нь кино үзэж байгаад илүү хурдан унтчихдаг вэ?": "Who falls asleep faster during a movie?",
+    "Хэн нь шинэ юманд илүү амархан шимтдэг вэ?": "Who gets hooked on new things more easily?",
+    "Хэн нь илүү сайн бүжиглэдэг вэ?": "Who dances better?",
+    "Хэн нь илүү чанга дуулдаг вэ?": "Who sings louder?",
+    "Хэн нь илүү их тэврэх дуртай вэ?": "Who likes hugs more?",
+    "Хэн нь илүү сайхан сэтгэлтэй вэ?": "Who’s more kind-hearted?",
+    "Хэн нь кино үзээд илүү амархан уйлдаг вэ?": "Who cries more easily at movies?",
+    "Хэн нь илүү зоригтой вэ?": "Who’s braver?",
+    "Хэн нь илүү амархан цочдог вэ?": "Who gets startled more easily?",
+    "Хэн нь илүү их кофе уудаг вэ?": "Who drinks more coffee?",
+    "Хэн нь шинэ хүнтэй илүү амархан танилцдаг вэ?": "Who makes new friends more easily?",
+    "Хэн нь бэлгийг илүү сайн сонгодог вэ?": "Who’s better at choosing gifts?",
+    "Хэн нь чухал өдрүүдийг илүү сайн санадаг вэ?": "Who’s better at remembering important dates?",
+    "Хэн нь илүү их ярьдаг вэ?": "Who talks more?",
+    "Хэн нь илүү сайн сонсдог вэ?": "Who’s the better listener?",
+    "Хэн нь өлсөхөөрөө илүү ааштай болдог вэ?": "Who gets grumpier when hungry?",
+    "Хэн нь халуун ногоотой хоолонд илүү дуртай вэ?": "Who likes spicy food more?",
+    "Хэн нь аяллыг илүү сайн төлөвлөдөг вэ?": "Who’s better at planning trips?",
+    "Хэн нь гэртээ илүү их дуулдаг вэ?": "Who sings more at home?",
+    "Хэн нь илүү эмх цэгцтэй вэ?": "Who’s tidier?",
+    "Хэн нь мессежид илүү хурдан хариулдаг вэ?": "Who replies to messages faster?",
+    "Хэн нь илүү урт мессеж бичдэг вэ?": "Who writes longer messages?",
+    "Хэн нь илүү олон эможи хэрэглэдэг вэ?": "Who uses more emojis?",
+    "Хэн нь илүү тэвчээртэй вэ?": "Who’s more patient?",
+    "Хэн нь илүү итгэлтэй харагддаг вэ?": "Who seems more confident?",
+    "Хэн нь уурнаасаа илүү хурдан гардаг вэ?": "Who calms down faster after getting angry?",
+    "Хэн нь гэнэтийн зүйл бэлдэх илүү дуртай вэ?": "Who likes planning surprises more?",
+    "Хэн нь шинэ хоол туршихдаа илүү зоригтой вэ?": "Who’s bolder about trying new food?",
+    "Хэн нь илүү гоё зураг авдаг вэ?": "Who takes better photos?",
+    "Хэн нь зургаа авахуулах илүү дуртай вэ?": "Who likes being photographed more?",
+    "Хэн нь спортоор илүү их хичээллэдэг вэ?": "Who works out more?",
+    "Хэн нь ногоо илүү их иддэг вэ?": "Who eats more vegetables?",
+    "Хэн нь амьтанд илүү хайртай вэ?": "Who loves animals more?",
+    "Хэн нь хүүхдүүдтэй илүү сайн ойлголцдог вэ?": "Who gets along better with kids?",
+    "Хэн нь илүү олон найзтай вэ?": "Who has more friends?",
+    "Хэн нь гэр бүлийнхэнтэйгээ утсаар илүү их ярьдаг вэ?": "Who talks on the phone with family more?",
+    "Хэн нь шийдвэр гаргахдаа илүү удаан боддог вэ?": "Who takes longer to make decisions?",
+    "Хэн нь хүний нэрийг илүү сайн санадаг вэ?": "Who’s better at remembering names?",
+    "Хэн нь хуучин дурсамжийг илүү сайн санадаг вэ?": "Who’s better at remembering old memories?",
+    "Хэн нь шинэ зүйл илүү хурдан сурдаг вэ?": "Who learns new things faster?",
+    "Хэн нь хүний дуу хоолойг илүү инээдтэй дуурайдаг вэ?": "Who does funnier impressions of people?",
+    "Хэн нь «Уучлаарай» гэж илүү амархан хэлдэг вэ?": "Who says “I’m sorry” more easily?",
+    "Хэн нь илүү их санаа зовдог вэ?": "Who worries more?",
+    "Хэн нь илүү тайван хүн бэ?": "Who’s the calmer one?",
+    "Хэн нь хэрэггүй юм илүү их худалдаж авдаг вэ?": "Who buys more things they don’t need?",
+    "Хэн нь өглөө илүү хүнд сэрдэг вэ?": "Who has a harder time waking up in the morning?",
+    "Хэн нь өвдөхөөрөө илүү их эрхэлдэг вэ?": "Who gets clingier when sick?",
+    "Хэн нь тоглоом тоглохдоо илүү их ялдаг вэ?": "Who wins more often at games?",
+    "Хэн нь «Хайртай шүү» гэж илүү олон удаа бичдэг вэ?": "Who writes “I love you” more often?",
+    "Хэн нь адал явдалд илүү дуртай вэ?": "Who loves adventure more?",
+    "Хэн нь илүү сониуч вэ?": "Who’s more curious?",
+    "Хэн нь хоолоо илүү хурдан идэж дуусгадаг вэ?": "Who finishes their food faster?"
+  };
+  window.TF_GQ = function (x) {
+    var v = x && GQ[[x.q].concat(x.o || []).join('|')];
+    if (!v) return;
+    v = v.split('|'); x.q = v[0]; if (x.o) x.o = v.slice(1);
+  };
   var EN = {
+    'Чи:': 'You:',
+    'Хоёулаа өөрийгөө сонгожээ.': 'You each picked yourself.',
+    'Хоёулаа бие биеэ сонгожээ.': 'You picked each other.',
+    'Сая хариулсан асуулт': 'You just answered',
+    'Тэр асуултууд маргааш эхэнд гарна.': 'Those questions come first tomorrow.',
     'Ачаалж байна…': 'Loading…',
     'Хайртайгаа': 'With your love,',
     'өдөр бүр нэг асуулт': 'one question a day',
@@ -1746,6 +1906,9 @@ details.pq textarea{min-height:90px}
     [/^Чи: хийсэн ✓$/, 'You: done ✓'],
     [/^Чи: хараахан$/, 'You: not yet'],
     [/^Чи: (.+) · (.+): (.+)$/, 'You: $1 · $2: $3'],
+    [/^✓ Санал нийллээ: (.+)$/, '✓ You agree: $1'],
+    [/^Хадгаллаа\. (.+) энэ асуултад хариулмагц үр дүн энд гарна\.$/, 'Saved. The result shows up here once $1 answers.'],
+    [/^(.+) (\d+) асуултад хариулсан байна\.$/, '$1 has answered $2 questions.'],
     [/^Ням гараг хүртэл (\d+) өдөр байна\.$/, '$1 days until Sunday.'],
     [/^(.+) ч хийгээд тэмдэглэнэ\.$/, '$1 will mark it too once it’s done.'],
     [/^Хамт биелүүлсэн: (\d+) даалгавар$/, 'Done together: $1 challenges'],
@@ -2099,7 +2262,7 @@ details.pq textarea{min-height:90px}
     pollTyping = !!fromPoll && typingMore();
     render(keepDraft);
     if (tried === 'draft') showErr('err-ans', 'Хариулт илгээгдсэнгүй. Нооргийг хадгаллаа. Дахин «Хариулах» дараарай.');
-    if (tab !== 'today' && !st.ended && !pollTyping) { loadMore(); if (packOpen) reloadPack(); }
+    if (tab !== 'today' && !st.ended && !pollTyping) { loadMore(fromPoll); if (packOpen) reloadPack(); }
     pollTyping = false;
   }
 
@@ -3770,7 +3933,7 @@ details.pq textarea{min-height:90px}
   // Гарсны дараа: энэ утас токеноо мартана. Сервер дээр хос, хариулт хэвээр.
   // Өмнөх хүний/хосын тоглоом, тест, багцын өгөгдөл дэлгэцэнд үлдэхгүй (2026-12-08 засвар).
   function resetPlay() {
-    more = null; packData = null; packOpen = ''; tab = 'today'; aboutOpen = false; tips = null; avc = null;
+    more = null; fresh.quiz = fresh.who = null; packData = null; packOpen = ''; tab = 'today'; aboutOpen = false; tips = null; avc = null;
     document.querySelectorAll('.us-tool[open]').forEach(tool => { tool.open = false; });
     Object.keys(cdraft).forEach(k => delete cdraft[k]);
     try { sessionStorage.removeItem('tf_tab'); } catch (e) {}
@@ -3906,7 +4069,9 @@ details.pq textarea{min-height:90px}
     $('t-us').hidden = tab !== 'us';
     const td = st.todo || {};
     const badge = (id, n) => { $(id).hidden = !n; $(id).textContent = n > 9 ? '9+' : String(n || ''); };
-    badge('tb-play', (td.quiz || 0) + (td.pack || 0) + (td.who || 0));
+    // Өнөөдрийн асуулт нь дууссан тоглоомыг тоолохгүй: дарахад хийх зүйлгүй тоо маргааш хүртэл гацдаг байв (2026-12-25).
+    const pl = playLeft();
+    badge('tb-play', (pl.q === 0 ? 0 : td.quiz || 0) + (td.pack || 0) + (pl.w === 0 ? 0 : td.who || 0));
     badge('tb-us', td.test || 0);
     badge('tb-us-test', td.test || 0);
   }
@@ -3952,20 +4117,53 @@ details.pq textarea{min-height:90px}
 
   // Шинэчлэл явж байхад дахин дуудвал алгасахгүй, дараа нь нэг удаа дахин татна. Сүлжээ тасарвал товчнууд гацахгүйн тулд
   // хуучин өгөгдлөөр дахин зурна.
-  let moreAgain = false;
-  async function loadMore() {
+  // auto = өөрөө шалгаж байгаа (хүн дараагүй): «Тоглох» дээр юу ч өөрчлөгдөөгүй бол дахин зурахгүй (дарж байгаа товч алдагдахгүй).
+  let moreAgain = false, moreRaw = '';
+  async function loadMore(auto) {
     if (!token) return;
-    if (moreBusy) { moreAgain = true; return; }
+    if (moreBusy) { if (!auto) moreAgain = true; return; }
     moreBusy = true;
     const r = await rpc('tf_more', { token });
     moreBusy = false;
     if (moreAgain) { moreAgain = false; return loadMore(); }
-    if (r.ok) { more = r; renderMore(); }
+    if (r.ok) {
+      const raw = token.slice(0, 12) + JSON.stringify(r), same = !!more && raw === moreRaw;
+      if (auto && same && tab === 'play') return;
+      moreRaw = raw; more = r;
+      if (window.TF_GQ) [r.quiz, r.who].forEach(g => { if (g) [g.next].concat(g.res || []).forEach(window.TF_GQ); });
+      try { localStorage.setItem('tf_pl', JSON.stringify({ d: ubToday(), k: token.slice(0, 12), q: (r.quiz || {}).left, w: (r.who || {}).left })); } catch (e) {}
+      if (st && !st.ended) renderTabs();
+      renderMore();
+    }
     else if (r.why === 'ended' || r.why === 'auth') load(true);
-    else renderMore();
+    else if (!auto) renderMore();
   }
+  // Хоёр тоглоомын өнөөдөр үлдсэн асуулт (сүүлд татсанаар, зөвхөн тэр өдөр, тэр хүнд).
+  function playLeft() {
+    try { const v = JSON.parse(localStorage.getItem('tf_pl') || 'null'); if (v && v.d === ubToday() && v.k === token.slice(0, 12)) return v; } catch (e) {}
+    return {};
+  }
+  // «Тоглох» нээлттэй байхад 10 секунд тутам шалгана (2026-12-25): хоёулаа өдрийн асуултаа хариулчихсан бол 30 секундын шалгалт
+  // ажилладаггүй тул хайрт нь хариулсан ч үр дүн нээлттэй дэлгэц дээр ОГТ гарч ирдэггүй байв.
+  setInterval(() => {
+    if (token && st && !st.ended && st.partner && tab === 'play' && !packOpen && !playBusy && !document.hidden && !$('v-main').hidden) loadMore(true);
+  }, 10000);
+  // playBusy: хариулт илгээж байх хооронд хуучин асуултаар дахин зурахгүй. fresh: сая хариулсан асуултын дугаар (үр дүн нь асуултын дээр).
+  let playBusy = false;
+  const fresh = { quiz: null, who: null };
+  ['quiz', 'who'].forEach(g => $(g + '-tool').addEventListener('toggle', e => { if (!e.target.open) fresh[g] = null; }));
+  // Сая хариулсан асуултын үр дүн, эсвэл хайртын хариуг хүлээж байгаа мэдэгдэл.
+  function freshCard(g, res, next, draw) {
+    const n = fresh[g];
+    if (n == null || !st.partner || (next && next.n === n)) return null;
+    const r = (res || []).find(x => x.n === n), d = el('div', 'gfresh');
+    if (r) { d.appendChild(el('p', 'step', 'Сая хариулсан асуулт')); d.appendChild(draw(r)); }
+    else d.appendChild(el('p', null, 'Хадгаллаа. ' + (more.partner || 'Хайрт чинь') + ' энэ асуултад хариулмагц үр дүн энд гарна.'));
+    return d;
+  }
+  const toNow = g => { const n = document.querySelector('#' + g + ' .gnow'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   function renderMore() {
-    if (!st || st.ended) return;
+    if (!st || st.ended || (playBusy && tab === 'play')) return;
     const f = keepFocus();
     if (tab === 'play') { if (packOpen) renderPack(); else { renderPlayNext(); renderQuiz(); renderWho(); renderPacks(); } }
     if (tab === 'us') {
@@ -4046,7 +4244,7 @@ details.pq textarea{min-height:90px}
     // Гарчиг хавтан дээр (#quiz-tool). Хавтангийн төлөв, хайрт хүлээж буй тоо.
     $('us-sub-quiz').textContent = !q.next ? 'Бүх асуултад хариулсан' : !q.left ? 'Маргааш дахин тоглоно'
       : q.wait ? pn + ' хариулаад чамайг хүлээж байна' : 'Өнөөдөр ' + q.left + ' асуулт';
-    $('tb-quiz').hidden = !q.wait; $('tb-quiz').textContent = q.wait > 9 ? '9+' : String(q.wait || '');
+    $('tb-quiz').hidden = !q.wait || !q.left; $('tb-quiz').textContent = q.wait > 9 ? '9+' : String(q.wait || '');
     box.appendChild(el('p', 'small', 'Эхлээд өөрийнхөө хариултыг сонго. Дараа нь ' + (more.partner || 'хайрт чинь') + ' юу гэж хариулахыг таа. Хоёулаа хариулсны дараа хэн нь зөв таасныг харна.'));
     if (q.n) {
       const sc = el('div', 'score');
@@ -4056,56 +4254,76 @@ details.pq textarea{min-height:90px}
       box.appendChild(sc);
     }
     if (!st.partner) box.appendChild(el('p', 'small', 'Хайрт чинь нэгдсэний дараа хоёулаа тоглоно. Чи одоо ч хариулж болно.'));
-    if (q.wait) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + q.wait + ' асуултад хариулчихаад чамайг хүлээж байна.'));
+    if (q.wait && q.left) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + q.wait + ' асуултад хариулчихаад чамайг хүлээж байна.'));
+    // Сая хариулсан асуулт + дараагийн асуулт (gnow): хариулсны дараа дэлгэц энд ирнэ.
+    const now = el('div', 'gnow'), fc = freshCard('quiz', q.res, q.next, quizRes);
+    if (fc) now.appendChild(fc);
+    box.appendChild(now);
     if (!q.next) {
-      box.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
+      now.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
     } else if (!q.left) {
-      box.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + q.day + ' асуултад хариуллаа. Маргааш дахин тоглоорой.'));
+      now.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + q.day + ' асуултад хариуллаа. Маргааш дахин тоглоорой.'));
+      if (q.wait) now.appendChild(el('p', 'small', pn + ' ' + q.wait + ' асуултад хариулсан байна. Тэр асуултууд маргааш эхэнд гарна.'));
     } else {
       const nx = q.next;
       if (!qPick || qPick.n !== nx.n) qPick = { n: nx.n, self: null };
       // Ахиц (2026-12-10, Paired-д бий): өнөөдрийн хэд дэх асуулт.
       if (q.day && q.day >= q.left) {
         const i = q.day - q.left + 1;
-        box.appendChild(el('p', 'qnum mt', 'Асуулт ' + i + ' / ' + q.day));
-        const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round((i - 1) / q.day * 100) + '%'; pg.appendChild(pf); box.appendChild(pg);
-      } else box.appendChild(el('p', 'qnum mt', 'Өнөөдөр ' + q.left + ' асуулт үлдсэн'));
-      box.appendChild(el('p', 'q', nx.q));
-      box.appendChild(el('p', 'step', '1. Чиний хариулт'));
+        now.appendChild(el('p', 'qnum mt', 'Асуулт ' + i + ' / ' + q.day));
+        const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round((i - 1) / q.day * 100) + '%'; pg.appendChild(pf); now.appendChild(pg);
+      } else now.appendChild(el('p', 'qnum mt', 'Өнөөдөр ' + q.left + ' асуулт үлдсэн'));
+      now.appendChild(el('p', 'q', nx.q));
+      now.appendChild(el('p', 'step', '1. Чиний хариулт'));
       const o1 = el('div', 'opts');
-      nx.o.forEach((t, i) => o1.appendChild(btn('opt' + (qPick.self === i ? ' on' : ''), t, () => { qPick.self = i; renderQuiz(); })));
-      box.appendChild(o1);
+      nx.o.forEach((t, i) => o1.appendChild(btn('opt' + (qPick.self === i ? ' on' : ''), t, () => {
+        const first = qPick.self == null;
+        qPick.self = i; renderQuiz();
+        // Хоёр дахь алхам дэлгэцийн доор нуугдвал харуулна.
+        const g = first && document.querySelector('#quiz .gstep2'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      })));
+      now.appendChild(o1);
       if (qPick.self != null) {
-        box.appendChild(el('p', 'step', '2. ' + pn + ' юу гэж хариулах бол?'));
+        const s2 = el('div', 'gstep2');
+        s2.appendChild(el('p', 'step', '2. ' + pn + ' юу гэж хариулах бол?'));
         const o2 = el('div', 'opts');
         nx.o.forEach((t, i) => o2.appendChild(btn('opt', t, async e => {
           o2.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
           e.currentTarget.classList.add('on');
+          playBusy = true;
           const r = await rpc('tf_quiz_answer', { token, n: nx.n, self: qPick.self, guess: i });
+          playBusy = false;
           if (!r.ok && r.why !== 'done') toast(WHY[r.why] || WHY.err);
-          qPick = null;
+          else fresh.quiz = nx.n;
+          // Сүлжээ тасарвал өөрийн сонголт хэвээр үлдэнэ: дахин таахад л болно.
+          if (r.ok || r.why !== 'net') qPick = null;
           await loadMore();
+          if (fresh.quiz === nx.n) toNow('quiz');
           load(true);
         })));
-        box.appendChild(o2);
+        s2.appendChild(o2);
+        now.appendChild(s2);
       }
     }
-    if (q.res && q.res.length) {
+    const rest = (q.res || []).filter(r => !fc || r.n !== fresh.quiz);
+    if (rest.length) {
       box.appendChild(el('h2', 'mt', 'Үр дүн'));
-      q.res.forEach(r => {
-        const d = el('div', 'res');
-        d.appendChild(el('p', 'rq', r.q));
-        const line = (who, self, guesser, guess) => {
-          const p = el('p');
-          p.append(who + ': ' + r.o[self] + ' · ');
-          p.appendChild(el('span', guess === self ? 'ok' : 'no', guesser + (guess === self ? ' зөв таалаа' : ' «' + r.o[guess] + '» гэж таасан')));
-          return p;
-        };
-        d.appendChild(line('Чи', r.ms, pn, r.tg));
-        d.appendChild(line(pn, r.ts, 'чи', r.mg));
-        box.appendChild(d);
-      });
+      rest.forEach(r => box.appendChild(quizRes(r)));
     }
+  }
+  // Нэг асуултын үр дүн: хэн юу гэж хариулсан, нөгөөх нь зөв таасан эсэх.
+  function quizRes(r) {
+    const pn = more.partner || 'Хайрт чинь', d = el('div', 'res');
+    d.appendChild(el('p', 'rq', r.q));
+    const line = (who, self, guesser, guess) => {
+      const p = el('p');
+      p.append(el('span', null, who + ':'), ' ' + r.o[self] + ' · ');
+      p.appendChild(el('span', guess === self ? 'ok' : 'no', guesser + (guess === self ? ' зөв таалаа' : ' «' + r.o[guess] + '» гэж таасан')));
+      return p;
+    };
+    d.appendChild(line('Чи', r.ms, pn, r.tg));
+    d.appendChild(line(pn, r.ts, 'чи', r.mg));
+    return d;
   }
 
   // ── «Хэн нь илүү?» (2026-12-10, Paired-ийн «Who's more likely»): асуулт бүрд өөрийгөө эсвэл хайртаа сонгоно. Хоёулаа
@@ -4119,7 +4337,7 @@ details.pq textarea{min-height:90px}
     const pn = more.partner || 'Хайрт чинь', me = st.me || 'Чи';
     $('us-sub-who').textContent = !w.next ? 'Бүх асуултад хариулсан' : !w.left ? 'Маргааш дахин тоглоно'
       : w.wait ? pn + ' сонгочихоод чамайг хүлээж байна' : 'Өнөөдөр ' + w.left + ' асуулт';
-    $('tb-who').hidden = !w.wait; $('tb-who').textContent = w.wait > 9 ? '9+' : String(w.wait || '');
+    $('tb-who').hidden = !w.wait || !w.left; $('tb-who').textContent = w.wait > 9 ? '9+' : String(w.wait || '');
     box.textContent = '';
     box.appendChild(el('p', 'small', 'Асуулт бүрд өөрийгөө эсвэл хайртаа сонго. Хоёулаа сонгосны дараа санал нийлсэн эсэхээ харна.'));
     if (w.n) {
@@ -4130,28 +4348,37 @@ details.pq textarea{min-height:90px}
       box.appendChild(sc);
     }
     if (!st.partner) box.appendChild(el('p', 'small', 'Хайрт чинь нэгдсэний дараа хоёулаа тоглоно. Чи одоо ч сонгож болно.'));
-    if (w.wait) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + w.wait + ' асуултад сонгочихоод чамайг хүлээж байна.'));
+    if (w.wait && w.left) box.appendChild(el('div', 'wait')).append(el('span', 'dot'), el('span', null, pn + ' ' + w.wait + ' асуултад сонгочихоод чамайг хүлээж байна.'));
     // Миний сонголт хайртын хариуг хүлээж байна: хайрт нь хэзээ харахыг хэлнэ (2026-12-10, тоглосон хүн «харагдахгүй байна» гэж бодож байв).
     const mineWait = Math.max(0, (w.mine || 0) - (w.n || 0));
     if (st.partner && mineWait) box.appendChild(el('p', 'small', 'Чиний ' + mineWait + ' сонголт хайртынхаа хариуг хүлээж байна. ' + pn +
       ' «Тоглох» хэсгийг нээхэд эхэнд нь гарна, сонгомогц үр дүн энд нээгдэнэ.'));
-    if (!w.next) box.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
-    else if (!w.left) box.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + w.day + ' асуултад хариуллаа. Маргааш дахин тоглоорой.'));
-    else {
+    const now = el('div', 'gnow'), fc = freshCard('who', w.res, w.next, whoRes);
+    if (fc) now.appendChild(fc);
+    box.appendChild(now);
+    if (!w.next) now.appendChild(el('p', 'small mt', 'Бүх асуултад хариуллаа. Шинэ асуулт удахгүй нэмэгдэнэ.'));
+    else if (!w.left) {
+      now.appendChild(el('p', 'small mt', 'Өнөөдрийн ' + w.day + ' асуултад хариуллаа. Маргааш дахин тоглоорой.'));
+      if (w.wait) now.appendChild(el('p', 'small', pn + ' ' + w.wait + ' асуултад хариулсан байна. Тэр асуултууд маргааш эхэнд гарна.'));
+    } else {
       const nx = w.next;
       if (w.day && w.day >= w.left) {
         const i = w.day - w.left + 1;
-        box.appendChild(el('p', 'qnum mt', 'Асуулт ' + i + ' / ' + w.day));
-        const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round((i - 1) / w.day * 100) + '%'; pg.appendChild(pf); box.appendChild(pg);
+        now.appendChild(el('p', 'qnum mt', 'Асуулт ' + i + ' / ' + w.day));
+        const pg = el('div', 'pbar'); const pf = el('i'); pf.style.width = Math.round((i - 1) / w.day * 100) + '%'; pg.appendChild(pf); now.appendChild(pg);
       }
-      box.appendChild(el('p', 'q', nx.q));
+      now.appendChild(el('p', 'q', nx.q));
       const bs = el('div', 'who-btns');
       const pick = async (v, b) => {
         bs.querySelectorAll('button').forEach(o => { o.disabled = true; });
         b.classList.add('on');
+        playBusy = true;
         const r = await rpc('tf_who_answer', { token, n: nx.n, pick: v });
+        playBusy = false;
         if (!r.ok && r.why !== 'done') toast(r.why === 'day' ? 'Өнөөдрийн асуултад хариуллаа. Маргааш дахин тоглоорой.' : r.why === 'gone' ? 'Асуулт олдсонгүй.' : WHY[r.why] || WHY.err);
+        else fresh.who = nx.n;
         await loadMore();
+        if (fresh.who === nx.n) toNow('who');
         load(true);
       };
       const mk = (v, who, name, label) => {
@@ -4161,19 +4388,21 @@ details.pq textarea{min-height:90px}
         return b;
       };
       bs.append(mk(0, 'me', me, 'Би'), mk(1, 'them', pn, pn));
-      box.appendChild(bs);
+      now.appendChild(bs);
     }
-    if (w.res && w.res.length) {
+    const rest = (w.res || []).filter(r => !fc || r.n !== fresh.who);
+    if (rest.length) {
       box.appendChild(el('h2', 'mt', 'Үр дүн'));
-      w.res.forEach(r => {
-        const d = el('div', 'res');
-        d.appendChild(el('p', 'rq', r.q));
-        d.appendChild(el('p', null, 'Чи: ' + (r.mp === 0 ? me : pn) + ' · ' + pn + ': ' + (r.tp === 0 ? pn : me)));
-        const ok = r.mp !== r.tp;
-        d.appendChild(el('p', ok ? 'ok' : 'no', ok ? '✓ Санал нийллээ' : 'Өөр бодолтой байна'));
-        box.appendChild(d);
-      });
+      rest.forEach(r => box.appendChild(whoRes(r)));
     }
+  }
+  // Нэг асуултын үр дүн. mp, tp: 0 = өөрөө, 1 = хайрт нь. Өмнө нь «Чи: Болд · Сараа: Болд» гэж гардаг байсан нь ойлгомжгүй байв.
+  function whoRes(r) {
+    const ok = r.mp !== r.tp, d = el('div', 'res');
+    d.appendChild(el('p', 'rq', r.q));
+    d.appendChild(el('p', ok ? 'ok' : 'no', ok ? '✓ Санал нийллээ: ' + (r.mp === 0 ? st.me || 'Чи' : more.partner || 'Хайрт чинь')
+      : r.mp === 0 ? 'Хоёулаа өөрийгөө сонгожээ.' : 'Хоёулаа бие биеэ сонгожээ.'));
+    return d;
   }
 
   // ── 7 хоногийн даалгавар (2026-12-10): хос бүрд долоо хоногт нэг даалгавар (Даваагаас Ням), хоёулаа «Хийлээ» дарвал биелнэ.
