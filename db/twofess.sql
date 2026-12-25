@@ -661,6 +661,23 @@ create or replace function public.tf_sees(cid bigint, v_live boolean)
 returns boolean language sql stable set search_path = public, pg_temp as $$
   select coalesce(v_live, false) or coalesce((select is_test from tf_couples where id = cid), false) $$;
 
+-- «Хэр сайн мэдэх вэ?» (өдөрт 5), «Хэн нь илүү?» (өдөрт 10)-ийн өнөөдрийн үлдэгдэл (2026-12-25, CEO «хоёуланд нь ижил гараагүй»).
+-- Өдрийн хязгаар ХОСООР: хос өнөөдөр v_day ШИНЭ асуулт нээнэ (хэн нь ч түрүүлж хариулсан). Хайртын хариулчихсан асуултад хязгааргүй
+-- хариулна. Өмнө нь хүн бүрд тусдаа тоолдог байсан тул нэг өдөр алгассан хүн үргэлж нэг өдрөөр хоцорч, хоёр хүнд өөр асуулт гардаг байв.
+-- left_n = хайртын хүлээж буй + шинээр нээж болох, open_n = шинээр нээж болох, mine_n = өнөөдөр өөрөө хариулсан.
+create or replace function public.tf_play_left(v_game text, mid bigint, pid bigint, v_day int, out left_n int, out open_n int, out mine_n int)
+language sql stable set search_path = public, pg_temp as $$
+  with a as (
+    select member_id, n, (created_at at time zone 'Asia/Ulaanbaatar')::date as d from tf_who_a where v_game = 'who' and member_id in (mid, pid)
+    union all
+    select member_id, n, (created_at at time zone 'Asia/Ulaanbaatar')::date from tf_quiz_a where v_game = 'quiz' and member_id in (mid, pid)
+  ), q as (
+    select n, min(d) as first_d, bool_or(member_id = mid) as mine from a group by n
+  ), t as (
+    select count(*) filter (where not mine)::int as wait, greatest(0, v_day - count(*) filter (where first_d = tf_today()))::int as fresh from q
+  )
+  select t.wait + t.fresh, t.fresh, (select count(*) from a where member_id = mid and d = tf_today())::int from t $$;
+
 -- Энэ долоо хоногийн даалгавар: оноогоогүй бол дараагийнхыг оноож хадгална (долоо хоногийн дотор солигдохгүй).
 create or replace function public.tf_week_pick(cid bigint)
 returns integer language plpgsql set search_path = public, pg_temp as $$
@@ -1923,7 +1940,7 @@ end $$;
 -- test: хайрын хэлний тест (хайртынх ЗӨВХӨН өөрөө бөглөсний дараа). dates: миний сонгосон, тохирсон, хийсэн (хайртынх нууц).
 create or replace function public.tf_more(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare p jsonb; m record; v_partner bigint; v_next jsonb; v_res jsonb; v_packs jsonb; v_today int;
+declare p jsonb; m record; v_partner bigint; v_next jsonb; v_res jsonb; v_packs jsonb; ql record; wl record;
   v_sc_me int; v_sc_them int; v_sc_n int; v_tm jsonb; v_tt jsonb; v_tm_at timestamptz; v_tm_prev jsonb; v_tm_prev_at timestamptz;
   v_who jsonb; v_week jsonb; v_wn int;
 begin
@@ -1940,8 +1957,8 @@ begin
    where tf_sees(m.couple_id, q.live) and not exists (select 1 from tf_quiz_a a where a.member_id = m.id and a.n = q.n)
    order by exists (select 1 from tf_quiz_a b where b.member_id = v_partner and b.n = q.n) desc, q.n
    limit 1;
-  select count(*) into v_today from tf_quiz_a
-   where member_id = m.id and (created_at at time zone 'Asia/Ulaanbaatar')::date = tf_today();
+  select * into ql from tf_play_left('quiz', m.id, v_partner, 5);
+  select * into wl from tf_play_left('who', m.id, v_partner, 10);
   select count(*) filter (where a.guess = b.self), count(*) filter (where b.guess = a.self), count(*)
     into v_sc_me, v_sc_them, v_sc_n
     from tf_quiz_a a join tf_quiz_a b on b.n = a.n and b.member_id = v_partner
@@ -1970,9 +1987,7 @@ begin
       'next', (select jsonb_build_object('n', q.n, 'q', q.q) from tf_who_q q
                 where tf_sees(m.couple_id, q.live) and not exists (select 1 from tf_who_a a where a.member_id = m.id and a.n = q.n)
                 order by exists (select 1 from tf_who_a b where b.member_id = v_partner and b.n = q.n) desc, q.n limit 1),
-      'left', greatest(0, 10 - (select count(*) from tf_who_a where member_id = m.id
-                and (created_at at time zone 'Asia/Ulaanbaatar')::date = tf_today())),
-      'day', 10,
+      'left', wl.left_n, 'day', wl.mine_n + wl.left_n,
       'total', (select count(*) from tf_who_q q where tf_sees(m.couple_id, q.live)),
       'mine', (select count(*) from tf_who_a where member_id = m.id),
       'n', (select count(*) from tf_who_a a join tf_who_a b on b.n = a.n and b.member_id = v_partner where a.member_id = m.id),
@@ -2005,7 +2020,7 @@ begin
 
   return jsonb_build_object('ok', true,
     'partner', (select name from tf_members where id = v_partner),
-    'quiz', jsonb_build_object('next', v_next, 'left', greatest(0, 5 - v_today), 'day', 5,
+    'quiz', jsonb_build_object('next', v_next, 'left', ql.left_n, 'day', ql.mine_n + ql.left_n,
       'me', v_sc_me, 'them', v_sc_them, 'n', v_sc_n, 'res', v_res,
       'total', (select count(*) from tf_quiz_q q where tf_sees(m.couple_id, q.live)),
       'wait', (select count(*) from tf_quiz_a b where b.member_id = v_partner
@@ -2085,7 +2100,7 @@ exception when others then
 end $$;
 
 -- ── POST /rpc/tf_quiz_answer  {token, n, self, guess}  →  {ok} | why: auth · ended · gone · bad · done · day ──
--- self = өөрийн сонголт, guess = хайрт чинь юу сонгох бол. Хүн өдөрт 5 (УБ).
+-- self = өөрийн сонголт, guess = хайрт чинь юу сонгох бол. Хос өдөрт 5 шинэ асуулт (УБ, tf_play_left).
 create or replace function public.tf_quiz_answer(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; q record; v_n int; v_s int; v_g int; v_len int; v_partner bigint;
@@ -2104,12 +2119,12 @@ begin
   v_g := case when coalesce(p->>'guess', '') ~ '^[0-9]$' then (p->>'guess')::int else -1 end;
   if v_s < 0 or v_s >= v_len or v_g < 0 or v_g >= v_len then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   if exists (select 1 from tf_quiz_a where member_id = m.id and n = v_n) then return jsonb_build_object('ok', false, 'why', 'done'); end if;
-  if (select count(*) from tf_quiz_a where member_id = m.id
-       and (created_at at time zone 'Asia/Ulaanbaatar')::date = tf_today()) >= 5 then
+  v_partner := tf_partner(m.id);
+  if not exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
+     and (select open_n from tf_play_left('quiz', m.id, v_partner, 5)) <= 0 then
     return jsonb_build_object('ok', false, 'why', 'day');
   end if;
   insert into tf_quiz_a (member_id, couple_id, n, self, guess) values (m.id, m.couple_id, v_n, v_s, v_g);
-  v_partner := tf_partner(m.id);
   if v_partner is not null then
     perform tf_play_note(v_partner, m.name || ' «Хэр сайн мэдэх вэ?» тоглолоо. ' ||
       case when exists (select 1 from tf_quiz_a where member_id = v_partner and n = v_n)
@@ -2121,7 +2136,7 @@ exception when others then
 end $$;
 
 -- ── POST /rpc/tf_who_answer  {token, n, pick}  →  {ok} | why: auth · ended · gone · bad · done · day ──
--- «Хэн нь илүү?» (2026-12-10): pick 0 = би, 1 = хайрт минь. Хүн өдөрт 10 (УБ).
+-- «Хэн нь илүү?» (2026-12-10): pick 0 = би, 1 = хайрт минь. Хос өдөрт 10 шинэ асуулт (УБ, tf_play_left).
 create or replace function public.tf_who_answer(payload json)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare p jsonb; m record; q record; v_n int; v_pick int; v_partner bigint;
@@ -2138,12 +2153,12 @@ begin
   v_pick := case when coalesce(p->>'pick', '') in ('0', '1') then (p->>'pick')::int else -1 end;
   if v_pick < 0 then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   if exists (select 1 from tf_who_a where member_id = m.id and n = v_n) then return jsonb_build_object('ok', false, 'why', 'done'); end if;
-  if (select count(*) from tf_who_a where member_id = m.id
-       and (created_at at time zone 'Asia/Ulaanbaatar')::date = tf_today()) >= 10 then
+  v_partner := tf_partner(m.id);
+  if not exists (select 1 from tf_who_a where member_id = v_partner and n = v_n)
+     and (select open_n from tf_play_left('who', m.id, v_partner, 10)) <= 0 then
     return jsonb_build_object('ok', false, 'why', 'day');
   end if;
   insert into tf_who_a (member_id, couple_id, n, pick) values (m.id, m.couple_id, v_n, v_pick);
-  v_partner := tf_partner(m.id);
   if v_partner is not null then
     perform tf_play_note(v_partner, m.name || ' «Хэн нь илүү?» тоглолоо. ' ||
       case when exists (select 1 from tf_who_a where member_id = v_partner and n = v_n)
@@ -2710,7 +2725,7 @@ revoke all on function public.tf_create(json), public.tf_join(json), public.tf_s
   public.tf_history(json),
   public.tf_love(json), public.tf_test_fit(json), public.tf_test_guess(json),
   public.tf_who_answer(json), public.tf_week_set(json), public.tf_tips(json), public.tf_avatar_put(json), public.tf_avatar_get(json) from public;
-revoke all on function public.tf_sees(bigint, boolean), public.tf_week_pick(bigint) from public, anon, authenticated;
+revoke all on function public.tf_sees(bigint, boolean), public.tf_week_pick(bigint), public.tf_play_left(text, bigint, bigint, int) from public, anon, authenticated;
 grant execute on function public.tf_create(json), public.tf_join(json), public.tf_state(json), public.tf_answer(json),
   public.tf_push_save(json), public.tf_push_off(json), public.tf_info(json), public.tf_email_start(json),
   public.tf_email_verify(json), public.tf_email_login(json), public.tf_email_login_verify(json), public.tf_nudge(json),

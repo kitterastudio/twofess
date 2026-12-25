@@ -127,6 +127,43 @@ begin
   assert not exists (select 1 from tf_week where couple_id = cid) and not exists (select 1 from tf_who_a where couple_id = cid), 'couple rows gone';
   perform tf_delete_account(json_build_object('token', tc));
   raise notice 'PLAY2 TESTS PASSED';
+
+  -- ── Хоёуланд нь ИЖИЛ асуулт (2026-12-25): хязгаар хосоор, хоцорсон хүн гүйцэж хариулна ──
+  a := tf_create('{"name":"Ижил","test":true}'); ta := a->>'token';
+  b := tf_join(json_build_object('invite', a->>'invite', 'name', 'Ижил2')); tb := b->>'token';
+  ma := tf_auth(ta); mb := tf_auth(tb);
+  -- 1 дэх өдөр зөвхөн А тоглоно.
+  for i in 1..10 loop
+    perform tf_who_answer(json_build_object('token', ta, 'n', tf_more(json_build_object('token', ta))->'who'->'next'->'n', 'pick', 0));
+  end loop;
+  r := tf_more(json_build_object('token', ta))->'who';
+  assert (r->>'left')::int = 0 and (r->>'day')::int = 10 and (r->>'mine')::int = 10, 'same: a day1 ' || r::text;
+  assert tf_who_answer(json_build_object('token', ta, 'n', r->'next'->'n', 'pick', 0))->>'why' = 'day', 'same: cap';
+  update tf_who_a set created_at = created_at - interval '1 day' where member_id = ma;
+  -- 2 дахь өдөр А дараагийн 10-ыг, Б өчигдрийнхийг НӨХӨӨД өнөөдрийнхийг хариулна: хоёулаа ижил 20 асуулт.
+  for i in 1..10 loop
+    perform tf_who_answer(json_build_object('token', ta, 'n', tf_more(json_build_object('token', ta))->'who'->'next'->'n', 'pick', 0));
+  end loop;
+  r := tf_more(json_build_object('token', tb))->'who';
+  assert (r->>'left')::int = 20 and (r->>'day')::int = 20, 'same: b catches up ' || r::text;
+  for i in 1..20 loop
+    assert (tf_who_answer(json_build_object('token', tb, 'n', tf_more(json_build_object('token', tb))->'who'->'next'->'n', 'pick', 1))->>'ok')::boolean, 'same: b ' || i;
+  end loop;
+  r := tf_more(json_build_object('token', tb))->'who';
+  assert (r->>'left')::int = 0 and (r->>'n')::int = 20 and (r->>'agree')::int = 20 and (r->>'wait')::int = 0, 'same: b done ' || r::text;
+  assert tf_who_answer(json_build_object('token', tb, 'n', r->'next'->'n', 'pick', 0))->>'why' = 'day', 'same: b cannot run ahead';
+  assert not exists ((select n from tf_who_a where member_id = ma except select n from tf_who_a where member_id = mb)
+    union all (select n from tf_who_a where member_id = mb except select n from tf_who_a where member_id = ma)), 'same: sets differ';
+  -- Зэрэг тоглоход ч хос өдөрт 5 шинэ асуулт («Хэр сайн мэдэх вэ?»).
+  for i in 1..3 loop
+    perform tf_quiz_answer(json_build_object('token', ta, 'n', tf_more(json_build_object('token', ta))->'quiz'->'next'->'n', 'self', 0, 'guess', 0));
+  end loop;
+  for i in 1..5 loop
+    assert (tf_quiz_answer(json_build_object('token', tb, 'n', tf_more(json_build_object('token', tb))->'quiz'->'next'->'n', 'self', 0, 'guess', 0))->>'ok')::boolean, 'same: quiz b ' || i;
+  end loop;
+  r := tf_more(json_build_object('token', ta))->'quiz';
+  assert (r->>'left')::int = 2 and (r->>'wait')::int = 2 and (r->>'day')::int = 5, 'same: quiz a rest ' || r::text;
+  assert (tf_more(json_build_object('token', tb))->'quiz'->>'left')::int = 0, 'same: quiz b cap';
 end $$;
 
 -- ── anon хил: шинэ хүснэгтэд шууд хандахгүй, туслах функц хаалттай ──
